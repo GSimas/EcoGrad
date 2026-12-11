@@ -74,9 +74,7 @@ async function imagemDoGrafico(
   no.style.cssText = `position:fixed;left:-20000px;top:0;width:${largura}px;height:${altura}px;pointer-events:none`;
   document.body.appendChild(no);
   try {
-    const echarts = await import('echarts');
-    // A nuvem de palavras é extensão: sem registrar, a série sai vazia.
-    await import('echarts-wordcloud');
+    const { echarts } = await import('../lib/echarts-nucleo');
     const inst = echarts.init(no, undefined, { renderer: 'canvas', width: largura, height: altura });
     try {
       inst.setOption(adaptarGrafico({

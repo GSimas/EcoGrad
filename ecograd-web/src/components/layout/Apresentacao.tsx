@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
-import { ArrowRight, Github } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { AtalhosEcoGrad } from './AtalhosEcoGrad';
+import { AvisoIA } from './AvisoIA';
 import { ConviteDoTour, OfertaDeExemplo, useTourGuiado } from './TourGuiado';
 import { BuscaGlobal } from './BuscaGlobal';
 import { LimiteDeErro } from '@/components/ui/LimiteDeErro';
@@ -53,9 +54,8 @@ export function Apresentacao() {
       <AtalhosEcoGrad comPanorama somenteIcone desabilitado={carregando} className="mt-auto pt-16" aoFazerTour={tour.comecar} />
       <OfertaDeExemplo tour={tour} />
 
-      <footer className="mt-8 flex flex-col items-center gap-2 border-t border-eco-border pt-6 font-mono text-[.7rem] uppercase tracking-[.1em] text-slate-300">
-        <span>Desenvolvido por <a href="https://gustavosimas.com" target="_blank" rel="noopener noreferrer" className="text-slate-300 underline">Gustavo Simas</a></span>
-        <a href="https://github.com/GSimas/EcoGrad/tree/main" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 normal-case text-eco-accent"><Github size={13} /> github.com/GSimas/EcoGrad</a>
+      <footer className="mt-8 flex justify-center border-t border-eco-border pt-6">
+        <AvisoIA className="flex items-center gap-1.5 text-center font-mono text-[.7rem] uppercase tracking-[.1em] text-eco-accent underline-offset-4 hover:underline" />
       </footer>
     </div>
   );
