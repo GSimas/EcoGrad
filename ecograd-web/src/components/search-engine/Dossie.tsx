@@ -12,7 +12,7 @@ import { evolucaoAnual, fontesValidas, obterFrequenciasTexto, FONTES_NUVEM, type
 import { gerarTabelaQLCruzado } from '@/lib/ql';
 import { calcularSimilaresRede } from '@/lib/similarity';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
-import { useGrafoHistorico, usePerfisSimilaridade } from '@/hooks/useDadosDerivados';
+import { usePerfisSimilaridade } from '@/hooks/useDadosDerivados';
 import { VisaoEntidade } from './VisaoEntidade';
 import { AbrirTermoDaNuvem, useTermoDaNuvem } from '@/components/ui/AbrirTermoDaNuvem';
 import { MetricasEntidade } from './MetricasEntidade';
@@ -49,7 +49,6 @@ function GraficosDossie({
   tipo,
   docsAlvo,
   dadosCompletos,
-  snaGlobal,
 }: Props) {
   const [cumulativo, setCumulativo] = useSessionField('dossie.cumulativo', false);
   // Começa em "Todos". A chave mudou junto com o padrão: com a antiga, quem já
@@ -227,7 +226,7 @@ function GraficosDossie({
     abas.push({
           valor: 'orbita',
           rotulo: <><Orbit size={15} aria-hidden /> Órbita de Relacionamentos</>,
-          conteudo: <OrbitaAba termo={termo} dadosCompletos={dadosCompletos} snaGlobal={snaGlobal} />,
+          conteudo: <OrbitaAba termo={termo} tipo={tipo} dadosCompletos={dadosCompletos} />,
     });
   }
 
@@ -259,15 +258,14 @@ function GraficosDossie({
   );
 }
 
-/** Só monta com a aba ativa, então o grafo histórico não é calculado à toa. */
-function OrbitaAba({ termo, dadosCompletos, snaGlobal }: Pick<Props, 'termo' | 'dadosCompletos' | 'snaGlobal'>) {
-  const grafoHistorico = useGrafoHistorico(dadosCompletos);
+/** Só monta com a aba ativa, então a rede de proximidade não é calculada à toa. */
+function OrbitaAba({ termo, tipo, dadosCompletos }: Pick<Props, 'termo' | 'tipo' | 'dadosCompletos'>) {
   const navegarPara = useEcoGradStore((s) => s.navegarPara);
   return (
             <OrbitaGrafo
-              grafo={grafoHistorico}
+              docs={dadosCompletos}
               termoFoco={termo}
-              snaGlobal={snaGlobal}
+              tipoBusca={tipo}
               onSelecionarNo={(id, tipoNo) => {
                 const mapa: Record<string, TipoBusca> = {
                   Documento: 'Documento',

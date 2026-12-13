@@ -15,6 +15,8 @@ import { useEmJanela } from './contexto-janela';
 import { baixarCanvas, type FormatoImagem } from '@/lib/exportar-imagem';
 
 type Camera = { zoom: number; x: number; y: number };
+/** Texto das dicas do force-graph (que as monta como HTML): escapado, com quebras de linha. */
+const html = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, onSelecionar, desenharNo, pausadoPadrao = true, notasNaDica: notasNaDicaPedidas }: {
   id: string; titulo: string; nodes: readonly GraphNode[]; links: readonly GraphLink[]; descricao: string;
   contexto?: Record<string, unknown>; onSelecionar: (no: GraphNode) => void;
@@ -76,6 +78,7 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
   const dados = useMemo(() => ({ nodes: nodes.map((n) => ({...n})), links: links.map((l) => ({...l})) }), [nodes, links]);
   const hasNodes = nodes.length > 0;
   const tipos = [...new Set(nodes.map((n) => n.tipo))];
+  const comPeso = links.some((l) => l.peso !== undefined);
   useEffect(() => {
     if (frameEntrada.current !== null) cancelAnimationFrame(frameEntrada.current);
     if (reduzir || !hasNodes) {
@@ -132,14 +135,15 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
       </Dica>}
     </div>
     {vista === 'nos' ? <Tabela titulo={`Nós de ${titulo}`} contexto={contexto} descricao={descricao} linhas={nodes.map((n) => ({nome:n.id,id:n.id,tipo:n.tipo,tamanho:n.size}))} colunas={[{chave:'nome',rotulo:'Nome completo'},{chave:'tipo',rotulo:'Tipo na rede'},{chave:'tamanho',rotulo:'Tamanho visual (unidade do desenho)'}]} onAbrir={(l)=>{const n=nodes.find((n)=>n.id===l.id);if(n) onSelecionar(n);}} />
-      : vista === 'conexoes' ? <Tabela titulo={`Conexões de ${titulo}`} contexto={contexto} descricao="A tabela contém as mesmas arestas do recorte visual. A espessura é um atributo do desenho, não uma medida de qualidade. Explore um nó pela tabela de nós." linhas={links.map((l)=>({origem:l.source,destino:l.target,espessura:l.width??1}))} colunas={[{chave:'origem',rotulo:'Nó de origem'},{chave:'destino',rotulo:'Nó de destino'},{chave:'espessura',rotulo:'Espessura visual'}]} />
+      : vista === 'conexoes' ? <Tabela titulo={`Conexões de ${titulo}`} contexto={contexto} descricao="A tabela contém as mesmas arestas do recorte visual. A espessura é um atributo do desenho, não uma medida de qualidade. Explore um nó pela tabela de nós." linhas={links.map((l)=>({origem:l.source,destino:l.target,espessura:l.width??1,...(comPeso?{peso:l.peso??0}:{})}))} colunas={[{chave:'origem',rotulo:'Nó de origem'},{chave:'destino',rotulo:'Nó de destino'},...(comPeso?[{chave:'peso',rotulo:'Força (em comum)'}]:[]),{chave:'espessura',rotulo:'Espessura visual'}]} />
       : <>
         {!notasNaDica && <p className="text-xs text-slate-400">{instrucoes}</p>}
         <div ref={container} className="eco-network-canvas overflow-hidden rounded-lg border border-eco-border bg-eco-bg" role="img" aria-label={`${titulo}: rede com ${nodes.length.toLocaleString('pt-BR')} ${nodes.length === 1 ? 'nó' : 'nós'} e ${links.length.toLocaleString('pt-BR')} ${links.length === 1 ? 'conexão' : 'conexões'}${tipos.length ? ` (${tipos.join(', ')})` : ''}; representação visual, com nós e conexões disponíveis nas tabelas`}>
           {!nodes.length ? <p className="p-6 text-sm">Nenhum nó no recorte. Ajuste os filtros acima; os controles continuam disponíveis.</p> : <CanvasBoundary><ForceGraph2D
             ref={conectar} graphData={dados} width={largura} height={440} backgroundColor="rgba(0,0,0,0)"
             minZoom={0.1} maxZoom={12} nodeVal={(n)=>Math.max(0.01, Math.max(1,(n as GraphNode).size/8) * entrada.current * entrada.current)} nodeColor={(n)=>cor((n as GraphNode).color)}
-            nodeLabel={(n)=>`${(n as GraphNode).tipo}: ${(n as GraphNode).id}`.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+            nodeLabel={(n)=>html((n as GraphNode).title || `${(n as GraphNode).tipo}: ${(n as GraphNode).id}`)}
+            linkLabel={(l)=>html((l as GraphLink).rotulo ?? '')}
             linkColor={()=>claro ? `rgba(71,85,105,${0.65 * entrada.current})` : `rgba(171,184,202,${0.65 * entrada.current})`} linkWidth={(l)=>((l as GraphLink).width??1) * entrada.current}
             cooldownTicks={pausaEfetiva?0:120} warmupTicks={30} d3VelocityDecay={0.35}
             nodeCanvasObjectMode={() => desenharNo ? 'replace' : 'after'}

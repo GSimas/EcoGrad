@@ -255,3 +255,28 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
 - **`apple-touch-icon.png` vai sem cantos arredondados nem contorno.** O iOS arredonda sozinho, e cantos
   transparentes viram preto. Os PNGs saem do próprio `favicon.svg`, renderizados no Chrome via `puppeteer-core`
   (sem dependência nova).
+
+## 2026-12-13 · Órbita de relacionamentos como rede de proximidade
+
+- **A órbita antiga era uma estrela por construção.** O grafo ligava cada trabalho aos seus atributos, então toda
+  aresta tinha um trabalho numa ponta. Num trabalho, os vizinhos eram a própria ficha; numa pessoa, o primeiro
+  salto eram títulos e o segundo explodia. Agora `lib/orbit.ts` (`gerarOrbita`) liga elementos direto, com o
+  número de trabalhos em comum como peso, e inclui as ligações entre os vizinhos mesmo fora do foco.
+- **Três modos:** Pessoas, Temas e Trabalhos semelhantes. Cada tipo começa no que mais diz: trabalho em
+  Trabalhos semelhantes, tema em Temas, pessoa em Pessoas. Em Trabalhos semelhantes o peso são os traços em comum;
+  entre dois trabalhos parecidos a ligação exige ao menos 2 traços, porque quase todo par divide algum.
+- **Grupos (Louvain) sem o foco.** O foco se liga a todos e juntaria tudo num grupo só. Grupo é a partir de três
+  membros: nos TCCs, cada dupla de autores virava um "grupo". Só os cinco maiores ganham cor.
+- **Força não serve para vizinhança densa: virou gráfico radial.** Num trabalho com 24 semelhantes quase todos
+  ligados entre si, o force-graph virou um novelo de nomes sobrepostos. `lib/orbita-radial.ts` (ECharts `graph`,
+  `layout: 'none'`) põe o foco no centro e os vizinhos num círculo, agrupados em arcos por cor e, no arco, do mais
+  ao menos ligado; nomes ao longo do raio, para fora. Posições fixas: o mesmo foco desenha sempre igual.
+- **ECharts curva para o lado da direção origem→destino.** Com cordas em sentidos mistos, metade das curvas saía do
+  círculo. Orientar cada corda no sentido em que vai menos de meia volta deixa o centro sempre do mesmo lado; aí o
+  sinal de `curveness` (aqui negativo) escolhe "para dentro".
+- **Branco some no tema claro.** O foco usava `#FFFFFF`; no ECharts ele usa `#DEE2DC`, que o `adaptarGrafico` troca
+  pelo azul-marinho no claro.
+- **Dicas do force-graph são HTML.** `nodeLabel` e `linkLabel` passam por escape; `\n` vira `<br>`. O nó usa
+  `title` quando existe, o que também enriquece a dica da rede memética.
+- **Saíram** `construirGrafoHistorico`, `useGrafoHistorico`, os controles de profundidade e de tamanho por
+  centralidade da órbita.

@@ -272,6 +272,10 @@ export interface GraphLink {
   color: string;
   width: number;
   ano?: number;
+  /** Força da ligação (trabalhos ou traços em comum), quando a rede a mede. */
+  peso?: number;
+  /** Texto da dica ao passar o mouse sobre a ligação. */
+  rotulo?: string;
 }
 
 export interface GraphPayload {

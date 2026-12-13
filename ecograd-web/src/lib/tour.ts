@@ -119,7 +119,7 @@ const PASSOS: readonly PassoTour[] = [
     alvo: '[aria-label="Gráficos"]',
     dependeDe: 'abrirTema',
     titulo: 'Cinco perguntas sobre o mesmo item',
-    texto: 'Este botão abre os gráficos do item. Evolução Histórica mostra o item ao longo dos anos. Lexicometria conta palavras — e deixa escolher a fonte: palavras-chave, títulos, resumos ou tudo. Órbita de Relacionamentos desenha a vizinhança. Frequências e relações cruza quantidade com qualidade declarada. Itens Semelhantes aproxima por metadado compartilhado.',
+    texto: 'Este botão abre os gráficos do item. Evolução Histórica mostra o item ao longo dos anos. Lexicometria conta palavras — e deixa escolher a fonte: palavras-chave, títulos, resumos ou tudo. Órbita de Relacionamentos liga o item a quem divide trabalhos com ele (pessoas, temas ou trabalhos semelhantes) e mostra os grupos. Frequências e relações cruza quantidade com qualidade declarada. Itens Semelhantes aproxima por metadado compartilhado.',
   },
   {
     id: 'escolherItem',
