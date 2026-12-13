@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { checkpointPosition, registerPosition, restauracaoDeRolagemAtiva, useNavigation } from '@/services/navigation';
-import type { Position } from '@/lib/navigation';
+import { abaDaPagina, type Page, type Position } from '@/lib/navigation';
 const interactive = 'button, a, input, select, textarea, [role="tab"], summary';
 function focusDescription(root: HTMLElement): Position['focus'] {
   const active = document.activeElement;
@@ -24,13 +24,20 @@ export function useNavigationPosition(visivel?: string) {
   const atual = useNavigation((s) => s.page);
   const page = visivel ?? atual;
   const pendente = page !== atual;
+  const abaAnterior = useRef(abaDaPagina(page as Page));
   useLayoutEffect(() => registerPosition(() => ({ top: ref.current?.scrollTop ?? 0, focus: ref.current ? focusDescription(ref.current) : undefined })), []);
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root || pendente) return;
     let stopped = false;
     let frame = 0;
+    // Cada aba do trilho rola sozinha: chegar a outra aba por visita nova (e não
+    // por voltar/avançar) a encontra onde foi deixada.
+    const aba = abaDaPagina(page as Page);
+    const manter = restore === null && aba !== abaAnterior.current;
+    abaAnterior.current = aba;
     const apply = () => {
+      if (manter) return;
       // `restauracaoDeRolagemAtiva` é a saída para quem conduz a rolagem de
       // propósito — hoje, o tour guiado — e não teria como competir com este
       // efeito, que insiste por um segundo e meio.

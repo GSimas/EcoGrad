@@ -48,6 +48,9 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     target: 'es2022',
+    // Navegadores, não versão de JS, para o CSS: com só 'es2022' o minificador
+    // apaga o `-webkit-backdrop-filter`, e o Safari anterior ao 18 perde o vidro.
+    cssTarget: ['chrome111', 'edge111', 'firefox113', 'safari16.2'],
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {

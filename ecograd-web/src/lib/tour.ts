@@ -86,10 +86,10 @@ const PASSOS: readonly PassoTour[] = [
   },
   {
     id: 'filtros',
-    // O botão da lista no Dashboard: os filtros moram dentro da janela que ele abre.
-    alvo: '[aria-label="Trabalhos para ler"]',
+    // O botão das leituras no Dashboard: os filtros moram na aba Trabalhos da janela.
+    alvo: '[aria-label="Trabalhos, temas e orientadores"]',
     titulo: 'Filtrar a lista não muda a conta',
-    texto: 'Este botão abre a lista de trabalhos. Toda lista de trabalhos filtra por texto, por coleção e por ter resumo, e um aviso diz quantos registros sobraram. Estes filtros recortam o que você lê, e não o que foi calculado: os indicadores e os gráficos continuam descrevendo o recorte inteiro.',
+    texto: 'Este botão abre a lista de trabalhos, na primeira aba. Toda lista de trabalhos filtra por texto, por coleção e por ter resumo, e um aviso diz quantos registros sobraram. Estes filtros recortam o que você lê, e não o que foi calculado: os indicadores e os gráficos continuam descrevendo o recorte inteiro.',
   },
   {
     id: 'coberturaAno',
@@ -100,18 +100,18 @@ const PASSOS: readonly PassoTour[] = [
   },
   {
     id: 'tema',
-    alvo: '[aria-label="Temas para começar a exploração"]',
+    alvo: '[aria-label="Trabalhos, temas e orientadores"]',
     titulo: 'Sua vez: abra um tema',
-    texto: 'Estes são os temas mais frequentes no recorte. Frequência descreve o que foi carregado; não mede qualidade nem tendência. Clique em um deles para abrir o dossiê.',
+    texto: 'Este bloco lista os temas do recorte, dos mais frequentes aos menos. Frequência descreve o que foi carregado; não mede qualidade nem tendência. Abra o bloco, vá à aba Temas e clique em um tema para abrir o dossiê.',
     acao: 'abrirTema',
   },
   {
     id: 'dossie',
-    // O botão que abre a lista numa janela: é ele que fica na página do dossiê.
-    alvo: '[aria-label="Trabalhos associados"]',
+    // O botão que abre trabalhos e associados numa janela com abas.
+    alvo: '[aria-label="Trabalhos e elementos associados"]',
     dependeDe: 'abrirTema',
     titulo: 'O dossiê reúne a evidência',
-    texto: 'Este botão abre os trabalhos associados. Cada dossiê reúne esses trabalhos, as pessoas e os temas ligados a eles, e as análises que fazem sentido para aquele item. Abra a fonte original antes de usar qualquer achado: o EcoGrad reorganiza metadados, não confere o texto dos trabalhos.',
+    texto: 'Este botão abre os trabalhos associados e, em abas, as pessoas e os temas que aparecem neles; clicar num nome abre o dossiê dele. Cada dossiê reúne esses trabalhos, as pessoas e os temas ligados a eles, e as análises que fazem sentido para aquele item. Abra a fonte original antes de usar qualquer achado: o EcoGrad reorganiza metadados, não confere o texto dos trabalhos.',
   },
   {
     id: 'analises',
@@ -119,26 +119,13 @@ const PASSOS: readonly PassoTour[] = [
     alvo: '[aria-label="Gráficos"]',
     dependeDe: 'abrirTema',
     titulo: 'Cinco perguntas sobre o mesmo item',
-    texto: 'Este botão abre os gráficos do item. Evolução Histórica mostra o item ao longo dos anos. Lexicometria conta palavras — e deixa escolher a fonte: palavras-chave, títulos, resumos ou tudo. Órbita de Relacionamentos desenha a vizinhança. Frequências e relações (QL) cruza quantidade com qualidade declarada. Itens Semelhantes aproxima por metadado compartilhado.',
-  },
-  {
-    id: 'relacionados',
-    alvo: '[aria-label="Orientadores dos trabalhos associados"]',
-    dependeDe: 'abrirTema',
-    titulo: 'Seguir uma relação',
-    texto: 'As pessoas e os temas ligados a estes trabalhos aparecem aqui. Clicar em qualquer um abre o dossiê dele, e o percurso guarda de onde você veio. Aparecer junto significa constar dos mesmos registros — não comprova vínculo atual, especialização nem causa.',
+    texto: 'Este botão abre os gráficos do item. Evolução Histórica mostra o item ao longo dos anos. Lexicometria conta palavras — e deixa escolher a fonte: palavras-chave, títulos, resumos ou tudo. Órbita de Relacionamentos desenha a vizinhança. Frequências e relações cruza quantidade com qualidade declarada. Itens Semelhantes aproxima por metadado compartilhado.',
   },
   {
     id: 'escolherItem',
     alvo: '[aria-label="Escolha do item"]',
     titulo: 'Trocar de item sem voltar ao Dashboard',
     texto: 'A categoria recorta o catálogo: Documentos, Pessoas ou Temas. Em Pessoas dá para filtrar por papel — autoria, orientação, coorientação —, e em Temas por origem: palavra-chave é declaração do autor, macrotema é classificação da base, e rótulos iguais nas duas origens reúnem trabalhos diferentes.',
-  },
-  {
-    id: 'historico',
-    alvo: '[aria-label="Percurso da análise"]',
-    titulo: 'O percurso fica guardado',
-    texto: 'Voltar, Avançar e o histórico refazem o caminho sem perder o que você já explorou, e a sessão sobrevive a recarregar a página.',
   },
   {
     id: 'panorama',
@@ -148,10 +135,8 @@ const PASSOS: readonly PassoTour[] = [
   },
   {
     id: 'relatorio',
-    // Mesmo rótulo do botão da lateral. Ele deixou de dizer "em PDF" quando o
-    // relatório ganhou o JSON, e o passo ficou sem alvo: o tour parava no 13.
-    alvo: '[aria-label="Exportar relatório"]',
-    soDesktop: true,
+    // O botão das Exportações, no cabeçalho das abas, que abre a janela do relatório.
+    alvo: '[aria-label="Exportações"]',
     titulo: 'Levar o recorte embora',
     texto: 'O relatório monta o que você escolher do Dashboard e do Motor de Busca — em PDF, com os gráficos como imagem e as ressalvas junto, ou em JSON, com os dados completos. É gerado inteiro no seu navegador — nada do seu recorte sai daqui. Daqui em diante, siga as relações que interessarem e confira sempre nas fontes.',
   },
@@ -172,7 +157,7 @@ const ROTAS: Record<string, PaginaDoTour> = {
  *
  * O dossiê e o histórico chegam pela ação dele; navegar por conta própria
  * atropelaria o item que ele acabou de abrir. O Panorama e o relatório moram
- * no painel lateral, presente em qualquer página.
+ * no cabeçalho de todas as abas fora da Home.
  */
 export function rotaDoPasso(passo: PassoTour): PaginaDoTour | null {
   return ROTAS[passo.id] ?? null;

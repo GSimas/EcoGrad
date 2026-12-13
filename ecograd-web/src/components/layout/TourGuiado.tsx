@@ -11,9 +11,6 @@ import { CHAVE_TOUR, escolherColecaoDemo, tourJaVisto, tamanhoLegivel } from '@/
 function marcarVisto() {
   try { localStorage.setItem(CHAVE_TOUR, JSON.stringify({ visto: true, em: Date.now() })); } catch { /* armazenamento bloqueado: o convite volta, e só */ }
 }
-export function esquecerTour() {
-  try { localStorage.removeItem(CHAVE_TOUR); } catch { /* idem */ }
-}
 
 /**
  * Inicia o tour de qualquer lugar.

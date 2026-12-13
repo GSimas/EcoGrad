@@ -24,7 +24,7 @@ export function Dica({ rotulo, children, className }: { rotulo: string; children
         </button>
       </TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
-        <TooltipPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={12}
+        <TooltipPrimitive.Content data-glass="denso" side="bottom" align="start" sideOffset={6} collisionPadding={12}
           className="eco-dica z-[70] max-h-[min(70vh,34rem)] max-w-[min(30rem,calc(100vw-2rem))] space-y-2 overflow-y-auto border border-[rgb(var(--control-border))] bg-eco-bg p-3 text-xs leading-relaxed text-slate-200 shadow-xl">
           {children}
         </TooltipPrimitive.Content>

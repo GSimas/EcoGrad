@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, FileDown, Square } from 'lucide-react';
 import { Janela } from './Janela';
 import { Aviso } from '@/components/ui/primitives';
@@ -48,7 +48,8 @@ function Item({ marcado, onToggle, titulo, descricao }: { marcado: boolean; onTo
  * registros completos da análise, com resumo e palavras-chave no formato da
  * base de origem. Sem gráfico a desenhar, ele sai quase instantâneo.
  */
-export function ExportarRelatorio({ compacto = false }: { compacto?: boolean }) {
+/** `gatilho`: outro botão para abrir a janela (o cartão da aba Configurações). */
+export function ExportarRelatorio({ compacto = false, gatilho }: { compacto?: boolean; gatilho?: ReactNode }) {
   const [aberta, setAberta] = useState(false);
   const [salvo, setSalvo] = useSessionField<SelecaoRelatorio>('relatorio.selecao', selecaoInicial());
   const selecao = useMemo(() => selecaoValida(salvo), [salvo]);
@@ -146,7 +147,7 @@ export function ExportarRelatorio({ compacto = false }: { compacto?: boolean }) 
       larga
       titulo="Exportar relatório"
       descricao="Escolha o formato e o que entra no arquivo. Tudo é montado no seu navegador; nada é enviado para servidor."
-      trigger={
+      trigger={gatilho ??
         <button type="button" className="btn min-h-11" aria-label="Exportar relatório" title="Exportar relatório">
           <FileDown size={18} />{!compacto && 'Exportar relatório'}
         </button>

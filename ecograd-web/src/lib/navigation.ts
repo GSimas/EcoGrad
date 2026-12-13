@@ -8,6 +8,14 @@ export const HISTORY_LIMIT = 256 * 1024;
 export const HISTORY_COUNT = 60;
 export const HISTORY_TTL = 24 * 60 * 60 * 1000;
 export const analysisPage = (page: Page): page is Rota => ['dashboard', 'busca', 'avancada'].includes(page);
+/** As abas da barra inferior, na ordem dela: é também a ordem do trilho que desliza. */
+export const ABAS = ['inicio', 'dashboard', 'busca', 'avancada'] as const;
+export type Aba = typeof ABAS[number];
+/** A aba que mostra a página: `selecao` e a página não encontrada ficam na Home; endereços aposentados, na Análise avançada. */
+export const abaDaPagina = (page: Page): Aba => {
+  const canonica = paginaCanonica(page);
+  return (ABAS as readonly string[]).includes(canonica) ? canonica as Aba : 'inicio';
+};
 
 /**
  * As páginas que o EcoGrad oferece agora.

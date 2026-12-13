@@ -83,7 +83,7 @@ export function relevanciaDossie({ tipo, docsAlvo, anosNaSerie, linhasQL }: Entr
 
   if (tipoTemQL(tipo) && !umRegistro && linhasQL > 0) mostrar.add('perfil');
   else ocultas.push({
-    nome: 'Frequências e relações (QL)',
+    nome: 'Frequências e relações',
     motivo: !tipoTemQL(tipo)
       ? 'o QL cruzado não se aplica a este tipo de entidade'
       // Com um registro, QL = 1 ÷ (frequência global do termo): é a raridade

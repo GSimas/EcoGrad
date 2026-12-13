@@ -1,3 +1,4 @@
+import { ChartColumn, Table2 } from 'lucide-react';
 import { useAparencia } from '@/services/aparencia';
 import { adaptarGrafico } from '@/lib/aparencia-graficos';
 import { useCallback, useMemo, useRef, type ReactNode } from 'react';
@@ -62,7 +63,8 @@ export function Grafico({
   /** Instruções a mais, na mesma dica da descrição (só com `descricaoEmDica`). */
   dicaExtra?: ReactNode;
 }) {
-  const { claro, reduzir } = useAparencia();
+  const { claro, reduzir, estilo } = useAparencia();
+  const cristal = estilo === 'cristal';
   // Dentro de uma janela de bloco, a descrição vai para a dica mesmo sem pedido.
   const emJanela = useEmJanela();
   const descricaoEmDica = descricaoEmDicaPedida ?? emJanela;
@@ -95,23 +97,25 @@ export function Grafico({
         renderMode: 'richText',
         confine: true,
       },
-    }, claro, reduzir),
-    [option, leitura.titulo, leitura.descricao, claro, reduzir],
+    }, claro, reduzir, cristal),
+    [option, leitura.titulo, leitura.descricao, claro, reduzir, cristal],
   );
 
+  const seletor = <div className="flex flex-wrap gap-2" role="group" aria-label={`Visualização de ${leitura.titulo}`}>
+    <button type="button" className="btn" aria-pressed={vista !== 'tabela'} onClick={() => setVista('grafico')}><ChartColumn size={14} className="shrink-0" aria-hidden /> Ver gráfico</button>
+    <button type="button" className="btn" aria-pressed={vista === 'tabela'} onClick={() => setVista('tabela')}><Table2 size={14} className="shrink-0" aria-hidden /> Ver dados em tabela</button>
+  </div>;
   return (
     <section className="min-w-0 space-y-3" aria-label={leitura.titulo}>
       {descricaoEmDica && leitura.descricao
         ? <div className="flex items-center gap-2"><p className="text-sm font-medium">{leitura.titulo}</p><Dica rotulo={`Como ler: ${leitura.titulo}`}><p>{leitura.descricao}</p>{dicaExtra}</Dica></div>
         : <><p className="text-sm font-medium">{leitura.titulo}</p>
           <p className="text-xs leading-relaxed text-slate-300">{leitura.descricao}</p></>}
-      <div className="flex flex-wrap gap-2" role="group" aria-label={`Visualização de ${leitura.titulo}`}>
-        <button type="button" className="btn" aria-pressed={vista !== 'tabela'} onClick={() => setVista('grafico')}>Ver gráfico</button>
-        <button type="button" className="btn" aria-pressed={vista === 'tabela'} onClick={() => setVista('tabela')}>Ver dados em tabela</button>
-        {vista !== 'tabela' && <BaixarImagem titulo={leitura.titulo} onBaixar={baixar} />}
-      </div>
+      {/* Na vista de tabela, o seletor entra na própria tabela: assim o "Baixar
+          dados" dela fica na mesma linha, logo à direita de "Ver dados em tabela". */}
+      {vista !== 'tabela' && <div className="flex flex-wrap gap-2">{seletor}<BaixarImagem titulo={leitura.titulo} onBaixar={baixar} /></div>}
       {/* `descricao` fica de fora: o Grafico já a mostra acima, nas duas vistas. */}
-      {vista === 'tabela' ? <Tabela {...leitura} descricao={undefined} aninhada /> : <><div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Gráfico ${leitura.titulo}; alternativa disponível no botão Ver dados em tabela`}><div style={{minWidth:larguraMinima}}>
+      {vista === 'tabela' ? <Tabela {...leitura} descricao={undefined} aninhada acoes={seletor} /> : <><div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Gráfico ${leitura.titulo}; alternativa disponível no botão Ver dados em tabela`}><div style={{minWidth:larguraMinima}}>
     <CanvasBoundary aoTentarDeNovo={tridimensional ? ECHARTS_GL.renovar : ECHARTS.renovar}>{tridimensional ? <ECHARTS_GL.Componente
       option={opcaoFinal}
       style={{ height: altura, width: '100%' }}

@@ -19,6 +19,7 @@
 //   --perfil                  perfil de CPU da main thread em cada janela medida
 //   --heap                    resumo do heap da página (por tipo, construtor e maiores strings)
 //   --visivel                 abre a janela do Chrome
+//   --estilo verde            mede com o estilo Verde Luminoso (o Cristal é o de partida)
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -36,6 +37,7 @@ const SAIDA = resolve(raiz, opcao('saida', 'perf-report/desempenho.json'));
 const BASE_EXTERNA = opcao('base', null);
 const CENARIOS = new Set(opcao('cenarios', 'carga,busca,colecao,abas,dossie,memoria,a11y').split(','));
 const VISIVEL = argv.includes('--visivel');
+const ESTILO = opcao('estilo', null);
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const DIST = resolve(raiz, opcao('dist', 'dist'));
 const CICLOS = Number(opcao('ciclos', '5'));
@@ -313,6 +315,7 @@ async function novaPagina(browser, { rede = null } = {}) {
   const page = await contexto.newPage();
   await page.setViewport({ width: 1440, height: 900 });
   await page.evaluateOnNewDocument(INSTRUMENTACAO);
+  if (ESTILO) await page.evaluateOnNewDocument((estilo) => { try { localStorage.setItem('ecograd.aparencia.v1', JSON.stringify({ estilo })); } catch { /* sem storage */ } }, ESTILO);
   const cdp = await page.createCDPSession();
   await cdp.send('Network.enable');
   if (rede) {
@@ -363,10 +366,19 @@ async function cenarioCarga(browser, base) {
   return { rodadas, mediana: Object.fromEntries(campos.map((c) => [c, mediana(rodadas.map((r) => r[c]))])), lcpElemento: rodadas[0]?.lcpElemento };
 }
 
+/**
+ * Clica pelo nome acessível. Aceita uma lista de nomes, para o mesmo roteiro medir
+ * versões em que o rótulo mudou (a barra lateral dizia "Análise Avançada"; a barra
+ * inferior diz "Análise avançada") — útil no A/B com `--dist`.
+ */
 async function clicarPorNome(page, nome, papel = 'button') {
-  const el = await page.waitForSelector(`::-p-aria([name="${nome}"][role="${papel}"])`, { timeout: 60000 });
+  const nomes = Array.isArray(nome) ? nome : [nome];
+  const el = await Promise.any(nomes.map((n) => page.waitForSelector(`::-p-aria([name="${n}"][role="${papel}"])`, { timeout: 60000, visible: true })));
+  // No trilho, espera o deslize acabar: no meio dele o alvo ainda está fora da tela.
+  await page.waitForFunction(() => !document.querySelector('.eco-trilho[data-movendo]'), { timeout: 30000 });
   await el.click();
 }
+const ANALISE = ['Análise avançada', 'Análise Avançada'];
 
 /** Clique medido: devolve a janela da interação (INP do clique e o trabalho que ele disparou). */
 async function interacao(page, rotulo, acao, esperaMs = 1500) {
@@ -376,7 +388,7 @@ async function interacao(page, rotulo, acao, esperaMs = 1500) {
   await pausa(esperaMs);
   await esperarOcioso(page, 800, 60000);
   const j = await janela(page, t0, await agora(page));
-  console.log(`   ${rotulo}: INP ${j.inp} ms · TBT ${j.tbt} ms · maior tarefa ${j.maiorTarefa} ms · CLS ${j.cls}`);
+  console.log(`   ${rotulo}: INP ${j.inp} ms · TBT ${j.tbt} ms · maior tarefa ${j.maiorTarefa} ms · CLS ${j.cls} · ${j.fps} FPS (${j.quadrosLentos} quadros >50 ms)`);
   await encerrarPerfil(rotulo);
   return { rotulo, ...j };
 }
@@ -431,7 +443,9 @@ async function fluxoPrincipal(browser, base) {
   const heap0 = (await cpuPrincipal(page)).heap;
   await iniciarPerfil(page);
   await page.click('button[aria-label^="Carregar "]');
-  await page.waitForSelector('main#conteudo-principal h1', { timeout: 600000 });
+  // Com o trilho, a Home segue montada (e inerte) ao lado: conta só um título visível fora dela.
+  await page.waitForFunction(() => [...document.querySelectorAll('main#conteudo-principal h1')]
+    .some((h) => !h.closest('[inert]') && !h.closest('.apresentacao')), { timeout: 600000 });
   const t4 = await agora(page);
   await esperarOcioso(page, 1000);
   r.carregamento = { ...(await janela(page, t3, await agora(page))), ateDashboard: Math.round(t4 - t3) };
@@ -457,12 +471,18 @@ async function fluxoPrincipal(browser, base) {
   if (CENARIOS.has('abas')) {
     r.abas = [];
     r.abas.push(await interacao(page, 'Sidebar → Motor de Busca', () => clicarPorNome(page, 'Motor de Busca')));
-    r.abas.push(await interacao(page, 'Sidebar → Análise Avançada', () => clicarPorNome(page, 'Análise Avançada')));
+    r.abas.push(await interacao(page, 'Sidebar → Análise Avançada', () => clicarPorNome(page, ANALISE)));
     await auditar(page, 'analise-avancada');
     for (const aba of ['Tempo e tendências', 'Estrutura da rede', 'Especialização e dados', 'Temas e conceitos']) {
       r.abas.push(await interacao(page, `Aba → ${aba}`, () => clicarPorNome(page, aba, 'tab')));
     }
     r.abas.push(await interacao(page, 'Sidebar → Dashboard', () => clicarPorNome(page, 'Dashboard')));
+    r.abas.push(await interacao(page, 'Dashboard → Análise Avançada (salto de duas)', () => clicarPorNome(page, ANALISE)));
+    r.abas.push(await interacao(page, 'Análise Avançada → Dashboard (salto de duas)', () => clicarPorNome(page, 'Dashboard')));
+    // Memória com todas as abas já visitadas (no trilho elas ficam montadas).
+    await coletarLixo(page);
+    r.heapAposAbas = Math.round(((await cpuPrincipal(page)).heap) / 1048576);
+    console.log(`   heap após visitar as abas: ${r.heapAposAbas} MB`);
   }
 
   if (CENARIOS.has('dossie')) {
@@ -525,7 +545,7 @@ async function fluxoPrincipal(browser, base) {
       return res;
     };
     r.memoria.destaques = await ciclo('Destaques do Ecossistema', 'destaques');
-    await clicarPorNome(page, 'Análise Avançada');
+    await clicarPorNome(page, ANALISE);
     await esperarOcioso(page, 1000);
     await clicarPorNome(page, 'Estrutura da rede', 'tab');
     await esperarOcioso(page, 1000);

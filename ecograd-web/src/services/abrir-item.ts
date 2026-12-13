@@ -187,6 +187,6 @@ export const CHAVE_BUSCA_PENDENTE = 'inicio.busca.pendente';
  * quem clicou escolhe, em vez de o EcoGrad adivinhar a obra.
  */
 export function buscarNaApresentacao(termo: string) {
-  useEcoGradStore.setState((s) => ({ ui: { ...s.ui, 'inicio.modo': 'Buscar', [CHAVE_BUSCA_PENDENTE]: termo } }));
+  useEcoGradStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_BUSCA_PENDENTE]: termo } }));
   navigatePage('inicio');
 }

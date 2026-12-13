@@ -1,0 +1,105 @@
+/*
+ * Tokens do estilo Cristal (`<html data-look="glass">`): a paleta e a forma do
+ * "Minimal" do Scientata Lab, com as três trocas do Cristal, mapeadas para os
+ * tokens que o EcoGrad já tem (`--eco-*`, `--slate-*`, em `R G B`), e os tokens
+ * do vidro. É o único arquivo do estilo com cor em hexadecimal.
+ *
+ * O alto contraste fica de fora (`:not([data-contraste="alto"])`): nele valem as
+ * cores do próprio modo, sem vidro e sem papel de parede.
+ */
+
+/* Forma: vale também no alto contraste, que não é questão de cor. */
+:root[data-look="glass"] {
+  --raio-janela: 22px;
+  --raio-dialogo: 24px;
+  --raio-cartao: 16px;
+  --raio-controle: 10px;
+  --raio-pilula: 999px;
+}
+
+/* Tema claro. */
+:root[data-look="glass"]:not([data-contraste="alto"]) {
+  /* bg #f6f7fb · surface #fff · line #dbe3f8 · text #0b2574 · soft/faint #40558f · accent #2342b8 · accent-ink #fff */
+  --eco-bg: 246 247 251;
+  --eco-panel: 255 255 255;
+  --eco-border: 219 227 248;
+  --eco-accent: 35 66 184;
+  --eco-action: 35 66 184;
+  --eco-on-action: 255 255 255;
+  --eco-grade-alfa: 0;
+  --slate-100: 11 37 116;
+  --slate-200: 11 37 116;
+  --slate-300: 64 85 143;
+  --slate-400: 64 85 143;
+  --slate-500: 64 85 143;
+  --slate-600: 202 213 245;
+  --hover: 11 37 116;
+  --sombra: 0 32px 90px rgb(11 37 116 / 16%), 0 2px 10px rgb(11 37 116 / 8%);
+
+  --glass-tint: #ffffff;
+  --glass-opacity: 14%;
+  --glass-brightness: 106%;
+  --glass-dense-tint: #ffffff;
+  --glass-dense-opacity: 62%;
+  --glass-rim: rgb(255 255 255 / 85%);
+  --glass-sheen: 30%;
+  --glass-card: 30%;
+  --glass-line: rgb(11 37 116 / 14%);
+  --glass-text-shadow: none;
+  --glass-scrim: 15%;
+  --glass-wall-0: #dbe7ff;
+  --glass-wall-1: #b4ccff;
+  --glass-wall-2: #9dbcff;
+  --glass-wall-3: #8fb2ff;
+  --glass-wall-hi: #ffffff;
+  --glass-wall-glow: #ffffff;
+  --glass-wall-rest: 60%;
+  /* Tipos (trabalho, pessoa, tema) em laranja, azul e cinza-azulado, tons do Lab
+     (canvas-light-coral, accent-strong, text-faint). */
+  --tipo-documento: 179 65 44;
+  --tipo-pessoa: 35 66 184;
+  --tipo-tema: 86 103 149;
+  color-scheme: light;
+}
+
+/* Tema escuro. */
+:root[data-look="glass"]:not([data-contraste="alto"])[data-tema="escuro"] {
+  /* bg #0d1329 · surface #161c38 · line #2b3562 · line-strong #364273 · text #e6ebfd · soft/faint #b7c2e6 · accent #a9bdff · accent-ink #141b36 */
+  --eco-bg: 13 19 41;
+  --eco-panel: 22 28 56;
+  --eco-border: 43 53 98;
+  --eco-accent: 169 189 255;
+  --eco-action: 169 189 255;
+  --eco-on-action: 20 27 54;
+  --slate-100: 230 235 253;
+  --slate-200: 230 235 253;
+  --slate-300: 183 194 230;
+  --slate-400: 183 194 230;
+  --slate-500: 183 194 230;
+  --slate-600: 54 66 115;
+  --hover: 230 235 253;
+  --sombra: 0 32px 90px rgb(2 6 20 / 50%), 0 2px 10px rgb(2 6 20 / 30%);
+
+  --glass-tint: #ffffff;
+  --glass-opacity: 5%;
+  --glass-brightness: 84%;
+  --glass-dense-tint: #0a1240;
+  --glass-dense-opacity: 46%;
+  --glass-rim: rgb(255 255 255 / 50%);
+  --glass-sheen: 12%;
+  --glass-card: 6%;
+  --glass-line: rgb(255 255 255 / 20%);
+  --glass-text-shadow: 0 1px 3px rgb(0 6 50 / 45%);
+  --glass-scrim: 55%;
+  --glass-wall-0: #5a2be6;
+  --glass-wall-1: #2a5cff;
+  --glass-wall-2: #0a1e9e;
+  --glass-wall-3: #040a3c;
+  --glass-wall-hi: #a6e4ff;
+  --glass-wall-glow: #b79bff;
+  --glass-wall-rest: 22%;
+  --tipo-documento: 255 138 115;
+  --tipo-pessoa: 169 189 255;
+  --tipo-tema: 152 165 209;
+  color-scheme: dark;
+}

@@ -3,6 +3,7 @@ import './services/pessoas';
 import { initializeNavigation } from './services/navigation';
 import { initializeSession } from './services/session';
 import { concluirLoginOpenRouter } from './lib/provedores-ia';
+import { instalarBarrasDeRolagem } from './lib/barras-de-rolagem';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,6 +24,7 @@ const queryClient = new QueryClient({
   },
 });
 
+instalarBarrasDeRolagem();
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 root.render(<p role="status" className="p-6">Verificando e recuperando a sessão…</p>);
 // O login do OpenRouter conclui antes de o app ler a configuração do UFSCão.

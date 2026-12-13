@@ -1,7 +1,7 @@
 import { useSessionField } from '@/hooks/useSessionField';
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as ProgressPrimitive from '@radix-ui/react-progress';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
 import { cn, formatarNumero } from '@/lib/utils';
 import { blocosPorIdioma } from '@/lib/idioma';
 import { classeDoTipo } from '@/lib/tipos-cor';
@@ -41,21 +41,27 @@ export function Kpi({
   valor,
   detalhe,
   ajuda,
+  icone: Icone,
   className,
   children,
+  vidro = false,
 }: {
   rotulo: string;
   valor: number | string;
   detalhe?: string;
   ajuda?: string;
+  /** Marco visual do indicador, ao lado do rótulo. */
+  icone?: LucideIcon;
   className?: string;
   /** Conteúdo abaixo do valor, como uma lista que detalha o número. */
   children?: ReactNode;
+  /** Cristal: indicador direto sobre o papel vira vidro de janela. Dentro de janela, não (lá é tinta). */
+  vidro?: boolean;
 }) {
   return (
-    <div className={cn('kpi', className)}>
+    <div className={cn('kpi', className)} data-glass={vidro ? 'janela' : undefined}>
       <span className="kpi-rotulo flex items-start justify-between gap-2">
-        <span>{rotulo}</span>
+        <span className="flex items-center gap-1.5">{Icone && <Icone size={13} className="shrink-0 text-eco-accent" aria-hidden />}{rotulo}</span>
         {/* Dica em portal: dentro do carrossel, que rola na horizontal, um balão
             preso ao cartão seria cortado pela borda da faixa. */}
         {ajuda && <Dica rotulo={`Informações sobre ${rotulo}`} className="h-6 w-6 border-0 normal-case tracking-normal"><p className="normal-case tracking-normal">{ajuda}</p></Dica>}

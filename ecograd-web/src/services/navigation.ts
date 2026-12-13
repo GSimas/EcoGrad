@@ -92,19 +92,18 @@ export function initializeNavigation(port?: NavigationPort) {
   }
   function activate(visit: Visit, restored: boolean, notice = '') {
     current = visit.id;
-    let page = visit.page;
+    const page = visit.page;
     const s = useEcoGradStore.getState();
-    if (analysisPage(page) && !s.dadosCarregados) {
-      pending = page;
-      page = 'inicio';
-      notice ||= 'Busque e carregue as coleções para abrir a página solicitada. O link não contém a seleção nem os dados da análise.';
-    } else pending = null;
+    // Sem base, a aba de análise abre com o convite para escolher coleções (`ConviteColecao`),
+    // e é para ela que se volta quando o carregamento terminar.
+    pending = analysisPage(page) && !s.dadosCarregados ? page : null;
     applying = true;
     try {
       const context = restored && compatible(visit, s) ? applyContext(s, visit.context) : {};
       useEcoGradStore.setState({ ...context, apresentacaoVista: page !== 'inicio', ...(analysisPage(page) ? { rota: page } : {}) });
     } finally { applying = false; }
-    useNavigation.setState((n) => ({ page, restore: restored ? visit.position : { top: 0 }, revision: n.revision + 1, notice }));
+    // `restore: null` é visita nova: na mesma aba a rolagem volta ao topo; em outra, a aba fica onde estava.
+    useNavigation.setState((n) => ({ page, restore: restored ? visit.position : null, revision: n.revision + 1, notice }));
     persist();
   }
   function push(page: Page, state = useEcoGradStore.getState()) {

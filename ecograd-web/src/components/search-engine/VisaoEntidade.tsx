@@ -3,7 +3,9 @@ import { classeDoTipo } from '@/lib/tipos-cor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BotaoEntidade, Card, Dica, Kpi, Tabela, TextoDoAcervo } from '@/components/ui/primitives';
 import { Trabalhos, FonteTrabalho } from '@/components/results/Trabalhos';
-import { Relacoes } from '@/components/results/Relacoes';
+import { PainelRelacionados } from '@/components/results/Relacoes';
+import { relacionados } from '@/lib/resultados';
+import { Tabs } from '@/components/ui/Tabs';
 import { carregarIndiceOrientacoes, orientacoesDe, orientacoesLocais, temOrientacoes } from '@/lib/orientacoes';
 import { itemDoAcervo } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
@@ -27,18 +29,32 @@ export const JUSTIFICATIVA: Record<TipoBusca, string> = {
  * Gráficos e trabalhos associados abrem em janelas a partir de dois botões; a
  * página do dossiê fica com a ficha, os indicadores e as relações.
  */
-function BotoesDossie({ graficos, trabalhos, orientados }: { graficos?: ReactNode; trabalhos?: { docs: readonly Documento[] }; orientados?: string }) {
+/** Abas da janela de associados: cada tipo de elemento que aparece nos trabalhos do item. */
+const ASSOCIADOS: ReadonlyArray<readonly [TipoBusca, string, string]> = [
+  ['Autor', 'Autores', 'Autores dos trabalhos'],
+  ['Orientador', 'Orientadores', 'Orientadores dos trabalhos'],
+  ['Co-orientador', 'Coorientadores', 'Coorientadores dos trabalhos'],
+  ['Palavra-chave', 'Palavras-chave', 'Palavras-chave dos trabalhos'],
+  ['Macrotema', 'Temas da base', 'Temas da base dos trabalhos'],
+];
+
+function BotoesDossie({ termo, graficos, trabalhos, orientados }: { termo: string; graficos?: ReactNode; trabalhos?: { docs: readonly Documento[]; termo: string }; orientados?: string }) {
   if (!graficos && !trabalhos) return null;
   return <div role="group" aria-label="Aprofundar o dossiê" className={`grid gap-3 sm:grid-cols-2 ${orientados ? 'lg:grid-cols-3' : ''}`}>
-    {graficos && <BlocoEmJanela titulo="Gráficos" icone={<ChartColumn size={20} aria-hidden="true" />}
-      descricao="Evolução histórica, lexicometria, órbita de relacionamentos, frequências e relações (QL) e itens semelhantes — os que descrevem este item.">
+    {graficos && <BlocoEmJanela titulo="Gráficos" elemento={termo} icone={<ChartColumn size={20} aria-hidden="true" />}
+      descricao="Evolução histórica, lexicometria, órbita de relacionamentos, frequências e relações e itens semelhantes — os que descrevem este item.">
       {graficos}
     </BlocoEmJanela>}
-    {trabalhos && <BlocoEmJanela titulo="Trabalhos associados" icone={<BookOpenText size={20} aria-hidden="true" />}
-      descricao={`${trabalhos.docs.length.toLocaleString('pt-BR')} ${trabalhos.docs.length === 1 ? 'registro associado' : 'registros associados'}, com filtros por texto e coleção.`}>
-      <Trabalhos docs={trabalhos.docs} sessionKey="dossie.trabalhos" titulo="Trabalhos associados" mostrarResumo={false} semCabecalho />
+    {trabalhos && <BlocoEmJanela titulo="Trabalhos e elementos associados" elemento={termo} icone={<BookOpenText size={20} aria-hidden="true" />}
+      descricao={`${trabalhos.docs.length.toLocaleString('pt-BR')} ${trabalhos.docs.length === 1 ? 'registro associado' : 'registros associados'} e as pessoas e os temas que aparecem neles, em abas.`}>
+      {/* Uma aba por tipo, só os que têm algum nome além do próprio item (pedido do dono). */}
+      <Tabs chaveSessao="dossie.associados" abas={[
+        { valor: 'trabalhos', rotulo: 'Trabalhos', conteudo: <Trabalhos docs={trabalhos.docs} sessionKey="dossie.trabalhos" titulo="Trabalhos associados" mostrarResumo={false} semCabecalho /> },
+        ...ASSOCIADOS.filter(([t]) => relacionados(trabalhos.docs, t).some(([nome]) => nome !== trabalhos.termo)).map(([t, rotulo, titulo]) => (
+          { valor: t, rotulo, conteudo: <PainelRelacionados docs={trabalhos.docs} tipo={t} titulo={titulo} excluir={trabalhos.termo} /> })),
+      ]} />
     </BlocoEmJanela>}
-    {orientados && <BlocoEmJanela titulo="Orientados" icone={<UsersRound size={20} aria-hidden="true" />}
+    {orientados && <BlocoEmJanela titulo="Orientados" elemento={termo} icone={<UsersRound size={20} aria-hidden="true" />}
       descricao="Pessoas que este nome orientou ou coorientou, em qualquer coleção do acervo.">
       <Orientados key={orientados} termo={orientados} />
     </BlocoEmJanela>}
@@ -105,7 +121,7 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
           </section>}
         </div>
       </Card>
-    </section><BotoesDossie graficos={graficos} />{analises}</>;
+    </section><BotoesDossie termo={docs[0]?.titulo || termo} graficos={graficos} />{analises}</>;
   }
   const ehPapel = (PAPEIS_PESSOA as readonly string[]).includes(tipo);
   return <section className="space-y-5" aria-label={`Trabalhos e relações de ${termo}`}>
@@ -129,12 +145,8 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
         </li>)}
       </ul>
     </Kpi></div>
-    <BotoesDossie graficos={graficos} trabalhos={{ docs }} orientados={ehPapel || tipo === 'Pessoa' ? termo : undefined} />
+    <BotoesDossie termo={termo} graficos={graficos} trabalhos={{ docs, termo }} orientados={ehPapel || tipo === 'Pessoa' ? termo : undefined} />
     {analises}
-    <div className={`grid gap-4 ${tipo !== 'Orientador' && tipo !== 'Co-orientador' ? 'lg:grid-cols-2' : ''}`}>
-      {tipo !== 'Orientador' && tipo !== 'Co-orientador' && <Relacoes docs={docs} tipo="Orientador" titulo="Orientadores dos trabalhos associados" />}
-      <Relacoes docs={docs} tipo={tipo === 'Autor' || tipo === 'Pessoa' ? 'Co-orientador' : 'Palavra-chave'} titulo={tipo === 'Autor' || tipo === 'Pessoa' ? 'Coorientadores dos trabalhos associados' : 'Palavras-chave dos trabalhos associados'} />
-    </div>
   </section>;
 }
 /** Baixado uma vez por versão da base, só quando um perfil de pessoa aparece. */

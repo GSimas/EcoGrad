@@ -1,4 +1,6 @@
 import { useAparencia } from '@/services/aparencia';
+import { corDoEstilo } from '@/lib/aparencia-graficos';
+import { useAbaAtiva } from '@/components/layout/TrilhoDeAbas';
 import { lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasBoundary } from './CanvasBoundary';
 import type { ForceGraphMethods } from 'react-force-graph-2d';
@@ -6,7 +8,7 @@ const ForceGraph2D = lazy(() => import('react-force-graph-2d'));
 import { useSessionField } from '@/hooks/useSessionField';
 import { Tabela } from './Tabela';
 import type { GraphNode, GraphLink } from '@/types';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize2, Pause, Play, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, Maximize2, Pause, Play, Table2, Waypoints, ZoomIn, ZoomOut } from 'lucide-react';
 import { BaixarImagem } from './BaixarImagem';
 import { Dica } from './primitives';
 import { useEmJanela } from './contexto-janela';
@@ -22,7 +24,8 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
   notasNaDica?: boolean;
   desenharNo?: (no: GraphNode & { x?: number; y?: number }, ctx: CanvasRenderingContext2D, escala: number, corTexto: string) => void;
 }) {
-  const { claro, reduzir } = useAparencia();
+  const { claro, reduzir, estilo } = useAparencia();
+  const cor = (c: string) => corDoEstilo(c, claro, estilo === 'cristal');
   const emJanela = useEmJanela();
   const notasNaDica = notasNaDicaPedidas ?? emJanela;
   const ref = useRef<ForceGraphMethods>();
@@ -106,6 +109,9 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
     if (c && ref.current) { ref.current.zoom(c.zoom, 0); ref.current.centerAt(c.x, c.y, 0); }
   }, [id, largura, vista, hasNodes]);
   useEffect(() => { if (!pausaEfetiva) ref.current?.d3ReheatSimulation(); }, [pausaEfetiva]);
+  // Numa aba fora da tela (o trilho a mantém montada), o desenho para de rodar.
+  const abaAtiva = useAbaAtiva();
+  useEffect(() => { if (abaAtiva) ref.current?.resumeAnimation(); else ref.current?.pauseAnimation(); }, [abaAtiva]);
   const mover = (x: number, y: number) => {
     const r = ref.current; if (!r) return;
     const c = r.centerAt(); const passo = 60 / r.zoom();
@@ -119,7 +125,7 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
   return <section className="min-w-0 space-y-3" aria-label={titulo}>
     {!notasNaDica && <p className="text-sm text-slate-300">{nodes.length} nós · {links.length} conexões visíveis. {descricao}</p>}
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Visualização de ${titulo}`}>
-      {['rede','nos','conexoes'].map((v) => <button type="button" key={v} className="btn" aria-pressed={vista === v} onClick={() => setVista(v)}>{v === 'rede' ? 'Ver rede' : v === 'nos' ? 'Nós em tabela' : 'Conexões em tabela'}</button>)}
+      {([['rede', Waypoints, 'Ver rede'], ['nos', Table2, 'Nós em tabela'], ['conexoes', ArrowLeftRight, 'Conexões em tabela']] as const).map(([v, Icone, rotulo]) => <button type="button" key={v} className="btn" aria-pressed={vista === v} onClick={() => setVista(v)}><Icone size={14} className="shrink-0" aria-hidden /> {rotulo}</button>)}
       {notasNaDica && <Dica rotulo={`Como ler: ${titulo}`}>
         <p>{nodes.length} nós · {links.length} conexões visíveis. {descricao}</p>
         <p>{instrucoes}</p>
@@ -132,7 +138,7 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
         <div ref={container} className="eco-network-canvas overflow-hidden rounded-lg border border-eco-border bg-eco-bg" role="img" aria-label={`${titulo}: rede com ${nodes.length.toLocaleString('pt-BR')} ${nodes.length === 1 ? 'nó' : 'nós'} e ${links.length.toLocaleString('pt-BR')} ${links.length === 1 ? 'conexão' : 'conexões'}${tipos.length ? ` (${tipos.join(', ')})` : ''}; representação visual, com nós e conexões disponíveis nas tabelas`}>
           {!nodes.length ? <p className="p-6 text-sm">Nenhum nó no recorte. Ajuste os filtros acima; os controles continuam disponíveis.</p> : <CanvasBoundary><ForceGraph2D
             ref={conectar} graphData={dados} width={largura} height={440} backgroundColor="rgba(0,0,0,0)"
-            minZoom={0.1} maxZoom={12} nodeVal={(n)=>Math.max(0.01, Math.max(1,(n as GraphNode).size/8) * entrada.current * entrada.current)} nodeColor={(n)=>claro && (n as GraphNode).color.toUpperCase()==='#FFFFFF' ? '#2A3732' : (n as GraphNode).color}
+            minZoom={0.1} maxZoom={12} nodeVal={(n)=>Math.max(0.01, Math.max(1,(n as GraphNode).size/8) * entrada.current * entrada.current)} nodeColor={(n)=>cor((n as GraphNode).color)}
             nodeLabel={(n)=>`${(n as GraphNode).tipo}: ${(n as GraphNode).id}`.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
             linkColor={()=>claro ? `rgba(71,85,105,${0.65 * entrada.current})` : `rgba(171,184,202,${0.65 * entrada.current})`} linkWidth={(l)=>((l as GraphLink).width??1) * entrada.current}
             cooldownTicks={pausaEfetiva?0:120} warmupTicks={30} d3VelocityDecay={0.35}
@@ -141,9 +147,9 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
               const node = n as GraphNode & {x?:number;y?:number};
               const x = node.x ?? 0; const y = node.y ?? 0; const escalaEntrada = entrada.current;
               ctx.save(); ctx.globalAlpha *= escalaEntrada; ctx.translate(x,y); ctx.scale(escalaEntrada,escalaEntrada); ctx.translate(-x,-y);
-              desenharNo({...node, color: claro && node.color.toUpperCase()==='#FFFFFF' ? '#2A3732' : node.color},ctx,k,claro ? '#16241F' : '#DEE2DC');
+              desenharNo({...node, color: cor(node.color)},ctx,k,cor('#DEE2DC'));
               ctx.restore();
-            } : (n,ctx,k)=>{ const node=n as GraphNode & {x:number;y:number}; ctx.save(); ctx.globalAlpha *= entrada.current; ctx.beginPath(); ctx.arc(node.x,node.y,Math.sqrt(Math.max(1,node.size/8))*4*entrada.current,0,Math.PI*2);ctx.strokeStyle=claro?'#2A3732':'#CBD2CE';ctx.lineWidth=1/k;ctx.stroke();ctx.restore(); }}
+            } : (n,ctx,k)=>{ const node=n as GraphNode & {x:number;y:number}; ctx.save(); ctx.globalAlpha *= entrada.current; ctx.beginPath(); ctx.arc(node.x,node.y,Math.sqrt(Math.max(1,node.size/8))*4*entrada.current,0,Math.PI*2);ctx.strokeStyle=cor('#CBD2CE');ctx.lineWidth=1/k;ctx.stroke();ctx.restore(); }}
             onNodeClick={(n)=>onSelecionar(n as GraphNode)}
             onZoomEnd={salvarCamera}
           /></CanvasBoundary>}
@@ -165,7 +171,7 @@ export function RedeInterativa({ id, titulo, nodes, links, descricao, contexto, 
           <BaixarImagem titulo={titulo} onBaixar={baixarImagem} disabled={!hasNodes} />
         </div>
         <p className="text-xs text-slate-300" role="status">Zoom: {Math.round((camera?.zoom ?? 1)*100)}%.</p>
-        <ul className="flex flex-wrap gap-3 text-xs" aria-label={`Legenda de ${titulo}`}>{tipos.map((tipo)=><li key={tipo} className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-3 rounded-full border border-slate-500" style={{backgroundColor:(nodes.find((n)=>n.tipo===tipo && n.color!=='#FFFFFF') ?? nodes.find((n)=>n.tipo===tipo))?.color}} />{tipo}</li>)}</ul>
+        <ul className="flex flex-wrap gap-3 text-xs" aria-label={`Legenda de ${titulo}`}>{tipos.map((tipo)=><li key={tipo} className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-3 rounded-full border border-slate-500" style={{backgroundColor:cor((nodes.find((n)=>n.tipo===tipo && n.color!=='#FFFFFF') ?? nodes.find((n)=>n.tipo===tipo))?.color ?? '')}} />{tipo}</li>)}</ul>
       </>}
   </section>;
 }

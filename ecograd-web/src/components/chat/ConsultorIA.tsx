@@ -5,7 +5,9 @@ import { historicoEnviado, LIMITE_MENSAGEM } from '@/lib/ia-contexto';
 import { CHAVE_CONVERSA_ACERVO, turnosHerdados } from '@/lib/ufscao-acervo';
 import { baixarArquivo } from '@/lib/utils';
 import { enviarMensagem, interromperConversa, limparConversa } from '@/services/chat';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { preguicoso } from '@/lib/preguicoso';
+import { LimiteDeErro } from '@/components/ui/LimiteDeErro';
 import { Eraser, Send, Settings, Square, User, X } from 'lucide-react';
 import { Confirmacao } from '@/components/layout/Janela';
 import { MAX_CATALOGO, MAX_DOCENTES } from '@/lib/consultor-prompt';
@@ -50,7 +52,14 @@ function topPorMetrica(
  * UFSC, os UFSCães — a companhia é afetuosa, o conteúdo continua sendo saída de
  * um modelo de linguagem, e a tela diz isso em toda conversa.
  */
-export function ConsultorFlutuante() {
+// A conversa sobre o acervo inteiro, usada antes de haver coleção carregada.
+const ACERVO = preguicoso(() => import('@/components/chat/UFSCaoAcervo').then((m) => m.UFSCaoAcervo));
+
+/**
+ * `acervo`: sem coleção carregada, o painel conversa sobre o acervo inteiro da UFSC
+ * (`UFSCaoAcervo`); com coleção, é o consultor da análise, que herda essa conversa.
+ */
+export function ConsultorFlutuante({ acervo = false }: { acervo?: boolean }) {
   const [aberto, setAberto] = useSessionField('consultor.aberto', false);
   const { reduzir } = useAparencia();
   const [painelMontado, setPainelMontado] = useState(aberto);
@@ -78,18 +87,29 @@ export function ConsultorFlutuante() {
   };
   return <>
     {!painelMontado && <button ref={botaoRef} type="button" onClick={abrir} aria-label="Abrir o UFSCão, consultor de IA" title="UFSCão · Consultor de IA"
-      className="eco-consultor-launch fixed bottom-4 right-4 z-40 flex min-h-12 items-center gap-2 bg-eco-action px-4 text-sm font-bold text-eco-on-action shadow-xl transition hover:shadow-[0_0_28px_rgb(var(--eco-action)/.45)] sm:bottom-6 sm:right-6">
+      data-glass data-fab className="eco-consultor-launch fixed bottom-4 right-4 z-40 flex min-h-12 items-center gap-2 bg-eco-action px-4 text-sm font-bold text-eco-on-action shadow-xl transition hover:shadow-[0_0_28px_rgb(var(--eco-action)/.45)] sm:bottom-6 sm:right-6">
       <RetratoUFSCao tamanho={24} /><span className="hidden sm:inline">UFSCão</span>
-      {streaming && <span className="h-2 w-2 rounded-full bg-eco-on-action motion-safe:animate-pulse" aria-label="Resposta em andamento" />}
+      {streaming && <span className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" aria-label="Resposta em andamento" />}
     </button>}
     {/* Escape fecha o diálogo, como pede o padrão de diálogo do ARIA APG; a exceção
         do plugin para isso só reconhece o elemento <dialog> nativo. */}
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-    {painelMontado && <section role="dialog" aria-label="UFSCão · Consultor de IA" data-state={aberto ? 'open' : 'closed'} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) fechar(); }}
+    {painelMontado && <section role="dialog" aria-label="UFSCão · Consultor de IA" data-state={aberto ? 'open' : 'closed'} data-glass="denso" data-sobre-vidro onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) fechar(); }}
       className="eco-consultor-panel fixed inset-2 z-40 flex flex-col overflow-hidden rounded-xl border border-eco-border bg-eco-bg shadow-2xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(46rem,calc(100dvh-3rem))] sm:w-[30rem]">
-      <PainelConsultor onFechar={fechar} focarAoMontar={abertoAgora} />
+      {acervo ? <PainelAcervo onFechar={fechar} focarAoMontar={abertoAgora} /> : <PainelConsultor onFechar={fechar} focarAoMontar={abertoAgora} />}
     </section>}
   </>;
+}
+
+function PainelAcervo({ onFechar, focarAoMontar }: { onFechar: () => void; focarAoMontar: boolean }) {
+  // O cabeçalho é o da própria conversa (retrato, limpar, provedor), com o Fechar junto.
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (focarAoMontar) caixa.current?.focus(); }, [focarAoMontar]);
+  return <div ref={caixa} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 [&>*:first-child]:mt-4 focus:outline-none">
+    <LimiteDeErro rotulo="a conversa com o UFSCão" aoTentarDeNovo={ACERVO.renovar}>
+      <Suspense fallback={<p role="status" className="mt-6 text-sm text-slate-400">Preparando a conversa…</p>}><ACERVO.Componente aoFechar={onFechar} /></Suspense>
+    </LimiteDeErro>
+  </div>;
 }
 
 function PainelConsultor({ onFechar, focarAoMontar }: { onFechar: () => void; focarAoMontar: boolean }) {

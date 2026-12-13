@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Library } from 'lucide-react';
+import { BookUser, CalendarRange, FileStack, Files, FolderTree, Info, Library, Tags, UserCheck, Users } from 'lucide-react';
 import { Aviso, Card, Carregando, Kpi } from '@/components/ui/primitives';
 import { Grafico, TEMA_GRAFICO, barrasHorizontais, useCliqueEmBarra } from '@/components/ui/Chart';
 import { AbrirItemDoAcervo, type AlvoDoAcervo } from './AbrirItemDoAcervo';
@@ -108,22 +108,22 @@ export function PanoramaAcervo({ aoNavegar }: { aoNavegar: () => void }) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi rotulo="Registros" valor={p.registros} ajuda="Um trabalho depositado em duas coleções conta uma vez em cada." />
-        <Kpi rotulo="Trabalhos únicos" valor={p.trabalhosUnicos} ajuda="Links distintos do repositório, mais os registros sem link, que nunca se fundem." />
-        <Kpi rotulo="Coleções" valor={p.colecoes} ajuda={`${n(p.colecoesPpg)} de pós-graduação e ${n(p.colecoesTcc)} de graduação e especialização.`} />
-        <Kpi rotulo="Período observado" valor={periodo} ajuda={`${n(p.semAno)} registros sem ano informado.`} />
+        <Kpi icone={FileStack} rotulo="Registros" valor={p.registros} ajuda="Um trabalho depositado em duas coleções conta uma vez em cada." />
+        <Kpi icone={Files} rotulo="Trabalhos únicos" valor={p.trabalhosUnicos} ajuda="Links distintos do repositório, mais os registros sem link, que nunca se fundem." />
+        <Kpi icone={FolderTree} rotulo="Coleções" valor={p.colecoes} ajuda={`${n(p.colecoesPpg)} de pós-graduação e ${n(p.colecoesTcc)} de graduação e especialização.`} />
+        <Kpi icone={CalendarRange} rotulo="Período observado" valor={periodo} ajuda={`${n(p.semAno)} registros sem ano informado.`} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi rotulo="Autores" valor={p.autores} ajuda="Nomes distintos na autoria, como aparecem nos metadados." />
-        <Kpi rotulo="Orientadores" valor={p.orientadores} ajuda="Nomes distintos na orientação." />
-        <Kpi rotulo="Coorientadores" valor={p.coorientadores} ajuda="Nomes distintos na coorientação." />
-        <Kpi rotulo="Palavras-chave" valor={p.palavrasChave} ajuda={`Termos distintos declarados pelos autores. ${n(p.macrotemas)} macrotemas atribuídos pelo pipeline.`} />
+        <Kpi icone={Users} rotulo="Autores" valor={p.autores} ajuda="Nomes distintos na autoria, como aparecem nos metadados." />
+        <Kpi icone={UserCheck} rotulo="Orientadores" valor={p.orientadores} ajuda="Nomes distintos na orientação." />
+        <Kpi icone={BookUser} rotulo="Coorientadores" valor={p.coorientadores} ajuda="Nomes distintos na coorientação." />
+        <Kpi icone={Tags} rotulo="Palavras-chave" valor={p.palavrasChave} ajuda={`Termos distintos declarados pelos autores. ${n(p.macrotemas)} macrotemas atribuídos pelo pipeline.`} />
       </div>
 
-      <p className="text-xs text-slate-400">
-        As mesmas pessoas podem aparecer sob grafias diferentes: a contagem reproduz os metadados do
-        repositório, sem unificar nomes. Ela não mede produtividade nem vínculo institucional atual.
+      <p className="flex gap-1.5 text-xs text-slate-400">
+        <Info size={13} className="mt-px shrink-0" aria-hidden /><span>As mesmas pessoas podem aparecer sob grafias diferentes: a contagem reproduz os metadados do
+        repositório, sem unificar nomes. Ela não mede produtividade nem vínculo institucional atual.</span>
       </p>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -184,12 +184,12 @@ export function PanoramaAcervo({ aoNavegar }: { aoNavegar: () => void }) {
       <NuvemDoAcervo nuvem={p.nuvem} fonte={FONTES.includes(fonte) ? fonte : 'Ambos'} aoTrocar={setFonte} contexto={contexto}
         aoEscolherTermo={(nome) => setAlvo({ tipo: 'Termo', nome })} />
 
-      <p className="text-xs text-slate-400">
-        Cobertura de metadados no acervo: {pct(p.comResumo, p.registros)} com resumo,
+      <p className="flex gap-1.5 text-xs text-slate-400">
+        <Info size={13} className="mt-px shrink-0" aria-hidden /><span>Cobertura de metadados no acervo: {pct(p.comResumo, p.registros)} com resumo,
         {' '}{pct(p.comPalavras, p.registros)} com palavras-chave, {pct(p.comOrientador, p.registros)} com orientação,
         {' '}{pct(p.comFonte, p.registros)} com link da fonte e {pct(p.comPdf, p.registros)} com PDF aberto no
         repositório. Campo preenchido não comprova qualidade nem acesso ao texto completo, e o acesso
-        continua sendo decidido pelo repositório.
+        continua sendo decidido pelo repositório.</span>
       </p>
       <AbrirItemDoAcervo alvo={alvo} aoFechar={() => setAlvo(null)} aoNavegar={aoNavegar} cobertura={data.colecoes} />
     </section>

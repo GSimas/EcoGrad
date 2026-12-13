@@ -14,10 +14,14 @@ test('chart theme and reduced motion preserve data, categories, functions and or
   assert.equal(result.series[0].itemStyle.color,'#E56D45');assert.equal(result.series[0].animation,false);assert.equal(source.animation,true);assert.equal(source.textStyle.color,'#CBD2CE');
 });
 test('invalid or old appearance preferences fall back without admitting arbitrary fields', () => {
-  const padrao = {tema:'escuro',fonte:'sem-serifa',tamanho:'medio',movimento:'sistema',contraste:'padrao'};
+  const padrao = {tema:'escuro',fonte:'sem-serifa',tamanho:'medio',movimento:'sistema',contraste:'padrao',estilo:'cristal'};
   // `densidade` é a preferência aposentada: valores gravados antes são ignorados, não migrados.
   assert.deepEqual(validarAparencia({tema:'invalido',densidade:'compacta',fonte:'dislexica',tamanho:'grande',movimento:'reduzido',contraste:'alto',rascunho:'privado'}),
-    {tema:'escuro',fonte:'dislexica',tamanho:'grande',movimento:'reduzido',contraste:'alto'});
+    {tema:'escuro',fonte:'dislexica',tamanho:'grande',movimento:'reduzido',contraste:'alto',estilo:'cristal'});
+  assert.equal(validarAparencia({estilo:'verde'}).estilo,'verde');
+  // O antigo `padrao` (antes do Cristal virar o de partida) e valores inválidos caem no Cristal.
+  assert.equal(validarAparencia({estilo:'padrao'}).estilo,'cristal');
+  assert.equal(validarAparencia({estilo:'liquido'}).estilo,'cristal');
   assert.deepEqual(validarAparencia(null), padrao);
   assert.deepEqual(validarAparencia({fonte:'gotica',tamanho:'gigante',contraste:'medio'}), padrao);
 });

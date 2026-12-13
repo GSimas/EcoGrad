@@ -1,4 +1,8 @@
 @import './fontes.css';
+@import './estilos/cristal-tokens.css';
+@import './estilos/cristal.css';
+@import './estilos/barras.css';
+@import './estilos/navegacao.css';
 
 @tailwind base;
 @tailwind components;
@@ -50,7 +54,7 @@
     --letra-espaco: 0;
     --palavra-espaco: normal;
     --linha-altura: 1.6;
-    --escala: 100%;
+    --escala: 112.5%; /* Médio, o de partida */
     --vidro-opacidade: .74;
     --vidro-blur: 20px;
   }
@@ -95,8 +99,9 @@
     --palavra-espaco: .16em;
     --linha-altura: 1.9;
   }
-  :root[data-tamanho="pequeno"] { --escala: 93.75%; }
-  :root[data-tamanho="grande"] { --escala: 112.5%; }
+  /* Pequeno é o antigo Médio, Médio o antigo Grande (2026-12-13); Grande segue o passo de 12,5 pontos. */
+  :root[data-tamanho="pequeno"] { --escala: 100%; }
+  :root[data-tamanho="grande"] { --escala: 125%; }
 
   /* Alto contraste: paletas completas, para o teste de contraste cobrir as quatro. */
   :root[data-contraste="alto"] {
@@ -187,19 +192,6 @@
   }
   h1 { letter-spacing: -0.04em; }
 
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply rounded-full bg-eco-border;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-slate-600;
-  }
 }
 
 @layer components {
@@ -578,14 +570,6 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   to { opacity: 0; transform: translate(-50%, calc(-50% + 6px)) scale(.985); }
 }
-@keyframes eco-drawer-in {
-  from { opacity: .65; transform: translateX(-100%); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes eco-drawer-out {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: .65; transform: translateX(-100%); }
-}
 @keyframes eco-consultor-in {
   from { opacity: 0; transform: scale(.34); }
   16% { opacity: 1; }
@@ -639,11 +623,6 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   transition: border-color var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized);
 }
 .tabela tbody tr { transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard); }
-.eco-sidebar { transition: width 280ms var(--ease-emphasized), background-color var(--motion-base) var(--ease-standard); }
-/* Some rápido (o layout troca invisível, `TROCA_MS` em Sidebar.tsx) e volta
-   enquanto a largura termina de abrir ou fechar. */
-.eco-sidebar-conteudo { transition: opacity 180ms var(--ease-standard); }
-.eco-sidebar-conteudo[data-trocando] { opacity: 0; transition-duration: 110ms; }
 
 @media (hover: hover) and (pointer: fine) {
   .btn:not(:disabled):hover, .btn-chip:not(:disabled):hover { transform: translateY(-1px); }
@@ -655,16 +634,16 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 .select-trigger[data-state="open"] .select-chevron { color: rgb(var(--eco-accent)); transform: rotate(180deg); }
 .select-content { transform-origin: var(--radix-select-content-transform-origin); }
 .select-content[data-state="open"] { animation: eco-pop-in var(--motion-base) var(--ease-emphasized); }
-.select-content[data-state="closed"] { animation: eco-pop-out var(--motion-fast) var(--ease-standard); }
+.select-content[data-state="closed"] { animation: eco-pop-out var(--motion-fast) var(--ease-standard) both; }
 .select-item { transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-emphasized); }
 .select-item[data-highlighted] { transform: translateX(2px); }
 
 .eco-dialog-overlay[data-state="open"] { animation: eco-fade-in var(--motion-base) var(--ease-standard); }
-.eco-dialog-overlay[data-state="closed"] { animation: eco-fade-out var(--motion-fast) var(--ease-standard); }
+/* `both` no fechar: terminada a animação, o véu e a janela ficam apagados até o React
+   desmontar (janelas pesadas levam um tempo); sem isso voltavam inteiros por um instante. */
+.eco-dialog-overlay[data-state="closed"] { animation: eco-fade-out var(--motion-fast) var(--ease-standard) both; }
 .eco-dialog-content[data-state="open"] { animation: eco-dialog-in 280ms var(--ease-emphasized); }
-.eco-dialog-content[data-state="closed"] { animation: eco-dialog-out var(--motion-fast) var(--ease-standard); }
-.eco-drawer-content[data-state="open"] { animation: eco-drawer-in 300ms var(--ease-emphasized); }
-.eco-drawer-content[data-state="closed"] { animation: eco-drawer-out 190ms var(--ease-standard); }
+.eco-dialog-content[data-state="closed"] { animation: eco-dialog-out var(--motion-fast) var(--ease-standard) both; }
 .eco-step-content { animation: eco-rise-in 260ms var(--ease-emphasized) both; }
 .eco-consultor-panel { transform-origin: right bottom; will-change: transform, opacity; }
 .eco-consultor-panel[data-state="open"] { animation: eco-consultor-in 320ms var(--ease-emphasized) both; }
@@ -807,17 +786,6 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
    conteúdo) põe o seu por cima, com o desenho contínuo por baixo. */
 .eco-fundo-sem-veu::after { content: none; }
 
-/* Na sidebar quase todo texto vem sobre cartão ou botão opaco, então o véu
-   pode ser bem mais leve — na coluna estreita o reforço radial cobria o painel
-   inteiro e apagava o desenho. */
-.eco-sidebar .eco-fundo::after {
-  background:
-    radial-gradient(ellipse 90% 58% at 50% 45%,
-      rgb(var(--eco-bg) / .52),
-      rgb(var(--eco-bg) / .10) 62%,
-      rgb(var(--eco-bg) / 0) 100%),
-    linear-gradient(rgb(var(--eco-bg) / .36), rgb(var(--eco-bg) / .36));
-}
 
 /* No claro o texto é escuro, então o fundo pode ganhar cor sem ameaçar a
    leitura — o véu branco padrão lavava o desenho até quase sumir. */
@@ -856,6 +824,12 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
   outline-offset: 4px;
   box-shadow: 0 0 0 4px rgb(var(--eco-accent) / .22), 0 0 32px rgb(var(--eco-accent) / .35);
 }
+/* Um passo do tour pode pedir para abrir um bloco em janela (o de temas, por
+   exemplo). O Driver.js desliga o clique em tudo fora do alvo e põe o véu em
+   z-index 10000: sem isto, a janela abriria por baixo do véu e sem clique. */
+.driver-active .eco-dialog-overlay { z-index: 10001; pointer-events: auto; }
+.driver-active .eco-dialog-content { z-index: 10002; }
+.driver-active .eco-dialog-content, .driver-active .eco-dialog-content * { pointer-events: auto; }
 /* Quem pediu menos movimento não recebe o pulso, só o anel. */
 @media (prefers-reduced-motion: no-preference) {
   .driver-active-element { animation: eco-tour-pulso 1.8s ease-in-out infinite; }

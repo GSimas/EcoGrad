@@ -1,15 +1,13 @@
 import { useId, useState } from 'react';
-import { AArrowDown, AArrowUp, Accessibility, ALargeSmall, Activity, BookType, Compass, Contrast, Monitor, Moon, Settings, Snail, Sun, Type, type LucideIcon } from 'lucide-react';
-import { Janela } from './Janela';
-import { esquecerTour } from './TourGuiado';
-import { CHIP } from './atalhos';
+import { AArrowDown, AArrowUp, Accessibility, ALargeSmall, Activity, BookType, Contrast, Gem, Leaf, Monitor, Moon, Snail, Sun, Type, type LucideIcon } from 'lucide-react';
 import { ConfiguracaoIA } from '@/components/chat/ConfiguracaoIA';
 import { Expander } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 import { lerConfigIA, provedorPorId, validarConfigIA } from '@/lib/provedores-ia';
-import { useAparencia, type Contraste, type Fonte, type Movimento, type Tamanho, type Tema } from '@/services/aparencia';
+import { useAparencia, type Contraste, type Estilo, type Fonte, type Movimento, type Tamanho, type Tema } from '@/services/aparencia';
 
-interface Opcao<T> { valor: T; rotulo: string; icone: LucideIcon }
+/** `nome`: nome acessível quando o rótulo curto não diz o que a opção faz. */
+interface Opcao<T> { valor: T; rotulo: string; icone: LucideIcon; nome?: string }
 
 const TEMAS: Opcao<Tema>[] = [
   { valor: 'escuro', rotulo: 'Escuro', icone: Moon },
@@ -30,6 +28,10 @@ const MOVIMENTOS: Opcao<Movimento>[] = [
   { valor: 'sistema', rotulo: 'Do sistema', icone: Activity },
   { valor: 'reduzido', rotulo: 'Reduzido', icone: Snail },
 ];
+const ESTILOS: Opcao<Estilo>[] = [
+  { valor: 'cristal', rotulo: 'Cristal', icone: Gem, nome: 'Cristal: moldura de vidro translúcido' },
+  { valor: 'verde', rotulo: 'Verde Luminoso', icone: Leaf, nome: 'Verde Luminoso: painéis opacos sobre a malha' },
+];
 const CONTRASTES: Opcao<Contraste>[] = [
   { valor: 'padrao', rotulo: 'Padrão', icone: Sun },
   { valor: 'alto', rotulo: 'Alto', icone: Contrast },
@@ -43,13 +45,14 @@ function Grupo<T extends string>({ titulo, opcoes, valor, onChange }: {
   return <fieldset className="space-y-1.5">
     <legend id={id} className="text-xs font-medium uppercase tracking-wide text-slate-400">{titulo}</legend>
     <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-1.5">
-      {opcoes.map(({ valor: v, rotulo, icone: Icone }) => {
+      {opcoes.map(({ valor: v, rotulo, icone: Icone, nome }) => {
         const ativo = v === valor;
         return <button
           key={v}
           type="button"
           role="radio"
           aria-checked={ativo}
+          aria-label={nome}
           onClick={() => onChange(v)}
           className={cn('btn min-h-9 flex-1 basis-20 justify-center gap-1.5 px-2 py-1.5 text-xs', ativo && 'border-eco-accent bg-eco-accent/15 text-eco-accent')}
         >
@@ -87,26 +90,20 @@ function ProvedorDeIA() {
   </fieldset>;
 }
 
-/** `chip`: mesma estética dos atalhos do rodapé da apresentação. */
-export function Aparencia({ compacto = false, chip = false, desabilitado = false }: { compacto?: boolean; chip?: boolean; desabilitado?: boolean }) {
-  const { tema, fonte, tamanho, movimento, contraste, reduzir, claro, erro, definir } = useAparencia();
-  return <Janela titulo="Configurações"
-    trigger={<button type="button" className={chip ? cn(CHIP, compacto && 'w-11 justify-center px-0') : 'btn'} disabled={desabilitado} aria-label="Configurações" title="Configurações"><Settings size={chip ? 14 : 18} className="shrink-0" />{!compacto && <span className="eco-chip-rotulo">Configurações</span>}</button>}>
+/** As preferências de aparência, o provedor de IA e o convite do tour (aba Configurações). */
+export function Aparencia() {
+  const { tema, fonte, tamanho, movimento, contraste, estilo, reduzir, claro, erro, definir } = useAparencia();
+  return (
     <div className="space-y-4">
       <Grupo titulo="Tema" opcoes={TEMAS} valor={tema} onChange={(v) => definir({ tema: v })} />
+      <Grupo titulo="Estilo" opcoes={ESTILOS} valor={estilo} onChange={(v) => definir({ estilo: v })} />
       <Grupo titulo="Fonte" opcoes={FONTES} valor={fonte} onChange={(v) => definir({ fonte: v })} />
       <Grupo titulo="Tamanho da fonte" opcoes={TAMANHOS} valor={tamanho} onChange={(v) => definir({ tamanho: v })} />
       <Grupo titulo="Contraste" opcoes={CONTRASTES} valor={contraste} onChange={(v) => definir({ contraste: v })} />
       <Grupo titulo="Movimento" opcoes={MOVIMENTOS} valor={movimento} onChange={(v) => definir({ movimento: v })} />
-      <p role="status" className="info">Tema {claro ? 'claro' : 'escuro'} · {contraste === 'alto' ? 'alto contraste' : 'contraste padrão'} · {reduzir ? 'movimento reduzido' : 'movimento conforme os controles'}. {erro ? 'Ajustes ativos nesta página.' : 'Preferências salvas neste navegador.'}</p>
+      <p role="status" className="info">Tema {claro ? 'claro' : 'escuro'} · estilo {estilo === 'cristal' ? 'Cristal' : 'Verde Luminoso'} · {contraste === 'alto' ? 'alto contraste' : 'contraste padrão'} · {reduzir ? 'movimento reduzido' : 'movimento conforme os controles'}. {erro ? 'Ajustes ativos nesta página.' : 'Preferências salvas neste navegador.'}</p>
       {erro && <p role="alert" className="aviso">O navegador não permitiu salvar as preferências. Os ajustes continuam ativos até recarregar.</p>}
       <ProvedorDeIA />
-      <fieldset className="space-y-1.5">
-        <legend className="text-xs font-medium uppercase tracking-wide text-slate-400">Tour guiado</legend>
-        <button type="button" className="btn" onClick={() => { esquecerTour(); definir({}); }}>
-          <Compass size={15} className="shrink-0" aria-hidden /> Mostrar o convite do tour de novo
-        </button>
-      </fieldset>
     </div>
-  </Janela>;
+  );
 }

@@ -1,0 +1,248 @@
+# Aprendizados
+
+Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python do Repositório Institucional da UFSC, app web em `ecograd-web/`, funções Netlify, índice no Supabase e servidor MCP em `ecograd-mcp/`): erros, falhas e pontos de atenção. Entradas curtas, datadas pela data do commit: o que aconteceu, a causa e como resolvemos (ou o que ficou em aberto). As mais antigas ficam no começo. Escrito de forma retroativa a partir do `git log` e de `docs/`; a fase Streamlit (março a maio de 2026) quase não tem corpo de commit e por isso aparece pouco.
+
+## 2026-04-23 · Backend Python (Streamlit)
+
+- **O modo "Artefatos (Ontologia IA)" do Radar de Foresight dava Betweenness 0 para tudo, exceto com Bootstrap.** `calcular_sna_global` não punha teorias, ferramentas e métodos da `ontologia_ia` no grafo global; só o Bootstrap montava o próprio grafo. Resolvido inserindo os artefatos como nós pelo mesmo helper `_extrair_termos_foresight`. Lição: modo novo de extração precisa entrar em todos os grafos que o consomem, não só no que foi testado.
+
+## 2026-08-30 · Migração para React + Vite e Netlify
+
+- **`netlify dev` subia sem nenhuma função (404) e sem o `.env`.** A CLI resolve `base`, funções e `.env` a partir da raiz do git, e o `netlify.toml` estava em `ecograd-web/`. Movido para a raiz com `base = "ecograd-web"`, `[functions] directory` e o comando de dev com `npm --prefix ecograd-web`. Ponto de atenção: arquivo na raiz de `netlify/functions/` vira endpoint publicável, mesmo com prefixo `_`; código compartilhado vai em `netlify/functions/lib/`.
+- **O hot-reload morria em silêncio sob `netlify dev`.** A página vem do proxy (8888) e o socket do Vite fica na porta real. Resolvido com `server.hmr.clientPort`, alimentado pelo `PORT` do `netlify.toml`.
+- **Clique em barra do ECharts se perdia com `tooltip.trigger: 'axis'`.** O hit-test da série não dispara nesse modo. O clique é resolvido via zrender + `convertFromPixel` (hoje `useCliqueEmBarra`), e a entidade é identificada pelo índice, nunca pelo rótulo, que é truncado.
+- **O rich-club chegou a 273800%.** A varredura ordenava as arestas pelo maior grau das pontas; o NetworkX ordena pelo menor. O harness de paridade não pegou porque o grafo estrutural tem rich-club 0. Resolvido, e o harness ganhou uma rede densa de coocorrência. Lição: caso de paridade precisa exercitar o regime em que a métrica não é trivial.
+- **O build da Netlify falhava no checkout: "No url found for submodule path '.claude/worktrees/...'".** Um worktree local do Claude Code tinha sido commitado como gitlink (modo 160000) em 88b5150. Resolvido tirando do índice; `.claude/` já estava no `.gitignore`. Lição: conferir o que vai no commit quando se trabalha a partir de worktree.
+
+## 2026-09-12 · Primeira publicação, Neo4j e blocos de homologação
+
+- **O primeiro deploy, com ZIPs avulsos e `--no-build`, publicou as funções sem os metadados de streaming: 502 em todas.** O smoke pegou, a produção voltou ao deploy anterior, e o build integrado da Netlify preservou `invocationMode=stream`, `runtimeAPIVersion=2` e `nodejs24.x`. Regra: publicar só pelo build integrado e conferir os metadados das funções antes de promover (docs/PUBLICACAO.md).
+- **O Neo4j de produção responde 502 na descoberta de servidores, com causa não determinada.** Como o app não usa mais o banco, `neo4j-query` passou a responder 410 sem ler credencial nem conectar. A rota fica, porque sem ela o caminho antigo cairia no HTML do fallback SPA (docs/ARMAZENAMENTO-E-VERSIONAMENTO.md). Em aberto: a causa da indisponibilidade.
+- **O projeto fixava Node 20, já em fim de vida.** Agora fixa Node 24 em `netlify.toml`, `.nvmrc` e `engines`. No destino, conferir se `AWS_LAMBDA_JS_RUNTIME` não sobrescreve a escolha: o TOML não prova o runtime efetivo (docs/REVISAO-FINAL-BLOCO17.md).
+- **Retomar uma extração de IA podia mandar resumo arbitrário ao modelo ou apagar revisão.** Três falhas achadas na revisão do PR #5: identidade duplicada usava o primeiro documento, lote de outra versão caía na criação de lote novo, e revisão alterada durante a indexação assíncrona era sobrescrita. A retomada agora exige identidade única e revalida análise, versão e lote depois de cada passo assíncrono (docs/REVISAO-PR5.md).
+- **Frontend e funções de IA precisam ir juntos para produção.** O contrato de extração exige trecho literal e hash SHA-256 do resumo; o frontend novo recusa resposta sem evidências vinda de uma função antiga (docs/IA-RASTREAVEL.md).
+- **O carregamento por coleção não volta em silêncio à base inteira de 64,9 MB.** Hash errado, arquivo truncado ou versão nova impedem aplicar a seleção. Os `colecao-<sha>.json.gz` são gerados pelo `sync:data` e não vão para o git; não rodar `sync-data` contra um diretório servido em produção. Arquivos de nome fixo com cache imutável de um ano misturavam versões: só o que tem hash no nome é imutável (docs/ENTREGA-POR-COLECAO.md, docs/REVISAO-FINAL-BLOCO17.md).
+- **Nome parecido não liga coleção a programa CAPES.** Coleção do repositório e código CAPES são sistemas diferentes; só vínculo documentado em `src/data/vinculos-capes.json` transfere nota (1 de 129 entradas verificadas). Odontologia tem quatro acervos com o mesmo nome-base, e o sem sufixo é outra coleção (docs/VINCULOS-CAPES.md).
+- **O deploy foi feito do workspace local, sem commit.** Um build automático pelo Git depois poderia substituir a release por código antigo. Ficou registrado: versionar antes de publicar de novo, e nunca `git add .`, porque havia `node_modules` rastreado e `.DS_Store` solto (docs/PUBLICACAO.md, docs/REVISAO-PUBLICACAO.md).
+
+## 2026-09-14 · Dev local no Windows e limpeza do repositório
+
+- **`npm run netlify:dev` não subia no Windows, por quatro causas encadeadas.** O shim do npm é `netlify.cmd` (ENOENT sem `shell: true`); o prefixo POSIX `PORT=5176 npm ...` é lido pelo `cmd.exe` como nome de executável; o `sync:data` (~11 s) rodava dentro da janela em que a CLI espera a porta do Vite; e o `PORT` 8888 que a CLI injeta fazia o Vite subir em cima do proxy. Além disso o Node resolve `localhost` para `::1` e o navegador para 127.0.0.1, e o socket de HMR não conectava. Resolvido com `scripts/netlify-dev.mjs`, `scripts/dev-vite.mjs` e `server.host` fixado em IPv4.
+- **O repositório rastreava 5.189 arquivos, 4.860 deles de um `node_modules` da raiz.** Foram commitados antes da regra do `.gitignore`; saíram do índice junto com `.pyc`, `.DS_Store`, `temp_gen.html` e a interface Streamlit. Ponto de atenção: `backend.py` continua sendo a referência do `npm run verify:parity` e importa `streamlit`, `pyvis` e `plotly` no topo, por isso eles seguem no `requirements.txt`.
+- **Um script com bytes NUL literais virou "binário" para o git e o GitHub.** O separador de chave passou a ser o escape `\u0000` no texto. O separador não pode ser espaço: ("Ana Maria", "Silva") colidiria com ("Ana", "Maria Silva").
+
+## 2026-09-15 · Busca, recorte por item e chat sobre o catálogo
+
+- **O modo de movimento reduzido fazia a tela piscar ao sair dele.** Trocar `animation-name` re-disparava a animação do diálogo aberto. O modo passou a zerar a duração das animações em vez de removê-las.
+- **A busca mostrava 536 registros e a análise abria com 196.** O teto de 8 coleções por item estava certo e não era dito em lugar nenhum. Agora item espalhado pergunta: só as maiores (com aviso de que os números ficam menores) ou todas.
+- **Citação do modelo não casava com o título do acervo.** Pontuação espaçada ("recifes brasileiros : diversidade") e título citado sem subtítulo. A chave colapsa espaços e cola pontuação; prefixo vale com no mínimo 25 caracteres, e prefixo que serve a dois trabalhos fica como link, porque abrir o dossiê errado é pior que não abrir.
+- **Cada mensagem ao Consultor IA mandava 75 a 80 mil tokens, pagos pelo usuário.** O dossiê ia inteiro. Agora vão até 120 trabalhos escolhidos pela pergunta e uma amostra espaçada, com os dois números declarados no prompt para o modelo não confundir recorte com base.
+- **Palavra-chave e macrotema não se unificam.** Há 183 rótulos idênticos nos dois, com conjuntos de trabalhos diferentes. E cada registro tem um só macrotema, então dois macrotemas nunca coocorrem num trabalho; no radial a ligação é por pessoas em comum.
+
+## 2026-09-15 a 2026-09-16 · Aferição do chat (ADR 001 a 003)
+
+- **Contagem não pode sair do modelo nem de busca por similaridade.** Similaridade devolve os k mais parecidos, nunca um total. Contagem, série e ranking saem de ferramentas determinísticas, e o modelo só escreve sobre dados já apurados (D2 e D7 do docs/ADR-001-CHAT-SEMANTICO.md).
+- **Gabarito e ferramentas contavam títulos repetidos com regras diferentes: 6.478 contra 6.740.** Um lado usava igualdade exata de texto, o outro a identidade normalizada. Alinhado na normalizada, e as regras passaram a ser importadas de `afericao-padroes.mjs`, não reescritas. Os gabaritos também não ficam escritos: o acervo cresce toda semana, então são calculados por script com o SHA-256 de cada base. Lição: regra duplicada faz app, índice e aferição divergirem em silêncio.
+- **A degradação para o catálogo respondia com busca léxica disfarçada.** `EQUIVALENTE_NO_CATALOGO` mapeava toda ferramenta para alguma do catálogo: "trabalhos de 2026" buscava a string "2026", e "EGC ano a ano" achava um acrônimo de cromatografia. Agora o catálogo declara o que não sabe e oferece carregar a coleção. Lição: um caminho de degradação que mente é pior do que um que recusa.
+- **A lacuna temática era de indexação, não de semântica.** O ADR 001 apostou em vetor; o FTS sobre título e resumo deu 79% de revocação e 76% de precisão sem vetor nenhum. O tesauro derivado do acervo falha em tema pequeno porque nasce do mesmo casamento léxico que deveria substituir (docs/ADR-003-O-QUE-A-MEDICAO-MUDOU.md). Lição: medir antes de escolher a tecnologia; pré-triagem de modelo entra como `sugestao`, nunca como `decisao`, e nada muda no sistema durante uma medição.
+
+## 2026-09-16 a 2026-09-17 · Índice no Supabase e rotina semanal
+
+- **A primeira carga recusava linhas por coluna obrigatória nula.** Os tipos de coluna eram globais por nome (`documento.id` é texto, `pessoa.id` é inteiro); `Number` de texto dava NaN, que o JSON serializa como null. O tipo agora é declarado por tabela, e `INDICE_SIMULAR=1` percorre os CSV sem rede nem credencial em ~7 s. Passo padrão antes de carregar.
+- **`fetch failed` sem explicação era proxy corporativo interceptando TLS.** A causa real fica em `error.cause`, que não era impressa. O carregador lê a CA do Windows e se reexecuta com `NODE_EXTRA_CA_CERTS`, que só é lida na partida do processo. Onde a porta 5432 está fechada, usar `indice:carregar:https` (sem atomicidade; `indice_meta` entra por último e, sem ele, o app trata o índice como indisponível).
+- **`atualizar_perfis()` parava em "No space left on device" com 1,9 de 8 GB usados.** O que acaba é o espaço temporário de ordenação, não o disco. Resolvido com `work_mem` de 256 MB fixado na função.
+- **O papel anônimo tem teto de 3 s (erro 57014), e o cache frio estoura temas amplos.** A semente do tesauro varria 85 mil documentos com `like` na junção, onde índice de trigrama nenhum alcança (4 s); filtrando cada tabela pelo próprio índice caiu para 81 ms. "Educação" e "saúde" passam na segunda chamada; o app repete uma vez e depois pede para restringir por programa ou período. Também: `hnsw.ef_search` não pode ser fixado na função, e o escape do COPY trocava barra invertida por espaço, mudando o id das obras que a têm.
+- **O build da Netlify reprovava no scanner de segredos por causa de `VITE_INDICE_URL` e `VITE_INDICE_CHAVE`.** Elas são públicas por desenho: o prefixo grava o valor no bundle, e a chave é a `anon`, com RLS só leitura. `SECRETS_SCAN_OMIT_KEYS` omite só as duas; o scanner continua ligado para o resto. Por serem de build, mudá-las exige recompilar.
+- **A rotina rodava `indice:enriquecer` depois da derivação.** Faltavam `pessoa_fusao.csv` e `rede_metrica.csv`; pior, sem `unificacao.json` a derivação gera uma pessoa por grafia e só avisa num `console.warn`. O comentário em `indice-carregar.mjs` já dizia a ordem certa. Entrou `indice-conferir.mjs --esquema` como primeiro passo que toca o banco. Lição: ler os comentários do script antes de montar o workflow.
+- **A recarga semanal apagaria os 85 mil vetores e repagaria cerca de US$ 8 por semana.** O `truncate ... cascade` levava `documento_embedding`, e no runner o cache local começa vazio; o "custa centavos" do comentário só valia na máquina local. A carga agora preserva os vetores numa temporária da mesma transação, e `indice:embeddings --incremental` lê do banco o que já foi pago, por `texto_sha256`. Lição: estimar custo onde a rotina roda, não onde foi escrita.
+- **"password authentication failed for user postgres" não prova qual string está no segredo.** O Supavisor recebe `postgres.<ref>` e conecta adiante como `postgres`; três rodadas foram gastas adivinhando. A falha agora imprime host, porta, banco e usuário (nunca a senha). Senha trocada demora a chegar ao pooler (falhou 23 s depois do reset), e caractere especial sem codificação quebra a URL antes do banco.
+- **A cobertura de vetor marcou 115,3% e a checagem passou.** Dividia os vetores (todas as obras) pelas obras com resumo, dois conjuntos diferentes, e a folga escondia perda menor. Lição: percentual acima de 100 é sintoma; o denominador é o acervo inteiro.
+
+## 2026-09-17 · UFSCão: guardrails e cortesia
+
+- **O vetor de injeção é o acervo, não quem pergunta.** Título e resumo são texto de terceiros, e o "Aprofundar" manda até 400 resumos ao modelo. `guardrails.ts` cerca o dado e escapa as próprias marcas antes, senão um resumo fecharia a cerca por dentro; "System:" e "assistant:" no dado são neutralizados. O que segura estrago de fato é estrutural: `consulta_leitor` só executa SELECT e a chave do modelo é do usuário.
+- **A cortesia recusou a própria resposta do UFSCão, duas vezes no mesmo dia.** A trava de formato conferia uma abertura de prompt fixada à mão, que não batia com o prompt real; depois faltou `trimStart` para a quebra de linha antes da persona. Agora compara com `PERSONA_UFSCAO` importada, e um teste monta os três prompts reais. Lição: nunca copiar à mão um trecho que existe em código; importar e testar contra o real.
+- **Quem recebia erro perdia a vaga da cortesia, e o contador da tela levava 403.** A vaga era cobrada em `planejar`; passou para `responder`, a última chamada, e erro do provedor não gasta cota. O 403 vinha de o navegador não mandar `Origin` em GET do mesmo site; `origemAceita` aceita `Sec-Fetch-Site: same-origin`.
+- **O thinking do deepseek-flash vem ligado por padrão e é cobrado como saída.** Vai desligado no corpo do pedido, e um teste guarda isso, porque é o que segura a conta.
+- **O bloqueio da cortesia no botão flutuante foi revertido no mesmo dia: estava apoiado num número errado.** O custo foi ancorado na guarda de 1,5 MB, que é rede de segurança; medido no navegador, o dossiê dá ~8 mil tokens. Lição: medir o tamanho real antes de decidir por custo.
+- **As conversas da tela inicial e do flutuante respondem sobre corpora diferentes.** A primeira lê o acervo inteiro pelo índice; a segunda, só as coleções carregadas. Ao herdar a conversa, o prompt declara o recorte e proíbe repetir os números e reaproveitar as citações `[n]`, que apontavam para outra lista de obras.
+
+## 2026-09-19 · Tour guiado (Driver.js)
+
+- **O tour "travava" no passo 2 por quatro causas.** O conteúdo rola em `#conteudo-principal`, o Driver.js só escuta `scroll` em `window`, e `scroll` não borbulha: o recorte congelava fora da tela e cobria tudo (agora escuta na fase de captura). Pular um passo de ação deixava o seguinte esperando um alvo que nunca montaria. `useNavigationPosition` segura o topo por 1,5 s depois de navegar e vencia a rolagem do tour. E destacar no mesmo tique da navegação grudava no DOM da página velha.
+- **O passo 1 era pulado em silêncio desde sempre.** O alvo era um `aria-label` que não existe. Além disso, há blocos duplicados no DOM (lateral do desktop e cabeçalho do celular), e o Driver.js pega o primeiro do documento, que no celular é o escondido; `alvoVisivel` prefere o que está na tela. Alvos do tour são papéis e nomes de acessibilidade, conferidos em teste.
+- **Alvo condicional custava 3 s de espera parada.** `waitForElement` era fixo em 2,5 s por passo. Agora a espera é decidida por transição: 2,5 s quando a tela muda, 0,5 s dentro da mesma página. Passo cujo alvo é condicional por natureza saiu do roteiro.
+
+## 2026-09-20 · API pública e servidor MCP
+
+- **Não havia API para construir.** O PostgREST do Supabase já expõe as funções com `grant execute ... to anon`, e GET funciona porque todas são `stable`. Escrever a doc achou um exemplo com coluna inexistente (`nome_canonico`); exemplos são conferidos contra o índice, não contra a memória (docs/API.md).
+- **O npm só inclui o `LICENSE` que está na pasta do pacote.** Copiado para `ecograd-mcp/`. Verificação como usuário final: `npm pack` e instalação do tarball num diretório vazio.
+
+## 2026-09-21 a 2026-09-22 · Coleta OAI/DSpace, PDFs e dados
+
+- **A janela incremental pulava itens para sempre.** O índice OAI da UFSC é reconstruído com atraso e o datestamp é o da última alteração do item; gravar "hoje" perdia o que entrava depois com data anterior. A janela avança só até o que o índice OAI já tem. Antes disso, campo Dublin Core vazio chegava como `None` e derrubava a coleta.
+- **Coleções-depósito, anais, fórum e boletim estavam catalogados como programas.** Em tese depositada, o programa sai da nota de defesa; o resto sai por lote de remoção, sem reescrever a base.
+- **Vetores e enriquecimento liam só as bases, sem os lotes de `coletas/`.** Obras renomeadas ganhavam vetor sem existir em `documento` (violação de FK, carga abortada) e as 1.539 novas ficavam sem vetor. Dois testes que comparavam com a base crua quebravam com qualquer lote novo. Todo consumidor das bases tem de aplicar os lotes, como `indice:derivar` e `sync:data`.
+- **O índice OAI expõe ~70 mil itens; as bases têm ~86 mil handles.** `idDoesNotExist` quer dizer "não indexado", não "removido". O resto se alcança pela API REST do DSpace (`--via-rest`), um item por requisição, com seis trabalhadores de propósito (o servidor é de terceiros) e checkpoint retomável; a cobertura de PDF foi de 33% para 97%.
+- **Item removido do repositório: o REST responde 500, a página do item responde 404.** Só o 404 da página, reconferido com pausa, autoriza remover (`--remover-ausentes`, que grava um lote em `coletas/`). Falha não entra no checkpoint: cacheá-la esconderia para sempre um item que só estava fora do ar.
+- **PDF acima de 8 MiB abria num quadro branco.** O DSpace da UFSC manda `Content-Disposition: attachment` acima do `webui.content_disposition_threshold`; como o tamanho vem da coleta, a interface avisa antes. No celular o iframe de PDF também fica branco (detecção por capacidade do ponteiro, não por User-Agent). `?sequence=-1` do REST sai da URL, e o `src` do iframe só aceita o host do repositório.
+- **Mover as stopwords para `scripts/*.mjs` quebrou `lexicon.test.js`.** O TypeScript compila os testes para fora de `src/`, e o caminho relativo deixava de existir. JSON em `src/data/` é o formato que o TS compilado e os scripts `.mjs` leem do mesmo lugar. Pelo mesmo motivo de divergência, a nuvem do build e a do navegador usam a mesma lista.
+- **`lang` errado é pior que nenhum.** Resumos em inglês dentro de `lang="pt-BR"` eram lidos com fonemas portugueses (WCAG 3.1.2). `detectarIdioma` exige margem sobre o segundo idioma e desiste na dúvida, porque português e espanhol compartilham muita palavra.
+- **O `echarts-gl` traz armadilhas próprias.** `grid3D` não herda o fundo transparente (cubo preto num cartão branco no tema claro); a camada WebGL não entra no download de imagem comum e só exporta na densidade da tela; e pesa 600 kB, por isso fica num chunk sob demanda.
+
+## 2026-09-23 a 2026-09-24 · DeepSeek e auditoria de desempenho
+
+- **A DeepSeek não oferece embeddings.** Síntese, ontologia e cortesia usam `DEEPSEEK_API_KEY`; a `GEMINI_API_KEY` continua para o vetor da pergunta, porque o índice foi vetorizado com o `gemini-embedding-2`.
+- **`graphology`, Louvain e `pako` chegavam ao bundle inicial por acoplamento de módulos.** `foresight-math` misturava funções puras e de grafo, e `collection-loader` importava `pako` no topo. Separados (`foresight-grafo.ts`, `memes-documento.ts`, `pako` como fallback do `DecompressionStream`), com páginas sob demanda em `lib/preguicoso.tsx`: JS inicial de 345 para 169 KB gzip (docs/DESEMPENHO-E-ACESSIBILIDADE.md).
+- **Focar a busca da apresentação travava a página por segundos, e o checkpoint da sessão também.** O catálogo de ~250 mil nomes era normalizado na main thread e varrido a cada tecla (INP de 920 ms); foi para `busca.worker`. O checkpoint serializava a base inteira na main thread, e o IndexedDB relia todas as sessões guardadas só para decidir o despejo; agora serializa em fatias de 8 ms e grava pelo `sessao.worker`, com texto idêntico byte a byte (há teste). Em aberto: índice de metadados no IndexedDB, que é migração de esquema.
+
+## 2026-10-05 · Transições
+
+- **Trocar de página travava porque o React montava o Dashboard numa tarefa só.** A navegação vem de um store Zustand. `useDeferredValue` no `App` mantém a tela atual viva enquanto a próxima monta em fatias: maior tarefa de 365 para 113 ms.
+- **O painel lateral pulava e o fundo animado trocava de cena a cada navegação.** O painel animava só a largura e o conteúdo trocava de layout no primeiro quadro (ícones saltando 137 px); ganhou largura fixa e troca invisível. O fundo eram três canvases, um por região; virou um só na raiz, que nunca desmonta. Para medir: Chrome sem janela entrega no máximo 60 fps, então mede-se trabalho por quadro e quadros perdidos.
+
+## 2026-12-11 · Dependências e bundle
+
+- **`npm audit fix` corrigiu 30 de 51 vulnerabilidades, só com atualizações compatíveis.** As 21 restantes estão na cadeia do `netlify-cli`, de desenvolvimento (o "fix" sugerido rebaixaria a CLI para a v15), e no `echarts < 6.1`, cujo XSS de tooltip não se aplica porque `Chart.tsx` força `renderMode: 'richText'` e renderer canvas.
+- **O ECharts passou a ser modular: tipo de gráfico novo precisa ser registrado em `echarts-nucleo.ts`.** Ele é o único ponto de entrada para gráficos 2D, o 3D e o relatório em PDF, e os três precisam usá-lo porque o `vite.config` junta todo módulo do echarts num chunk só.
+
+## 2026-12-13 · Estilo Cristal: inspeção (passo 0)
+
+- **O tema é aplicado por JavaScript, não antes da primeira pintura.** `services/aparencia.ts` grava `data-tema`, `data-contraste` e `data-movimento` no `<html>` quando `main.tsx` é avaliado. Quem escolheu o tema claro pode ver o escuro (o padrão do `:root`) por um instante. O `class="dark"` fixo no `index.html` não é usado por nada (não há classe `dark:` no código). Lição: estilo ou tema novo precisa de um script no `<head>` que leia `ecograd.aparencia.v1` do localStorage antes da pintura.
+- **`src/index.css` tem 939 linhas.** Material novo (o Cristal, por exemplo) vai em arquivo próprio, não ali.
+- **Já existe um material de vidro, `.eco-vidro`** (menus, `Select`, `MultiSelect`, lista da busca global), com `--vidro-opacidade` e `--vidro-blur`. Um estilo de vidro novo precisa absorvê-lo, não criar um segundo material ao lado.
+- **As janelas (Radix `Dialog.Content`) já são bloco de contenção de `position: fixed`.** Elas são centradas com `translate`, então pôr `backdrop-filter` nelas não muda onde os filhos fixos ficam. Menus e selects vão por portal para o `body`.
+- **O esqueleto de CSS do Cristal do Lab, aplicado ao pé da letra, apaga o botão flutuante no tema escuro.** O botão soma 30% à opacidade densa, mas continua com a tinta clara (`#fff`): a 76% de branco, o destaque `#a9bdff` fica em 1,1 a 1,2:1. Com a tinta densa (`#0a1240`) vai a 5,4:1. Medido em `ecograd-web/prototipos/cristal-contraste.mjs`. Em aberto até a escolha do dono.
+
+## 2026-12-13 · Estilo Cristal: implementação (receita B)
+
+- **O `build.target: 'es2022'` apagava o `-webkit-backdrop-filter` do CSS de produção.** O minificador do Vite trata a versão de JS como "navegador moderno" e descarta o prefixo; o Safari anterior ao 18 perdia o vidro, inclusive o `.eco-vidro` antigo. Corrigido com `build.cssTarget` explícito (Chrome/Edge 111, Firefox 113, Safari 16.2). Ao mexer em CSS com prefixo, conferir o `dist/assets/*.css`, não o fonte.
+- **Um campo com `backdrop-filter` cobre o ícone absoluto que vem antes dele.** O filtro cria contexto de empilhamento; a lupa da busca ficou borrada sob o próprio campo. Ícone sobre campo de vidro precisa de `z-10`.
+- **Mudar o `tailwind.config.js` com o Vite rodando não chega à aba aberta.** As classes `rounded-*` continuaram em `0px` até recarregar a página (reiniciar o servidor não bastou). Verificar o CSS servido (`curl .../src/index.css`) antes de suspeitar do código.
+- **A esfera pequena do papel de parede caía sobre o sobretítulo da apresentação.** Saiu de (900,225) para (170,610) no SVG; o comentário em `PapelDeParede.tsx` registra o porquê.
+- **Botão flutuante do UFSCão usa a tinta densa, não a clara do Lab.** No escuro a tinta clara deixava o rótulo a 1,1–1,2:1.
+- **Janela aberta não esconde mais a página.** A especificação pedia opacidade 0 no conteúdo atrás da janela; o dono pediu o contrário: a página fica visível, sob véu na cor do fundo com `blur(10px)` (no estilo padrão, `bg-black/40` + `backdrop-blur-sm`). Com transparência reduzida, o véu perde o desfoque.
+- **Janela larga tem altura fixa (`h-[92dvh]`) e a área de rolagem reserva a calha da barra.** Antes a altura seguia o conteúdo, e trocar de aba em "Destaques do Ecossistema" redimensionava a janela.
+- **Opacidade animada num ancestral desliga o vidro de dentro até a animação acabar.** A janela abria com `opacity` 0→1; enquanto isso o `::before` e o cabeçalho só enxergavam a própria janela, e o desfoque surgia de uma vez no fim (visível em Sobre e Panorama UFSC). No Cristal a janela anima só `transform`; quem esmaece são o `::before` e os filhos. Vale para todo vidro: nunca animar `opacity` de quem contém peça com `backdrop-filter`.
+- **Cores dos gráficos no Cristal saem de uma tabela de troca em `lib/aparencia-graficos.ts`** (azuis e cinzas do Minimal, laranja e cinza da paleta do Simetrics, âmbar e coral do canvas do Lab). A troca é por cor, então paleta, quadrantes do Radar e tipos da rede mudam juntos; cor nova de gráfico precisa entrar na tabela, ou aparece no tom antigo.
+- **A ondulação do Cristal (`#glass-ripple`) é o que passa dos +10%.** Medianas de 3 rodadas intercaladas, build de produção, CPU 4x (`scripts/medir-desempenho.mjs --estilo cristal`, `--dist` para a variante; no Mac, `CHROME_PATH` aponta para o Chrome). Padrão / Cristal / Cristal sem ondulação: abrir e fechar Destaques 136 / 128 / 112 ms; Espaço 3D 104 / 120 / 104 ms; TBT da carga da coleção 146 / 182 / 135 ms; digitação na busca 24 / 32 / 32 ms (um quantum de 8 ms, igual com e sem ondulação). Filtro SVG em `backdrop-filter` roda fora da GPU. Uma rodada só engana: a primeira deu 264 ms em Destaques. O dono decidiu manter a ondulação mesmo acima do limite (2026-12-13); para desligar, é a linha do `data-glass-ripple` no script do `<head>` do `index.html`.
+- **Contraste conhecido abaixo da meta, listado em `tests/cristal.test.ts`.** Escuro, dentro da janela, sobre os realces do papel: texto ~4,1:1 no vidro e ~3,6:1 no cartão (a exceção que o Lab aceitou), aceita pelo dono em 2026-12-13; não piorar além disso. Claro: texto suave no vidro da janela sobre `wall-3`, 4,49:1. Pendência resolvida tem de sair da lista, senão o teste falha.
+
+## 2026-12-13 · Blocos do Dashboard em vidro
+
+- **Blocos (`BlocoEmJanela`) e indicadores do Dashboard são vidro de janela (10 px), por decisão do dono.** Passa do limite de 5 peças filtradas por tela (são até ~35, com as cópias do carrossel) e pesa no desempenho, que já estava acima dos +10% com a ondulação. O `Kpi` só vira vidro com a prop `vidro`: dentro de janela ele continua tinta, porque vidro dentro de vidro vira denso (24 px). Contraste testado em `tests/cristal.test.ts` (texto sobre vidro sem véu, no papel em repouso): ≥4,5:1 nos dois temas.
+
+## 2026-12-13 · Carrossel no celular
+
+- **O rótulo do carrossel ("Indicadores do recorte") quebrava uma letra por linha a 375 px.** Rótulo e controles dividiam uma linha `flex` sem quebra, e o grupo do rótulo tem `min-w-0`, então era ele que encolhia. Agora a linha usa `flex-wrap` e os controles descem com `ml-auto`. Rótulo em caixa alta com `letter-spacing` não deve ficar num item que pode encolher até zero.
+
+## 2026-12-13 · Cristal como estilo de partida e nova escala de fonte
+
+- **O Cristal virou o estilo de partida; o visual original se chama Verde Luminoso (valor `verde`).** O valor antigo `padrao` deixou de existir de propósito: preferência gravada com ele (inclusive de quem só mexeu no tema ou na fonte, porque o app grava o objeto inteiro) cai no Cristal. O script do `<head>` põe `data-look="glass"` sempre que `estilo !== 'verde'`, inclusive sem preferência gravada. Para medir o visual antigo: `scripts/medir-desempenho.mjs --estilo verde`.
+- **Escala de fonte deslocada: Pequeno 100% (antigo Médio), Médio 112,5% (antigo Grande), Grande 125% (novo, mesmo passo).** O Médio continua o de partida, então o texto de todos cresceu. O `--escala` do `:root` é o do Médio e o `<head>` aplica `data-tamanho` antes da pintura: como a escala anima, um valor de partida diferente faria a página crescer na frente do usuário a cada carga. A 112,5% alguns rótulos de botões em grupos de três (ex.: "Sem serifa" nas Configurações) quebram em duas linhas em telas estreitas.
+
+## 2026-12-13 · Transição Buscar/Conversar e barras de rolagem
+
+- **A troca Buscar ↔ Conversar da apresentação anima por View Transition, não por opacidade.** O painel tem `view-transition-name: modo-inicio`, e a raiz fica fora da captura enquanto a apresentação está na tela, então só o painel anima. Esmaecer ao vivo desligaria o vidro do campo de busca durante a animação. Sem suporte (Firefox antigo) ou com movimento reduzido, a troca é direta. A troca desloca o que vem abaixo (o Conversar é mais alto) e isso é aceito: reservar a altura dos dois modos deixava um vazio sob a busca, e o dono preferiu o deslocamento (2026-12-13).
+- **Barras de rolagem somem sozinhas (`src/lib/barras-de-rolagem.ts` + `src/estilos/barras.css`).** Aparecem ao rolar e com o ponteiro a até 40 px da borda, e somem 1,2 s depois. Os pseudo-elementos `::-webkit-scrollbar` não aceitam transição: a cor é uma propriedade registrada (`@property --barra-cor`) que o elemento anima e o pseudo herda. Cada elemento zera a própria cor, senão a barra acesa de um pai acenderia a dos filhos. Em alto contraste ficam sempre visíveis. Elemento com a classe `transition` do Tailwind perde o esmaecimento (a classe sobrescreve `transition`) e a barra só pisca.
+
+## 2026-12-13 · Barra inferior (etapa 1 de docs/PLANO-BARRA-INFERIOR.md)
+
+- **A barra lateral saiu; a navegação é a barra inferior (`BarraInferior.tsx`) com Home, Dashboard, Motor de Busca, Análise avançada e Configurações (`#/ajustes`, nova).** Um layout só para todas as abas em `App.tsx`; fora da Home, `CabecalhoDaPagina` traz marca, ajuda, Panorama e a análise ativa (recolhida por padrão). Sobre e Configurações deixaram de ser janelas: são blocos da aba Configurações (`Sobre.tsx`, `Aparencia.tsx`).
+- **Aba de análise sem coleção agora abre com convite (`ConviteColecao`), não redireciona para a Home.** `activate` em `services/navigation.ts` não troca mais a página; só guarda `pending` para voltar a ela depois do carregamento. O teste de link direto sem base mudou junto.
+- **`.eco-fundo ~ *` (index.css) torna `relative` todo irmão seguinte do fundo e do véu.** Elemento `fixed` não pode ser irmão deles: a barra caiu para fora da tela (primeiro só no Cristal, pelo véu; depois no Verde Luminoso, pelo fundo animado). Por isso o App põe tudo num contêiner `relative` e o véu num contêiner próprio.
+- **Camadas: barra z-30, lista de sugestões da busca z-35, janelas e botão do UFSCão z-40.** A lista estava em z-30 e ficava por baixo da barra em telas baixas. No celular (< 640 px) o botão do UFSCão sobe para cima da barra (`navegacao.css`).
+- **O tour vive no App** (antes vivia na lateral): ele navega entre abas e morreria com a página que o montou. O passo do relatório agora vai à aba Configurações e vale também no celular.
+- **Estado `sidebarRecolhida` ficou no store e na sessão sem uso**, para não mexer no formato da sessão salva; pode sair numa limpeza.
+
+## 2026-12-13 · Trilho deslizante (etapa 2 de docs/PLANO-BARRA-INFERIOR.md)
+
+- **As cinco abas ficam lado a lado em `TrilhoDeAbas.tsx`; só o `transform` do trilho anda (620 ms, curva do Scientata Lab), e o destaque da barra anda no mesmo tempo.** A aba monta na primeira visita e fica montada; outra análise (`analysisId`) descarta as guardadas. Em repouso, as abas fora da tela ficam `inert` e `visibility: hidden`; durante o deslize (`data-movendo`), as do caminho aparecem.
+- **Cada aba rola sozinha.** Visita nova a outra aba a encontra onde foi deixada; na mesma aba, volta ao topo; voltar/avançar restaura a posição salva. Para isso, `activate` grava `restore: null` em visita nova (antes era `{ top: 0 }`).
+- **`overflow: clip` no `main`, não `hidden`:** com `hidden` o main vira contêiner de rolagem, e um `scrollIntoView` (o tour faz isso) numa aba fora da tela arrasta o trilho de lado.
+- **Janelas moram na aba e a aba não desmonta mais.** `Janela`, `TutorialModal` e `VisualizadorPdf` fecham quando `useAbaAtiva()` vira falso. Quem criar diálogo com o Radix direto precisa fazer o mesmo. A rede (`pauseAnimation`) e o carrossel automático também param fora da tela.
+- **O tour ignora alvos dentro de `[inert]`:** as abas guardadas repetem botões (cabeçalho, Panorama) que têm caixa, mas estão fora da tela.
+- **Convite repetido por aba:** ids fixos viram duplicados no trilho; o convite usa `useId`.
+- **Painel do navegador oculto não desenha quadros:** amostrar `transform` durante a transição devolve o valor inicial. Para conferir, use `document.getAnimations()` (duração e quadros-chave).
+
+## 2026-12-13 · Home só com a busca, cabeçalho fixo, Configurações em cartões
+
+- **A Home perdeu o Buscar/Conversar (pedido do dono): fica só a busca.** A conversa sobre o acervo inteiro (`UFSCaoAcervo`) foi para o UFSCão flutuante, que agora aparece sempre: sem coleção, abre essa conversa (`ConsultorFlutuante acervo`); com coleção, o consultor da análise, que herda a conversa. O Fechar entra no cabeçalho da própria conversa (prop `aoFechar`), para não repetir o título.
+- **`preguicoso` não infere props de componente com parâmetro padrão `= {}`:** a assinatura vira `object`, e o JSX recusa a prop. Use `({ x }: { x?: T })`, sem o `= {}`.
+- **Ajuda virou interrogação (`CircleHelp`)** no cabeçalho e no rodapé da Home, no lugar do livro.
+- **Home em duas colunas no desktop (marca e atalhos à esquerda, busca à direita), sem rolagem em 1024×768 e 1280×800.** Empilhada, ela passava de 1100 px. No celular continua empilhada e rola.
+- **A quebra "Convers/ar" vinha de `flex-1` (base zero) num contêiner que encolhe ao conteúdo:** o navegador dá às opções a largura errada. Sumiu com o seletor; se voltar, use grid de colunas `1fr`.
+- **Cabeçalho das abas é um só, acima do trilho (`TrilhoDeAbas`, prop `cabecalho`):** fica parado no deslize e se recolhe na Home (`grid-template-rows` 1fr↔0fr, no tempo do trilho). A análise ativa aparece em toda aba com coleção, para a altura não mudar entre elas.
+- **O tour tem que ser o do App.** A Home tinha uma instância própria, e o trilho descarta as abas quando outra análise carrega (um passo do tour): o tour morreria no meio.
+- **Configurações em três cartões que abrem janelas;** o de Exportações é o próprio gatilho da janela do relatório (prop `gatilho`), sem janela dentro de janela. O tour acha o cartão pelo nome acessível (`[aria-label^="Exportações"]`): `tests/tour.test.ts` exige alvo por rótulo, nunca por id.
+
+## 2026-12-13 · Barras de rolagem no tom do EcoGrad
+
+- **A barra visível usa `--eco-accent` a 60% e, sob o mouse, a cor cheia** (`estilos/barras.css`): azul no Cristal, verde no Verde Luminoso. No alto contraste segue cinza sólido. Para conferir numa aba em segundo plano, leia o fim da transição em `getAnimations()`: o valor calculado fica parado no início.
+
+## 2026-12-13 · Cabeçalho sem clique e contraste no Cristal escuro
+
+- **O cabeçalho fixo não recebia clique:** o véu do fundo (`fixed inset-0`, no App) vem antes do trilho e, sem posição, o cabeçalho era pintado por baixo dele. As abas escapavam porque são `relative`. O `main` do trilho agora é `relative`. Ao tirar algo de dentro de um contêiner posicionado, confira com `document.elementFromPoint` no centro do botão.
+- **No Cristal escuro, o texto solto sobre o papel de parede perdia contraste quando uma esfera clara passava por trás** (o sobretítulo da Home, por exemplo). Um halo no tom do fundo (`text-shadow` com `--eco-bg`) vale em `.eco-aba` e `.eco-cabecalho` e é zerado em vidro, cartões, botões, campos e avisos (`estilos/cristal.css`).
+
+## 2026-12-13 · Aba Configurações removida; tudo no cabeçalho
+
+- **A aba Configurações saiu (pedido do dono); a barra tem quatro abas.** O cabeçalho das abas leva, nesta ordem: Panorama UFSC, Sobre, ajuda, configurações e exportações, cada um abrindo sua janela. `#/ajustes` virou página desconhecida. Na Home não há cabeçalho: só a ajuda, num botão redondo de vidro junto ao título (`data-glass` aprovado em `tests/cristal.test.ts`). Os atalhos da Home (`AtalhosEcoGrad`) saíram.
+- **Ordem do cabeçalho, depois do ajuste do dono:** Panorama UFSC, Sobre, ajuda, exportações e configurações.
+- **Janela Fontes, cobertura e comparação:** é o último bloco do Dashboard, e a ficha CAPES, os tipos de fonte e a cobertura por ano ficam sempre abertos (antes eram `Expander` preguiçosos). A ficha consulta a CAPES ao abrir a janela; a síntese por IA continua só pelo botão. O passo do tour que aponta para esse bloco vem antes do de Temas, embora o bloco agora fique depois na tela.
+- **Janela com "persistência" ao fechar tinha três causas.** (1) No Cristal a janela só se move ao fechar (opacidade nela mataria o desfoque de dentro), então a borda e a sombra ficavam inteiras e sumiam de uma vez: agora `cristal-janela-in/out` também levam `border-color` e `box-shadow`. (2) As animações de fechar não tinham `fill-mode`: terminada a animação, o véu e a janela voltavam inteiros até o React desmontar, o que é lento nas janelas pesadas. Agora usam `both` (véu, janela e `.select-content`). (3) O tutorial e o visualizador de PDF não tinham `data-app-window`, e o painel opaco ficava branco até o fim. O tutorial virou vidro (`data-glass` aprovado), e a animação só de movimento vale apenas para `[data-app-window]`, então o PDF esmaece inteiro.
+- **Dashboard:** Trabalhos, Temas e Orientadores ficam numa só janela com três abas (`Tabs`, `chaveSessao="dashboard.leituras"`). Temas e Orientadores viraram cartões ranqueados com busca, barra e "mostrar mais" de 60 em 60 (`PainelRelacionados`, que reaproveita o `CartaoNome` dos destaques). Os passos `filtros` e `tema` do tour apontam para o botão único.
+- **Dossiê do Motor de Busca:** o bloco "Trabalhos e elementos associados" abre uma janela com uma aba de trabalhos e uma aba para cada tipo de elemento (autores, orientadores, coorientadores, palavras-chave, temas da base). Uma aba só aparece se tiver algum nome além do próprio item (`excluir`). Os blocos "até 8 nomes" (`Relacoes`) saíram, e com eles o passo `relacionados` do tour.
+- **Janelas do Dashboard também nomeiam a análise** ("Destaques do Ecossistema de X"), com `rotuloAnaliseAtiva` passado em `elemento`.
+- **Títulos das janelas do dossiê nomeiam o item** ("Gráficos de X" etc.) pela prop `elemento` do `BlocoEmJanela`, que vira `destaque` na `Janela` e aparece em itálico (`<em>`) depois do título. O botão mantém o rótulo fixo, porque o tour o encontra por `aria-label`.
+- **Tour no Cristal:** o balão do Driver.js (`.driver-popover.eco-tour`, criado fora do React) recebe o vidro denso por classe em `cristal.css`, com cantos `--raio-cartao`. O anel e os botões usam `--raio-controle`, e a seta fica escondida porque é uma borda sólida que não combina com o vidro. A opção "Mostrar o convite do tour de novo" saiu das Configurações, junto com `esquecerTour`.
+- **Temas e Orientadores com mais de uma coleção:** com `porColecao` (só no Dashboard), cada cartão mostra, além do total, uma barra por coleção na mesma escala do item mais frequente, inclusive as que têm 0. As coleções vão da que tem mais registros para a que tem menos, e o nome curto omite "Programa de Pós-Graduação em".
+- **Itens semelhantes: cada traço em comum abre o próprio dossiê.** `SimilarItem.tracos` leva nome e tipo (do mapa `tipos` da similaridade), e o texto com vírgulas fica só para filtro e exportação: separar o texto de volta quebraria nomes como "Fialho, Francisco". O botão é sempre `inline-block`, mesmo com `display: inline`, por isso a vírgula vai dentro dele.
+- **Mapa de cobertura:** o rótulo das células não tem cor fixa, e o ECharts escolhe claro ou escuro pelo fundo. A cor fixa `#07110F` sumia no azul do Cristal, porque `adaptarGrafico` troca as cores das células conforme o estilo.
+- **Botão do dossiê:** diz "Carregar tudo do acervo sobre o tema/orientador/autor “X”", pelo mapa `SOBRE` em `CarregarDoAcervo.tsx`.
+- **Dicas no Cristal:** o balão `Dica` é vidro denso (`data-glass`, aprovado). O balão dos KPIs (`.eco-metric-tooltip`, dentro de laço) ganha o mesmo vidro por classe em `cristal.css`. Os dois têm `--raio-cartao`.
+- **O passo do relatório no tour não tem mais rota:** fica onde o usuário está (a busca, no passo anterior) e acha o botão `[aria-label="Exportações"]` no cabeçalho.
+- **Análise ativa abre e fecha com transição (`.eco-recolhivel`, `navegacao.css`):** o conteúdo fica sempre montado, `inert` quando fechado, e a altura anda por `grid-template-rows` 0fr↔1fr (220 ms). Para conferir numa aba em segundo plano, pause a animação e fixe `currentTime`.
+- **Lista suspensa dentro do trilho não passa da barra nem do UFSCão:** o `transform` do trilho cria contexto de empilhamento e prende qualquer z-index. Com `data-acima-da-barra` aberto, o `main` sobe para z 41 (`navegacao.css`, via `:has`). Outra lista que precise disso usa o mesmo atributo.
+
+## Pontos de atenção permanentes
+
+- **Netlify.** `netlify.toml` fica na raiz com `base = "ecograd-web"`; dev local por `npm run netlify:dev`. Publicar só pelo build integrado, conferindo streaming e Node 24 nas funções; nunca ZIPs avulsos. Push na `main` pode disparar deploy.
+- **Chaves.** `DEEPSEEK_API_KEY` e `GEMINI_API_KEY` só no escopo de funções, nunca com prefixo `VITE_`. As duas `VITE_INDICE_*` são públicas de propósito e estão em `SECRETS_SCAN_OMIT_KEYS`; não desligar o scanner. `SUPABASE_DB_URL` e a service role nunca existem no build.
+- **Números.** Contagem nunca sai de similaridade nem do modelo: o vetor escolhe o que ler, SQL conta. Registro e trabalho distinto são unidades diferentes; o último ano ainda está em coleta. Toda afirmação do UFSCão cita `[n]`.
+- **Dados.** Todo consumidor das bases aplica os lotes de `coletas/`; correção e remoção entram por lote, não reescrevendo os `.json.gz`. `idDoesNotExist` do OAI não é remoção. Coleta pelo DSpace exige runner self-hosted na RedeUFSC (`COLETA_RUNNER`); no runner do GitHub cai no Oasisbr, sem resumo. Rotina do índice, nesta ordem: `--esquema`, `enriquecer`, `derivar`, `carregar`, `embeddings --incremental`, `conferir`; antes de carregar à mão, `INDICE_SIMULAR=1`.
+- **Regra única.** Identidade de obra, cobertura de resumo, stopwords e persona do UFSCão são importadas de um lugar só. Trava ou teste que depende de um texto de outro módulo importa a constante e é testado contra o prompt real.
+- **Identidade e curadoria.** Identidade de documento (`doc-v1-`, SHA-256) é exata, sem busca alternativa por título; vínculo CAPES só com fonte documental; extração de IA só é aplicada depois de decisão humana salva.
+- **Interface.** Tipo de gráfico novo vai em `echarts-nucleo.ts`. Alvo novo do tour é papel ou nome de acessibilidade visível nos dois layouts. Rota renomeada mantém o endereço antigo redirecionando. Nada de `git add .`.
+- **Estilo Cristal.** `backdrop-filter` só em `src/estilos/cristal.css` (e o `.eco-vidro` legado); `data-glass` só nas peças aprovadas em `tests/cristal.test.ts`, nunca dentro de um `.map(`. Hex só em `cristal-tokens.css`.
+
+## 2026-12-13 · Etapa 3 da barra inferior: medição
+
+- **A/B justo exige os mesmos dados.** O build de referência (`main`, num worktree temporário) recebeu uma cópia de
+  `public/data` de hoje; senão a diferença de dados contamina a carga.
+- **Roteiro de medição e trilho.** Três ajustes no `medir-desempenho.mjs`: rótulos aceitos nas duas grafias ("Análise
+  Avançada" e "Análise avançada"); só clica em elemento visível (as abas fora da tela seguem no DOM, `inert`); e
+  espera o trilho parar (`data-movendo`) antes de clicar. No meio do deslize o alvo ainda está fora da tela, e o
+  Puppeteer falha com "Node is either not clickable".
+- **Com o trilho, a Home segue montada.** "Chegou ao Dashboard" não pode ser "existe um h1 no main": conta só um h1
+  fora de `[inert]`.
+- **INP das trocas subiu de 16–32 para 48–64 ms.** Todo o ganho está na apresentação do primeiro quadro do deslize
+  (processamento ~0 ms), não no React. Para atribuir, olhe `piores[].apresentacao` no JSON.
+- **O UFSCão na Home baixa ~72 KB (ConsultorIA + chat) na abertura.** São +21% de JS inicial; o FCP mal mudou (+4%).
+- **No macOS não há `timeout`.** Um laço com `timeout 900 node …` falha em silêncio (`command not found`, exit 0).
+- **O dono aceitou o INP maior das trocas (2026-12-13).** Se for preciso reduzir, comece mostrando só as abas que
+  participam do deslize, em vez de todas.
+
+## 2026-12-13 · Etapa 4 da barra inferior: gesto de arrastar
+
+- **Rolagem lateral é detectada, não marcada.** `scrollWidth > clientWidth` com `overflow-x: auto|scroll` em algum
+  ancestro basta; `data-sem-gesto` só onde há arrasto próprio sem rolagem garantida (carrossel). `canvas` cobre gráficos,
+  rede e 3D de uma vez.
+- **`touch-action: pan-y` sozinho mata a pinça de zoom.** Use `pan-y pinch-zoom` (acessibilidade).
+- **Abas vizinhas precisam aparecer durante o arrasto.** A regra que esconde as abas fora da tela em repouso agora
+  exclui também `[data-arrastando]`.
+- **Testar animação com o painel do navegador escondido não funciona:** a transição fica em `currentTime 0`. Dá para
+  conferir o ponto de partida (o `transform` logo após soltar), não o deslize.
+- **Gesto testado com `PointerEvent` sintético (`pointerType: 'touch'`).** Isso cobre a lógica, mas não o
+  `touch-action` real nem a sensação no aparelho; falta testar num celular de verdade.
+

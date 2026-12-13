@@ -20,14 +20,14 @@ export const chaveJanela = (chave: string) => `janela.${chave}`;
  * `chaveSessao` guarda aberto/fechado na sessão: um atalho de outra aba pode
  * então abrir a janela certa escrevendo em `chaveJanela(chave)`.
  */
-export function BlocoEmJanela({ titulo, descricao, icone, children, chaveSessao }: { titulo: string; descricao: string; icone: ReactNode; children: ReactNode; chaveSessao?: string }) {
+export function BlocoEmJanela({ titulo, elemento, descricao, icone, children, chaveSessao }: { titulo: string; /** O item da janela: o título vira "Título de *elemento*", com o item em itálico. */ elemento?: string; descricao: string; icone: ReactNode; children: ReactNode; chaveSessao?: string }) {
   const id = useId();
   const [local, setLocal] = useState(false);
   const [salvo, setSalvo] = useSessionField(chaveJanela(chaveSessao ?? ''), false);
   const aberta = chaveSessao ? salvo : local;
   const definir = chaveSessao ? setSalvo : setLocal;
-  return <Janela titulo={titulo} larga aberta={aberta} onOpenChange={definir} trigger={
-    <button type="button" aria-label={titulo} aria-describedby={id}
+  return <Janela titulo={elemento ? `${titulo} de` : titulo} destaque={elemento} larga aberta={aberta} onOpenChange={definir} trigger={
+    <button type="button" aria-label={titulo} aria-describedby={id} data-glass="janela"
       className="card group flex h-full flex-col items-start gap-3 text-left transition hover:border-eco-accent/60">
       <span className="flex w-full items-center justify-between text-eco-accent">{icone}<ArrowUpRight size={18} aria-hidden="true" className="text-slate-400 transition group-hover:text-eco-accent" /></span>
       <span className="text-base font-semibold tracking-tight text-slate-100">{titulo}</span>

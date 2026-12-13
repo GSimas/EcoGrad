@@ -93,6 +93,7 @@ export function MenuAncorado({ rotulo, rotuloGatilho, conteudoGatilho, classeGat
         aria-label={rotulo}
         tabIndex={-1}
         style={estilo}
+        data-glass="denso"
         className={cn('eco-vidro pointer-events-auto fixed z-[70] overflow-auto overscroll-contain',
           'rounded-lg border border-eco-border p-3 text-left shadow-xl outline-none')}
       >{children(fechar)}</div>,

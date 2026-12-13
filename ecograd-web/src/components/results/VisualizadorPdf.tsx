@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useAbaAtiva } from '@/components/layout/TrilhoDeAbas';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ExternalLink, FileText, X } from 'lucide-react';
 import { pdfsDoTrabalho, podeEmbutirPdf, tamanhoLegivel, type PdfDoTrabalho } from '@/lib/pdf';
@@ -24,6 +25,9 @@ export function VerPdf({ doc }: { doc: Documento }) {
   const atual = pdfs[Math.min(escolhido, pdfs.length - 1)];
   const unico = pdfs.length === 1;
   const tamanho = unico ? tamanhoLegivel(atual.arquivo.b) : '';
+  // A aba continua montada no trilho: ao sair da tela, a janela dela fecha.
+  const abaAtiva = useAbaAtiva();
+  useEffect(() => { if (!abaAtiva) setAberto(false); }, [abaAtiva]);
   const embutir = podeEmbutirPdf(combinaMedia);
 
   return (
@@ -34,7 +38,7 @@ export function VerPdf({ doc }: { doc: Documento }) {
         <span className="sr-only">: {doc.titulo}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="eco-dialog-overlay fixed inset-0 z-40 bg-black/70 backdrop-blur-sm" />
+        <Dialog.Overlay className="eco-dialog-overlay fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
         <Dialog.Content
           aria-modal="true"
           className="eco-dialog-content fixed left-1/2 top-1/2 z-50 flex h-[92dvh] w-[min(64rem,96vw)]

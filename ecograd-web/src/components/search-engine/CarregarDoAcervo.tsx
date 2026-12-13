@@ -11,6 +11,12 @@ import { analisarSoAEntidade, somarEntidadeAAnalise } from '@/services/abrir-ite
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
 import { PAPEIS_PESSOA, type TipoBusca } from '@/types';
 
+/** Como o botão nomeia a entidade: "Carregar tudo do acervo sobre o orientador “X”". */
+const SOBRE: Record<TipoBusca, string> = {
+  Documento: 'o trabalho', Pessoa: 'a pessoa', Autor: 'o autor', Orientador: 'o orientador',
+  'Co-orientador': 'o coorientador', 'Palavra-chave': 'o tema', Macrotema: 'o macrotema',
+};
+
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
 /**
@@ -78,10 +84,11 @@ export function CarregarDoAcervo({ tipo, termo, registrosNaAnalise }: { tipo: Ti
     <p className="min-w-0 flex-1 text-sm text-slate-300">
       O dossiê mostra {plural(registrosNaAnalise, 'registro', 'registros')} da análise carregada. O acervo pode ter mais trabalhos com {rotulo} em outras coleções.
     </p>
-    <Janela aberta={aberta} onOpenChange={setAberta} titulo={`Carregar do acervo: ${termo}`}
+    <Janela aberta={aberta} onOpenChange={setAberta} titulo="Carregar do acervo:" destaque={termo}
       descricao={`Traz todos os trabalhos com ${rotulo} em qualquer coleção do acervo, para somar à análise ou analisar à parte.`}
-      trigger={<button type="button" className="btn btn-primary min-h-11 shrink-0" disabled={carregando}>
-        <DatabaseZap size={16} className="shrink-0" aria-hidden /> Carregar tudo do acervo
+      trigger={<button type="button" className="btn btn-primary min-h-11 max-w-full text-left" disabled={carregando}>
+        <DatabaseZap size={16} className="shrink-0" aria-hidden />
+        <span className="min-w-0 break-words">Carregar tudo do acervo sobre {SOBRE[tipo]} “{termo}”</span>
       </button>}>
       <div className="space-y-4 text-sm">
         {(indice.isLoading || (aberta && !indice.data && !indice.isError)) && <Carregando texto="Consultando o acervo inteiro..." />}

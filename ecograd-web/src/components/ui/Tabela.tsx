@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Download, FileJson, FileSpreadsheet, FileText } from 'lucide-react';
+import { ArrowUpRight, Download, FileJson, FileSpreadsheet, FileText, RotateCcw } from 'lucide-react';
 import { Janela } from '@/components/layout/Janela';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
@@ -38,8 +38,10 @@ export interface LeituraDados<T extends Record<string, unknown> = Record<string,
 }
 export function Tabela<T extends Record<string, unknown>>({
   colunas, linhas, titulo, descricao, contexto, onAbrir, rotuloAbrir, altura = 'max-h-96', vazio = 'Sem dados para exibir.', aninhada = false,
-  notasNaDica: notasNaDicaPedidas,
+  notasNaDica: notasNaDicaPedidas, acoes,
 }: LeituraDados<T> & { altura?: string; vazio?: string;
+  /** Botões de quem monta a tabela (o seletor gráfico/tabela): o "Baixar dados" sobe para a mesma linha, à direita deles. */
+  acoes?: ReactNode;
   /** Dentro de uma região que já tem este nome — o Grafico. Evita duas regiões homônimas. */
   aninhada?: boolean;
   /** Quem monta a tabela já mostra a descrição e a nota de exportação numa `Dica`. */
@@ -81,11 +83,13 @@ export function Tabela<T extends Record<string, unknown>>({
   // Duas regiões aninhadas com o mesmo nome fazem quem navega por landmarks ouvir
   // o rótulo repetido, sem saber qual escolher.
   const Raiz = aninhada ? 'div' : 'section';
+  const botaoBaixar = <button type="button" className="btn" disabled={!filtradas.length} onClick={() => setBaixando(true)} aria-label={`Baixar dados de ${titulo}`}><Download size={16} aria-hidden /> Baixar dados</button>;
   return <Raiz className="min-w-0 space-y-3" aria-label={aninhada ? undefined : titulo}>
+    {acoes && <div className="flex flex-wrap gap-2">{acoes}{botaoBaixar}</div>}
     {descricao && !notasNaDica && <p className="text-xs leading-relaxed text-slate-300">{descricao}</p>}
     <div className="flex flex-wrap items-end gap-2">
       <label htmlFor={id} className="min-w-0 flex-1 basis-56 text-sm"><span>Buscar em {titulo}</span><input className="input mt-1" id={id} type="search" value={consulta.busca} onChange={(e) => alterar({ busca: e.target.value })} /></label>
-      <button type="button" className="btn" onClick={() => setConsulta(consultaInicial)}>Restaurar tabela</button>
+      <button type="button" className="btn" onClick={() => setConsulta(consultaInicial)}><RotateCcw size={14} className="shrink-0" aria-hidden /> Restaurar tabela</button>
     </div>
 
     <div className="flex items-center gap-2">
@@ -125,7 +129,7 @@ export function Tabela<T extends Record<string, unknown>>({
       {!filtradas.length && <p className="p-4 text-sm">{linhas.length ? 'Nenhuma linha corresponde à busca e aos filtros de coluna. Restaure a tabela para voltar.' : vazio}</p>}
     </div>
     {filtradas.length > 25 && <nav aria-label={`Paginação de ${titulo}`} className="flex flex-wrap items-center gap-2"><button className="btn" disabled={pagina === 0} onClick={() => alterar({ pagina: pagina - 1 })}>Anterior</button><span className="text-sm">Página {pagina + 1} de {Math.ceil(filtradas.length / 25)}</span><button className="btn" disabled={(pagina + 1) * 25 >= filtradas.length} onClick={() => alterar({ pagina: pagina + 1 })}>Próxima</button></nav>}
-    <div><button type="button" className="btn" disabled={!filtradas.length} onClick={() => setBaixando(true)} aria-label={`Baixar dados de ${titulo}`}><Download size={16} aria-hidden /> Baixar dados</button></div>
+    {!acoes && <div>{botaoBaixar}</div>}
     <Janela aberta={baixando} onOpenChange={setBaixando} titulo="Baixar dados" descricao={`${titulo} · ${filtradas.length} ${filtradas.length === 1 ? 'linha filtrada' : 'linhas filtradas'}, com o contexto da análise.`}>
       <div className="space-y-2">
         {(Object.keys(FORMATOS) as Formato[]).map((f) => {

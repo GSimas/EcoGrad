@@ -216,6 +216,8 @@ export interface SimilarItem {
   'Similaridade (%)': number;
   'Qtd. Traços': number;
   'Traços em Comum': string;
+  /** Os mesmos traços com o tipo de cada um, para abrir o dossiê do traço (null: tipo desconhecido). */
+  tracos: ReadonlyArray<{ nome: string; tipo: TipoBusca | null }>;
   Nível: string | null;
   Tipo: string;
 }

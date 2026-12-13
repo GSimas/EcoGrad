@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { BookOpenText, Layers, Trophy } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
+import { Tabs } from '@/components/ui/Tabs';
 import { AnalisesOcultas, Kpi, Expander } from '@/components/ui/primitives';
 import type { AnaliseOculta } from '@/lib/relevancia';
 import { Destaques } from './Destaques';
@@ -11,7 +12,8 @@ import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
 import { Trabalhos } from '@/components/results/Trabalhos';
 import { CoberturaAnalise } from '@/components/results/CoberturaAnalise';
 import { CoberturaTemporal } from '@/components/results/CoberturaTemporal';
-import { Relacoes } from '@/components/results/Relacoes';
+import { PainelRelacionados } from '@/components/results/Relacoes';
+import { relacionados } from '@/lib/resultados';
 import { ComparacaoColecoes, TiposFontePorColecao } from './ComparacaoColecoes';
 import { resumoRegistros, periodoTexto } from '@/lib/resultados';
 import { RecorteAtivo } from '@/components/layout/RecorteAtivo';
@@ -59,42 +61,42 @@ export function Dashboard() {
 
       {/* Indicadores num carrossel lateral; a cobertura do recorte vira a dica "i" do cabeçalho. */}
       <Carrossel rotulo="Indicadores do recorte" cabecalho={<CoberturaAnalise docs={docs} emDica />}>
-        <Kpi rotulo="Registros carregados" valor={docs.length} detalhe="Não necessariamente trabalhos únicos" />
-        <Kpi
+        <Kpi vidro rotulo="Registros carregados" valor={docs.length} detalhe="Não necessariamente trabalhos únicos" />
+        <Kpi vidro
           rotulo="Trabalhos únicos"
           valor={cobertura.trabalhosUnicos}
           detalhe={`${cobertura.comFonte - cobertura.fontesDistintas} registros repetem um link`}
           ajuda="Links distintos do repositório somados aos registros sem link, que não são deduplicáveis e contam um cada. Nada é fundido por semelhança de título; não é deduplicação científica."
         />
-        <Kpi rotulo={recortada ? 'Coleções de origem' : 'Coleções selecionadas'} valor={nomes.length}
+        <Kpi vidro rotulo={recortada ? 'Coleções de origem' : 'Coleções selecionadas'} valor={nomes.length}
           detalhe={recortada ? 'Baixadas para alcançar o recorte' : undefined} />
-        <Kpi rotulo="Período observado" valor={periodoTexto(cobertura)} detalhe={`${cobertura.semAno} registros sem ano`} />
-        <Kpi rotulo="Resumos disponíveis" valor={`${cobertura.comResumo}/${docs.length}`} />
-        <Kpi
+        <Kpi vidro rotulo="Período observado" valor={periodoTexto(cobertura)} detalhe={`${cobertura.semAno} registros sem ano`} />
+        <Kpi vidro rotulo="Resumos disponíveis" valor={`${cobertura.comResumo}/${docs.length}`} />
+        <Kpi vidro
           rotulo="Autores"
           valor={conjuntos.autores.size}
           detalhe="Nomes distintos na autoria"
           ajuda="Contagem de nomes, não de pessoas: homônimos colapsam num nome só e grafias diferentes da mesma pessoa contam separado."
         />
-        <Kpi
+        <Kpi vidro
           rotulo="Orientadores"
           valor={conjuntos.orientadores.size}
           detalhe="Nomes distintos na orientação"
           ajuda="Contagem de nomes, não de pessoas. Quem também coorienta aparece nos dois blocos."
         />
-        <Kpi
+        <Kpi vidro
           rotulo="Coorientadores"
           valor={conjuntos.coorientadores.size}
           detalhe="Nomes distintos na coorientação"
           ajuda="Contagem de nomes, não de pessoas. Quem também orienta aparece nos dois blocos."
         />
-        <Kpi
+        <Kpi vidro
           rotulo="Palavras-chave"
           valor={conjuntos.keywords.size}
           detalhe="Termos distintos declarados"
           ajuda="Termos como vieram da base, sem unificação de sinônimos, plural ou grafia."
         />
-        <Kpi
+        <Kpi vidro
           rotulo="Macrotemas"
           valor={contagens.macrotemas.size}
           detalhe="Classes atribuídas pelo pipeline"
@@ -102,10 +104,10 @@ export function Dashboard() {
         />
       </Carrossel>
 
-      {/* Três blocos longos viram botões: a página mostra o essencial e cada
+      {/* Os blocos longos viram botões: a página mostra o essencial e cada
           leitura detalhada abre numa janela, sem empurrar o resto para baixo. */}
       <div role="group" aria-label="Aprofundar a análise" className="grid gap-3 md:grid-cols-3">
-        <BlocoEmJanela titulo="Destaques do Ecossistema" icone={<Trophy size={20} aria-hidden="true" />}
+        <BlocoEmJanela titulo="Destaques do Ecossistema" elemento={rotulo} icone={<Trophy size={20} aria-hidden="true" />}
           descricao="Rankings por volume, genealogia acadêmica, intermediação e diagrama radial.">
           <Destaques
             docs={docs}
@@ -117,25 +119,33 @@ export function Dashboard() {
             semCabecalho
           />
         </BlocoEmJanela>
-        <BlocoEmJanela titulo="Trabalhos para ler" icone={<BookOpenText size={20} aria-hidden="true" />}
-          descricao={`${docs.length.toLocaleString('pt-BR')} registros, dos mais recentes aos mais antigos, com filtros por texto e coleção.`}>
-          <Trabalhos docs={docs} sessionKey="dashboard.trabalhos" mostrarResumo={false} semCabecalho />
+        {/* Uma janela, três abas (pedido do dono): a lista de trabalhos, os temas e os orientadores. */}
+        <BlocoEmJanela titulo="Trabalhos, temas e orientadores" elemento={rotulo} icone={<BookOpenText size={20} aria-hidden="true" />}
+          descricao={`${docs.length.toLocaleString('pt-BR')} registros para ler, ${relacionados(docs, 'Palavra-chave').length.toLocaleString('pt-BR')} temas e ${relacionados(docs, 'Orientador').length.toLocaleString('pt-BR')} orientadores do recorte.`}>
+          <Tabs chaveSessao="dashboard.leituras" abas={[
+            { valor: 'trabalhos', rotulo: 'Trabalhos para ler', conteudo: <Trabalhos docs={docs} sessionKey="dashboard.trabalhos" mostrarResumo={false} semCabecalho /> },
+            { valor: 'temas', rotulo: 'Temas', conteudo: <PainelRelacionados docs={docs} tipo="Palavra-chave" titulo="Temas do recorte" porColecao /> },
+            { valor: 'orientadores', rotulo: 'Orientadores', conteudo: <PainelRelacionados docs={docs} tipo="Orientador" titulo="Orientadores do recorte" porColecao /> },
+          ]} />
         </BlocoEmJanela>
-        <BlocoEmJanela titulo="Fontes, cobertura e comparação das coleções" icone={<Layers size={20} aria-hidden="true" />}
+        <BlocoEmJanela titulo="Fontes, cobertura e comparação das coleções" elemento={rotulo} icone={<Layers size={20} aria-hidden="true" />}
           descricao="Contexto institucional, tipos de fonte, cobertura de metadados por ano e comparação entre coleções.">
           <div className="space-y-6">
             <section className="space-y-3">
               <h2 className="text-lg font-semibold">Fontes e contexto institucional</h2>
               {tcc.length > 0 && <p className="text-sm text-slate-300">O catálogo de TCCs inclui graduação ou especialização; há {tcc.length} {tcc.length === 1 ? 'coleção selecionada' : 'coleções selecionadas'}. Essas coleções não recebem nota de programa CAPES. Tipos inconsistentes ou “Outros” são mantidos como registrados na base.</p>}
-              {ppg.length > 0 ? <Expander titulo="Consultar vínculos CAPES e síntese por IA" lazy><FichaTecnica docs={docsPpg} programas={ppg.filter((n) => !tcc.includes(n))} /></Expander> : <p className="text-sm text-slate-300">Não há coleção de pós-graduação selecionada para a ficha institucional. O Panorama UFSC continua disponível no menu.</p>}
+              {ppg.length > 0 ? <section aria-labelledby="fontes-capes" className="space-y-2"><h3 id="fontes-capes" className="text-base font-semibold">Vínculos CAPES e síntese por IA</h3><FichaTecnica docs={docsPpg} programas={ppg.filter((n) => !tcc.includes(n))} /></section> : <p className="text-sm text-slate-300">Não há coleção de pós-graduação selecionada para a ficha institucional. O Panorama UFSC continua disponível no menu.</p>}
             </section>
+            {/* Abertos, sem recolher (pedido do dono): a janela já é o lugar do detalhe. */}
+            <section aria-labelledby="fontes-tipos" className="space-y-2">
+              <h3 id="fontes-tipos" className="text-base font-semibold">Tipos e repetições de fonte por coleção</h3>
+              <TiposFontePorColecao docs={docs} nomes={nomes} />
+            </section>
+            {colunasCobertura > 1 && <section aria-labelledby="fontes-cobertura" className="space-y-2">
+              <h3 id="fontes-cobertura" className="text-base font-semibold">Cobertura de metadados por ano</h3>
+              <CoberturaTemporal docs={docs} />
+            </section>}
             <div className="space-y-2">
-              <Expander titulo="Tipos e repetições de fonte por coleção" lazy>
-                <TiposFontePorColecao docs={docs} nomes={nomes} />
-              </Expander>
-              {colunasCobertura > 1 && <Expander titulo="Cobertura de metadados por ano" lazy>
-                <CoberturaTemporal docs={docs} />
-              </Expander>}
               {nomes.length > 1 && <Expander titulo="Comparar coleções" lazy>
                 <ComparacaoColecoes docs={docs} nomes={nomes} tcc={tcc} ppg={ppg} />
               </Expander>}
@@ -143,15 +153,6 @@ export function Dashboard() {
             <AnalisesOcultas itens={ocultas} />
           </div>
         </BlocoEmJanela>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Título só para leitores de tela: os dois painéis abaixo usam h3, e sem um
-            h2 entre eles e o h1 a hierarquia pulava um nível. `sr-only` é absoluto
-            e não ocupa célula na grade. */}
-        <h2 className="sr-only">Pontos de partida no recorte</h2>
-        <Relacoes docs={docs} tipo="Palavra-chave" titulo="Temas para começar a exploração" />
-        <Relacoes docs={docs} tipo="Orientador" titulo="Orientadores presentes no recorte" />
       </div>
     </div>
   );

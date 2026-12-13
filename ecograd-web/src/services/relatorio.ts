@@ -468,7 +468,7 @@ export async function montarRelatorio(
     }
 
     if (mostrar.has('perfil') && tabelaQL.length) {
-      corpo.push({ tipo: 'subtitulo', texto: 'Frequências e relações (QL)' });
+      corpo.push({ tipo: 'subtitulo', texto: 'Frequências e relações' });
       corpo.push(tabela('Frequência e especialização relativa',
         ['Entidade', 'Tipo', 'Teses', 'Dissertações', 'Outros', 'Total', 'Valor QL'],
         tabelaQL.map((l) => [l.Entidade, l.Tipo, String(l.Teses), String(l.Dissertações), String(l.Outros), String(l.Total), l['Valor QL'].toFixed(2)]),
