@@ -246,3 +246,12 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
 - **Gesto testado com `PointerEvent` sintético (`pointerType: 'touch'`).** Isso cobre a lógica, mas não o
   `touch-action` real nem a sensação no aparelho; falta testar num celular de verdade.
 
+
+## 2026-12-13 · Favicon Cristal
+
+- **O favicon ficou no estilo Cristal, e um só para os dois estilos.** É o ladrilho de vidro azul do logotipo
+  Cristal com a folha-rede simplificada do favicon antigo, de traços grossos, legível em 16 px. O logotipo cheio tem
+  traços de 1,6 a 2,2 e some em 16 px.
+- **`apple-touch-icon.png` vai sem cantos arredondados nem contorno.** O iOS arredonda sozinho, e cantos
+  transparentes viram preto. Os PNGs saem do próprio `favicon.svg`, renderizados no Chrome via `puppeteer-core`
+  (sem dependência nova).
