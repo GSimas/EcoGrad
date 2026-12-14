@@ -74,7 +74,7 @@ export function ConfiguracaoIA({ inicial, onSalvo, onEsquecer, children }: { ini
   return <form className="space-y-4 text-sm" onSubmit={salvar}>
     <div className="space-y-2">
       <h3 className="flex items-center gap-2 font-semibold"><LogIn size={16} aria-hidden /> Entrar com OpenRouter</h3>
-      <p className="text-xs leading-relaxed text-slate-300">Autorize o EcoGrad na sua conta do OpenRouter e volte já conectado, sem copiar chave. A chave criada fica apenas neste navegador; o uso é cobrado pelo OpenRouter, na sua conta.</p>
+      <p className="text-xs leading-relaxed text-slate-300">Autorize o Sabemos na sua conta do OpenRouter e volte já conectado, sem copiar chave. A chave criada fica apenas neste navegador; o uso é cobrado pelo OpenRouter, na sua conta.</p>
       {conectadoOpenRouter && <p className="text-xs text-eco-accent">Conectado ao OpenRouter.</p>}
       <div className="space-y-1">
         <label htmlFor={id + '-modelo-or'}>Modelo</label>
@@ -97,7 +97,7 @@ export function ConfiguracaoIA({ inicial, onSalvo, onEsquecer, children }: { ini
     <details className="space-y-4" open={!!inicial?.chave && !conectadoOpenRouter}>
     <summary className="min-h-11 cursor-pointer py-2 font-semibold"><KeyRound size={16} className="mx-1 inline align-[-3px]" aria-hidden /> Usar sua própria chave de API</summary>
     <div className="space-y-4 pt-2">
-    <p className="text-xs leading-relaxed text-slate-300">A chave fica apenas neste navegador e vai direto para o provedor escolhido, sem passar pelos servidores do EcoGrad. O uso é cobrado pelo provedor, na sua conta.</p>
+    <p className="text-xs leading-relaxed text-slate-300">A chave fica apenas neste navegador e vai direto para o provedor escolhido, sem passar pelos servidores do Sabemos. O uso é cobrado pelo provedor, na sua conta.</p>
     <div className="space-y-1"><label htmlFor={id + '-provedor'}>Provedor</label><Select id={id + '-provedor'} valor={rascunho.provedor} onChange={trocar} opcoes={PROVEDORES.map((p) => ({ valor: p.id, rotulo: p.nome }))} /></div>
     {provedor.id === 'personalizado' && <div className="space-y-1">
       <label htmlFor={id + '-url'}>URL base da API</label>

@@ -98,7 +98,7 @@ export function calcularFurosEstruturais(
   const constraint = burtConstraint(cg, indicesOrientadores);
 
   onProgress?.(55, 'Calculando a intermediação na rede de conceitos...');
-  // Mesma regra do resto do EcoGrad: acima de 1500 nós o betweenness é
+  // Mesma regra do resto do Sabemos: acima de 1500 nós o betweenness é
   // amostrado por pivôs, como `nx.betweenness_centrality(G, k=...)` fazia.
   const aproximado = cg.n > LIMIAR_BETWEENNESS_EXATO;
   const bet = betweennessCentrality(cg, {

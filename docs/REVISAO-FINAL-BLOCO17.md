@@ -47,7 +47,7 @@ Arquivo: `/tmp/EcoGrad-bloco17-revisao.tar`. É pacote de inspeção, não coman
 
 Integridade externa: [pacote.sha256](evidencias/bloco17/pacote.sha256). Manifesto interno e cópia para revisão: [manifesto](evidencias/bloco17/manifesto.json). Qualquer mudança posterior exige reconstrução, novos hashes e retestes pertinentes. `/tmp` pode ser limpo pelo sistema; conservar o artefato em local aprovado antes da revisão final.
 
-Título proposto para revisão: **“Concluir fluxos de análise, recuperação e curadoria rastreável do EcoGrad; preparar runtime Node 24”**.
+Título proposto para revisão: **“Concluir fluxos de análise, recuperação e curadoria rastreável do Sabemos; preparar runtime Node 24”**.
 
 Descrição proposta: “Entrega seleção por identidade, download por coleção, navegação e recuperação de contexto, revisão de IA com fontes e curadoria por termo. Alinha build/funções ao Node 24 e revalidação de dados com nomes fixos. Testes, paridade documentada, build e bundles locais aprovados. Publicação depende de homologação humana/assistiva/móvel, aceite científico e smoke/rollback no destino identificado.”
 

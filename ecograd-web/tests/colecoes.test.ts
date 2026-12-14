@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fichaDocumentada, vinculoDocumentado, nomeParaComparar, validarCobertura, urlColecao, carregarCobertura } from '../src/lib/colecoes';
 import { objetivoPorId, OBJETIVOS } from '../src/lib/objetivos';
-import { useEcoGradStore as store } from '../src/stores/useEcoGradStore';
+import { useSabemosStore as store } from '../src/stores/useSabemosStore';
 import { readFileSync } from 'node:fs';
 import type { CatalogoCapes, Documento } from '../src/types';
 const nome = 'Programa de Pós-Graduação em Odontologia (ID: 74720)';

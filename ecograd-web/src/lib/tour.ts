@@ -48,7 +48,7 @@ const PASSOS: readonly PassoTour[] = [
     // sugestões, que aparece abaixo do campo.
     alvo: '[aria-label="Busca no acervo"]',
     titulo: 'Comece pelo recorte',
-    texto: 'Tudo no EcoGrad descreve o recorte que você escolhe. Aqui você busca em todo o acervo — um documento, uma pessoa, um tema ou uma coleção inteira — e nada é baixado até você confirmar.',
+    texto: 'Tudo no Sabemos descreve o recorte que você escolhe. Aqui você busca em todo o acervo — um documento, uma pessoa, um tema ou uma coleção inteira — e nada é baixado até você confirmar.',
     somenteSemAnalise: true,
   },
   {
@@ -111,7 +111,7 @@ const PASSOS: readonly PassoTour[] = [
     alvo: '[aria-label="Trabalhos e elementos associados"]',
     dependeDe: 'abrirTema',
     titulo: 'O dossiê reúne a evidência',
-    texto: 'Este botão abre os trabalhos associados e, em abas, as pessoas e os temas que aparecem neles; clicar num nome abre o dossiê dele. Cada dossiê reúne esses trabalhos, as pessoas e os temas ligados a eles, e as análises que fazem sentido para aquele item. Abra a fonte original antes de usar qualquer achado: o EcoGrad reorganiza metadados, não confere o texto dos trabalhos.',
+    texto: 'Este botão abre os trabalhos associados e, em abas, as pessoas e os temas que aparecem neles; clicar num nome abre o dossiê dele. Cada dossiê reúne esses trabalhos, as pessoas e os temas ligados a eles, e as análises que fazem sentido para aquele item. Abra a fonte original antes de usar qualquer achado: o Sabemos reorganiza metadados, não confere o texto dos trabalhos.',
   },
   {
     id: 'analises',
@@ -191,6 +191,7 @@ export function proximoPasso(passos: readonly PassoTour[], i: number, { pulou }:
 }
 
 /** Marca de "já viu", no armazenamento que sobrevive ao fechar a aba. */
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 export const CHAVE_TOUR = 'ecograd-tour-v1';
 
 export function tourJaVisto(ler: (k: string) => string | null): boolean {

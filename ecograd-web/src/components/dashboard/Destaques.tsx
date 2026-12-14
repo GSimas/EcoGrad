@@ -9,7 +9,7 @@ import { RankingClicavel, TEMA_GRAFICO } from '@/components/ui/Chart';
 import { Tabs, type AbaDef } from '@/components/ui/Tabs';
 import { formatarDecimal } from '@/lib/utils';
 import { topN } from '@/lib/lexicon';
-import { useEcoGradStore, type StatusSNA } from '@/stores/useEcoGradStore';
+import { useSabemosStore, type StatusSNA } from '@/stores/useSabemosStore';
 import type { Documento, SnaGlobal, TipoBusca } from '@/types';
 
 interface Props {
@@ -42,7 +42,7 @@ interface Props {
  * Transcrição de Principal.py:432-596.
  */
 export function Destaques({ docs, snaGlobal, contagens, conjuntos, niveis, statusSNA, semCabecalho = false }: Props) {
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
 
   const genealogia = useMemo(() => calcularGenealogia(docs, conjuntos), [docs, conjuntos]);
   const topSna = useMemo(() => calcularTopologia(snaGlobal, conjuntos, niveis), [snaGlobal, conjuntos, niveis]);

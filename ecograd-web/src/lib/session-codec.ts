@@ -78,7 +78,7 @@ export async function encodeEmFatias(valor: unknown, ceder: () => Promise<void>,
  * de bytes — é idêntico ao de `encode(value)`.
  */
 export function encodeComProntos(value: unknown, prontos: ReadonlyMap<object, Codificado>): Codificado {
-  const marca = `\u0000ecograd-pronto:${Math.random().toString(36).slice(2)}:`;
+  const marca = `\u0000sabemos-pronto:${Math.random().toString(36).slice(2)}:`;
   const usados: Codificado[] = [];
   const esqueleto = JSON.stringify(value, (_key, v) => {
     if (v !== null && typeof v === 'object' && prontos.has(v)) {

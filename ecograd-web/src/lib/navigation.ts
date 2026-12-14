@@ -1,8 +1,9 @@
-import type { EcoGradState } from '../stores/useEcoGradStore';
+import type { SabemosState } from '../stores/useSabemosStore';
 import type { Rota } from '../types';
 export const PAGES = ['inicio', 'selecao', 'dashboard', 'busca', 'avancada', 'exploracao', 'foresight', 'memetica'] as const;
 export type Page = typeof PAGES[number] | 'nao-encontrada';
 export const PAGE_LABELS: Record<Page, string> = { inicio: 'Início', selecao: 'Seleção de coleções', dashboard: 'Dashboard', busca: 'Motor de Busca', avancada: 'Análise Avançada', exploracao: 'Análise Avançada', foresight: 'Análise Avançada', memetica: 'Análise Avançada', 'nao-encontrada': 'Página não encontrada' };
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 export const HISTORY_KEY = 'ecograd-navigation-v1';
 export const HISTORY_LIMIT = 256 * 1024;
 export const HISTORY_COUNT = 60;
@@ -18,7 +19,7 @@ export const abaDaPagina = (page: Page): Aba => {
 };
 
 /**
- * As páginas que o EcoGrad oferece agora.
+ * As páginas que o Sabemos oferece agora.
  *
  * A lista continua existindo porque esconder de verdade é mais do que tirar do
  * menu: uma sessão antiga guarda a rota, e um endereço antigo continua sendo
@@ -75,21 +76,21 @@ export function parsePage(hash: string): Page | null {
   return (PAGES as readonly string[]).includes(value) && hash.startsWith('#/') ? value as Page : 'nao-encontrada';
 }
 /** Sem base carregada o lugar é a apresentação: é lá que as coleções são escolhidas. */
-export function statePage(s: EcoGradState): Page {
+export function statePage(s: SabemosState): Page {
   if (!s.apresentacaoVista || !s.dadosCarregados) return 'inicio';
   // A sessão guardada pode apontar para uma página aposentada ou escondida.
   return rotaCanonica(s.rota);
 }
 export const contextualKey = (key: string) => /^(tabela\.|grafico\.|rede\.|tabs\.|expander\.|dossie\.|orbita\.|capes\.|memes\.|dashboard\.|busca\.texto\.)/.test(key);
-export type ViewContext = Pick<EcoGradState, 'buscaTipo' | 'buscaTermo' | 'tipoForesight' | 'janelaRecente' | 'metodoCorte' | 'percentilCorte' | 'usarBootstrap' | 'fonteMemes' | 'minCoocorrencia'> & { ui: Record<string, unknown> };
-export function captureContext(s: EcoGradState): ViewContext {
+export type ViewContext = Pick<SabemosState, 'buscaTipo' | 'buscaTermo' | 'tipoForesight' | 'janelaRecente' | 'metodoCorte' | 'percentilCorte' | 'usarBootstrap' | 'fonteMemes' | 'minCoocorrencia'> & { ui: Record<string, unknown> };
+export function captureContext(s: SabemosState): ViewContext {
   const { buscaTipo, buscaTermo, tipoForesight, janelaRecente, metodoCorte, percentilCorte, usarBootstrap, fonteMemes, minCoocorrencia } = s;
   return { buscaTipo, buscaTermo, tipoForesight, janelaRecente, metodoCorte, percentilCorte, usarBootstrap, fonteMemes, minCoocorrencia,
     ui: Object.fromEntries(Object.entries(s.ui).filter(([key]) => contextualKey(key))) };
 }
 /** Restore view settings without rewinding drafts, chat, documents, tasks or ontology progress. */
-export function applyContext(s: EcoGradState, c: ViewContext): Partial<EcoGradState> {
-  const safe = captureContext(c as EcoGradState);
+export function applyContext(s: SabemosState, c: ViewContext): Partial<SabemosState> {
+  const safe = captureContext(c as SabemosState);
   return { ...safe, ui: { ...Object.fromEntries(Object.entries(s.ui).filter(([key]) => !contextualKey(key))), ...safe.ui } };
 }
 export const identidadeDocumento = (c: { ui: Record<string, unknown> }) => JSON.stringify(c.ui['dossie.documento'] ?? null);
@@ -104,7 +105,7 @@ export function visitLabel(v: Visit) {
     ? `${v.context.buscaTipo}: ${v.context.buscaTermo || 'Sem título'}${v.context.buscaTipo === 'Documento' && typeof ref?.origem === 'string' ? ` · ${ref.origem}` : ''}`
     : v.page === 'busca' ? `Motor de Busca · ${v.context.buscaTipo}` : PAGE_LABELS[v.page];
 }
-export function compatible(v: Visit, s: EcoGradState) { return v.analysisId === s.analysisId && v.baseVersion === s.baseVersion; }
+export function compatible(v: Visit, s: SabemosState) { return v.analysisId === s.analysisId && v.baseVersion === s.baseVersion; }
 export function trimHistory(entries: Visit[], currentId: string): Visit[] {
   let result = entries.slice();
   while ((result.length > HISTORY_COUNT || JSON.stringify(result).length * 2 > HISTORY_LIMIT - 1024) && result.length > 1) {

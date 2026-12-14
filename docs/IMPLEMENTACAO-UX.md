@@ -1,4 +1,4 @@
-# Implementação da experiência EcoGrad
+# Implementação da experiência Sabemos
 
 Plano iniciado em 11/09/2026. Entregas locais e incrementais, cada uma com critérios de aceite, verificação e prompt de continuação. O plano completo ainda está em execução.
 
@@ -287,7 +287,7 @@ Não há tempos nem taxas de sucesso medidos com participantes ainda. Registrar 
 
 ## Próximo prompt sugerido
 
-> Prepare a homologação do EcoGrad a partir de docs/AVALIACAO-INTEGRADA.md: organize o roteiro para participantes, a auditoria com teclado e leitores de tela, o teste controlado da IA real e as medições em celular e conexão lenta. Execute as verificações disponíveis, registre as que dependem de mim e corrija bloqueios preservando algoritmos, identidades exatas e recuperação. Prepare a publicação para revisão, sem publicar ainda.
+> Prepare a homologação do Sabemos a partir de docs/AVALIACAO-INTEGRADA.md: organize o roteiro para participantes, a auditoria com teclado e leitores de tela, o teste controlado da IA real e as medições em celular e conexão lenta. Execute as verificações disponíveis, registre as que dependem de mim e corrija bloqueios preservando algoritmos, identidades exatas e recuperação. Prepare a publicação para revisão, sem publicar ainda.
 
 Para conferir a entrega atual, abrir http://localhost:8888, entrar na seleção, usar Todas/Nenhuma nos filtros do Panorama e restaurar. O ambiente completo é iniciado com `npm run netlify:dev` em `ecograd-web`. Verificações: `npm run test:capes` e `npm run build` no mesmo diretório.
 

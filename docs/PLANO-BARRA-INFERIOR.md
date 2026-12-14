@@ -31,7 +31,7 @@ Estas são recomendações; cada uma precisa do seu "sim" antes da etapa que dep
 3. **Análise ativa** (coleções carregadas, contagem, recorte), que hoje mora no topo da lateral, vira uma faixa
    compacta no topo das abas de análise, com o mesmo `RecorteAtivo`. Recolhida, fica numa linha.
 4. **Janelas abertas** (Destaques, Trabalhos para ler etc.) fecham ao trocar de aba. O Scientata faz a janela
-   deslizar junto com a aba (`window-motion.ts`, 254 linhas); para o EcoGrad não vale o custo agora.
+   deslizar junto com a aba (`window-motion.ts`, 254 linhas); para o Sabemos não vale o custo agora.
 5. **Gesto de arrastar com o dedo** fica para a etapa 4, e só se ainda fizer falta depois de usar a barra.
    Conflita com carrosséis, tabelas que rolam de lado, zoom dos gráficos, rede e Espaço 3D.
 6. **Rótulos.** Só ícone na barra, com `aria-label` e `title`; o nome da aba atual aparece no topo da página.

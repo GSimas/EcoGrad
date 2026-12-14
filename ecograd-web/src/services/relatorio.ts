@@ -30,7 +30,7 @@ import { construirRedeRadial, opcaoRedeRadial } from '@/lib/rede-radial';
 import { compararColecoes, filtrarTrabalhos, fonteSegura, periodoTexto, relacionados, resolverDocumento, resumoRegistros, type FiltroTrabalhos } from '@/lib/resultados';
 import { formatarDecimal } from '@/lib/utils';
 import { valorExibido } from '@/lib/visualizacao';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { Documento, TipoBusca } from '@/types';
 
 export interface ProgressoRelatorio { feitos: number; total: number; etapa: string }
@@ -188,7 +188,7 @@ export async function montarRelatorio(
   onProgresso: (p: ProgressoRelatorio) => void,
   signal: AbortSignal,
 ): Promise<RelatorioMontado> {
-  const s = useEcoGradStore.getState();
+  const s = useSabemosStore.getState();
   const docs = s.docs;
   const claro = selecao.tema === 'claro';
   /**
@@ -505,7 +505,7 @@ export async function montarRelatorio(
   return {
     contexto,
     relatorio: {
-      titulo: `EcoGrad · Relatório da análise · ${carimboDeData(agora)}`,
+      titulo: `Sabemos · Relatório da análise · ${carimboDeData(agora)}`,
       arquivo: nomeDoArquivo(agora, selecao.formato),
       capa: blocosDaCapa(contexto),
       corpo,

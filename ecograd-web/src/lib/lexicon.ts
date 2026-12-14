@@ -48,7 +48,7 @@ function contarFonte(docs: readonly Documento[], fonte: FonteNuvem, contagem: Ma
  * Frequências das fontes escolhidas, somadas num único ranking.
  *
  * Cada fonte é contada como no Python (`obter_frequencias_texto`, backend.py:1303);
- * combinar várias é adição do EcoGrad, e mistura unidades de propósito: uma
+ * combinar várias é adição do Sabemos, e mistura unidades de propósito: uma
  * palavra-chave conta como expressão inteira ("mudanças climáticas" = 1), e
  * títulos e resumos contam palavra a palavra. Um termo presente em duas fontes
  * soma as duas contagens. Por isso o corte em `topN` é aplicado só no fim,

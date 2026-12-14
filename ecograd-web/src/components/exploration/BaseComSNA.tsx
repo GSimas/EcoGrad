@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Database } from 'lucide-react';
 import { Aviso, Card, Tabela, TextoDoAcervo, type ColunaTabela } from '@/components/ui/primitives';
 import { linhasBaseSNA, maximosBaseSNA, type LinhaBaseSNA } from '@/lib/base-sna';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 
 /**
@@ -11,10 +11,10 @@ import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
  * betweenness e closeness substituem o `st.column_config.ProgressColumn`.
  */
 export function BaseComSNA() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const sna = useEcoGradStore((s) => s.snaGlobal);
-  const statusSNA = useEcoGradStore((s) => s.statusSNA);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const docs = useSabemosStore((s) => s.docs);
+  const sna = useSabemosStore((s) => s.snaGlobal);
+  const statusSNA = useSabemosStore((s) => s.statusSNA);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
 
   const linhas = useMemo(() => linhasBaseSNA(docs, sna), [docs, sna]);
   const maximos = useMemo(() => maximosBaseSNA(linhas), [linhas]);

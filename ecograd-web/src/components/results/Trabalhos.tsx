@@ -5,7 +5,7 @@ import { useId, useMemo } from 'react';
 import { useSessionField } from '@/hooks/useSessionField';
 import { fonteSegura, filtrarTrabalhos, type FiltroTrabalhos } from '@/lib/resultados';
 import { VerPdf } from '@/components/results/VisualizadorPdf';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { Documento } from '@/types';
 /**
  * Os dois caminhos para o documento: o PDF, quando o repositório o serve aberto,
@@ -28,7 +28,7 @@ export function Trabalhos({ docs, sessionKey, titulo = 'Trabalhos para ler', mos
   const nomes = useMemo(() => [...new Set(docs.map((d) => d.programa_origem))].sort(), [docs]);
   const paginaAtual = Math.max(0, Math.min(Number.isInteger(pagina) ? pagina : 0, Math.ceil(result.length / 6) - 1));
   const alterar = (v: Partial<FiltroTrabalhos>) => { setFiltro({ ...filtro, ...v }); setPagina(0); };
-  const abrir = (d: Documento) => { const s = useEcoGradStore.getState(); s.navegarDocumento(s.docs.indexOf(d)); };
+  const abrir = (d: Documento) => { const s = useSabemosStore.getState(); s.navegarDocumento(s.docs.indexOf(d)); };
   return <section className="space-y-4" aria-label={titulo}>
     {!semCabecalho && <h2 className="text-xl font-semibold">{titulo}</h2>}
     <div role="group" aria-label="Filtros dos trabalhos" className="space-y-4">

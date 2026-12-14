@@ -1,8 +1,8 @@
-# Publicação do EcoGrad
+# Publicação do Sabemos
 
 Publicação em produção autorizada explicitamente pelo responsável nesta conversa e concluída em **13/09/2026 00:31:44 UTC (12/09, 21:31:44 em Brasília)**.
 
-- Site: `e2e5db90-ff63-4958-8451-a1aeaae70f6e` — ecograd.
+- Site: `e2e5db90-ff63-4958-8451-a1aeaae70f6e` — sabemos.
 - Endereços: https://ecograd.netlify.app e https://ecograd.gustavosimas.com.
 - Deploy final: `6aa5ee23875c3a0006f75f26`, estado `ready`.
 - [Console do deploy](https://app.netlify.com/projects/ecograd/deploys/6aa5ee23875c3a0006f75f26).

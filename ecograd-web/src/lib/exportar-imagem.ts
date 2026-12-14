@@ -40,7 +40,7 @@ export function nomeDeArquivo(titulo: string, formato: FormatoImagem): string {
     .replace(/^-+|-+$/g, '')
     .toLowerCase()
     .slice(0, 80) || 'grafico';
-  return `ecograd-${base}.${formato}`;
+  return `sabemos-${base}.${formato}`;
 }
 
 /** Dispara o download de uma imagem já codificada em data URL. */

@@ -7,7 +7,7 @@ import { carregarIndiceBusca } from '@/services/indice-busca';
 import { abrirEscolhaDoAcervo, colecoesDaEscolha, recorteRemotoAtivo, type EscolhaAcervo } from '@/services/abrir-item';
 import { extrairMemesCompletos } from '@/lib/memetics';
 import { chaveBusca } from '@/lib/utils';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { ColecaoCobertura } from '@/lib/colecoes';
 import type { TipoBusca } from '@/types';
 
@@ -26,7 +26,7 @@ export type AlvoDoAcervo =
 const plural = (n: number, um: string, muitos: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : muitos}`;
 
 /**
- * Convida a sair do panorama e abrir o item no EcoGrad.
+ * Convida a sair do panorama e abrir o item no Sabemos.
  *
  * O panorama descreve o acervo inteiro; abrir um item dele significa baixar as
  * coleções onde ele aparece e trocar a análise ativa. Isso custa rede e descarta
@@ -41,8 +41,8 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
   cobertura: readonly ColecaoCobertura[];
 }) {
   const ehColecao = alvo?.tipo === 'Coleção';
-  const docs = useEcoGradStore((s) => s.docs);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const docs = useSabemosStore((s) => s.docs);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
 
   /**
    * Caminho barato quando a análise já está aberta e o termo aparece nela:
@@ -94,7 +94,7 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
     <Janela
       aberta={!!alvo}
       onOpenChange={(v) => { if (!v) aoFechar(); }}
-      titulo={`Abrir ${alvo?.nome ?? ''} no EcoGrad`}
+      titulo={`Abrir ${alvo?.nome ?? ''} no Sabemos`}
       descricao="Explorar um item do acervo exige carregar as coleções em que ele aparece, o que substitui a análise ativa."
     >
       <div className="space-y-4">
@@ -129,7 +129,7 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
             {!remoto && previa.omitidas > 0 && (
               <p className="text-xs text-slate-400">
                 O item aparece em {plural(previa.omitidas, 'coleção a mais', 'coleções a mais')}, que ficam de fora:
-                o EcoGrad carrega as maiores. O recorte cobre a maior parte dos registros, não todos.
+                o Sabemos carrega as maiores. O recorte cobre a maior parte dos registros, não todos.
               </p>
             )}
             <p className="text-xs text-slate-400">
@@ -151,7 +151,7 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
             disabled={!escolha || total === 0}
             onClick={() => { if (escolha) { abrirEscolhaDoAcervo(escolha); aoFechar(); aoNavegar(); } }}
           >
-            Abrir no EcoGrad
+            Abrir no Sabemos
           </button>
         </div>
       </div>

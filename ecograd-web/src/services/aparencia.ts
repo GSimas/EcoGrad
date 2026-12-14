@@ -12,6 +12,7 @@ export type Contraste = 'padrao' | 'alto';
  */
 export type Estilo = 'cristal' | 'verde';
 type Preferencias = { tema: Tema; fonte: Fonte; tamanho: Tamanho; movimento: Movimento; contraste: Contraste; estilo: Estilo };
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const CHAVE = 'ecograd.aparencia.v1';
 const padrao: Preferencias = { tema: 'escuro', fonte: 'sem-serifa', tamanho: 'medio', movimento: 'sistema', contraste: 'padrao', estilo: 'cristal' };
 const umDe = <T extends string>(valores: readonly T[], v: unknown, alternativa: T): T => (valores as readonly unknown[]).includes(v) ? v as T : alternativa;

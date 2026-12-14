@@ -21,7 +21,7 @@ import { useSessionField } from '@/hooks/useSessionField';
 import { useDadosDerivados } from '@/hooks/useDadosDerivados';
 import { ehCortesia, lerConfigIA, provedorPorId, validarConfigIA } from '@/lib/provedores-ia';
 import type { DossieConsultor } from '@/lib/consultor-prompt';
-import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
+import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
 import { useAparencia } from '@/services/aparencia';
 import type { SnaGlobal } from '@/types';
 import { JanelaRetratoUFSCao, RetratoUFSCao } from './RetratoUFSCao';
@@ -90,7 +90,7 @@ export function ConsultorFlutuante({ acervo = false }: { acervo?: boolean }) {
   }, [cheia]);
   // Aberto por quem está usando, e não restaurado da sessão: só aí o foco entra no painel.
   const [abertoAgora, setAbertoAgora] = useState(false);
-  const streaming = useEcoGradStore((s) => s.chat.streaming);
+  const streaming = useSabemosStore((s) => s.chat.streaming);
   const botaoRef = useRef<HTMLButtonElement>(null);
   const timerFechamento = useRef<number | null>(null);
   useEffect(() => () => { if (timerFechamento.current !== null) window.clearTimeout(timerFechamento.current); }, []);
@@ -142,12 +142,12 @@ function PainelAcervo({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { onF
 
 function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { onFechar: () => void; focarAoMontar: boolean } & TelaCheia) {
   const { docs } = useDadosDerivados();
-  const snaGlobal = useEcoGradStore((s) => s.snaGlobal);
-  const nomePrograma = useEcoGradStore(rotuloAnaliseAtiva);
-  const { mensagens, entrada, streaming, parcial, erro, contexto, tentativa, parciaisAnteriores } = useEcoGradStore((s) => s.chat);
-  const analysisId = useEcoGradStore((s) => s.analysisId);
+  const snaGlobal = useSabemosStore((s) => s.snaGlobal);
+  const nomePrograma = useSabemosStore(rotuloAnaliseAtiva);
+  const { mensagens, entrada, streaming, parcial, erro, contexto, tentativa, parciaisAnteriores } = useSabemosStore((s) => s.chat);
+  const analysisId = useSabemosStore((s) => s.analysisId);
   const contextoAnterior = !!contexto && contexto !== analysisId;
-  const setEntrada = (entrada: string) => useEcoGradStore.getState().setChat({ entrada });
+  const setEntrada = (entrada: string) => useSabemosStore.getState().setChat({ entrada });
   const [config, setConfig] = useState(lerConfigIA);
   const configurado = !!config && !validarConfigIA(config);
   const [configurando, setConfigurando] = useState(!configurado);
@@ -178,7 +178,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
   const catalogo = useQuery({ queryKey: ['indice-busca'], queryFn: ({ signal }) => carregarIndiceBusca(signal), staleTime: Infinity, gcTime: Infinity, retry: 1 });
   // Quantos turnos da tela inicial vão junto: o painel promete o que envia, e
   // a conversa herdada mudou essa conta.
-  const herdados = turnosHerdados((useEcoGradStore.getState().ui[CHAVE_CONVERSA_ACERVO] as Array<{ pergunta: string; texto: string }> | undefined) ?? []).length;
+  const herdados = turnosHerdados((useSabemosStore.getState().ui[CHAVE_CONVERSA_ACERVO] as Array<{ pergunta: string; texto: string }> | undefined) ?? []).length;
 
   // Acompanha a resposta só quando o leitor já está perto do fim da conversa.
   useEffect(() => {
@@ -234,7 +234,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
       </button>
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-semibold">UFSCão <span className="font-normal text-slate-400">· Consultor de IA</span></h2>
-        <p className="truncate text-xs text-slate-400">{!configurado ? 'Configure seu provedor para começar' : ehCortesia(config) ? 'Cortesia do EcoGrad' : `${provedor} · ${config.modelo}`}</p>
+        <p className="truncate text-xs text-slate-400">{!configurado ? 'Configure seu provedor para começar' : ehCortesia(config) ? 'Cortesia do Sabemos' : `${provedor} · ${config.modelo}`}</p>
       </div>
       {temConversa && !configurando && <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-label="Limpar conversa" title="Limpar conversa" onClick={() => setLimpando(true)}><Eraser size={18} /></button>}
       {configurado && <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-pressed={configurando} aria-label="Provedor e chave de API" title="Provedor e chave de API" onClick={() => setConfigurando((v) => !v)}><Settings size={18} /></button>}
@@ -266,7 +266,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
             <p>Catálogo: até {MAX_CATALOGO} trabalhos por pergunta, e não os {docs.length.toLocaleString('pt-BR')} registros carregados. Entram primeiro os que casam com a sua pergunta; o que sobra da cota vira amostra espaçada do restante, para o modelo ainda enxergar o conjunto. De cada um vão título, primeiro autor, orientador, macrotema, até quatro palavras-chave e URL — nunca resumo ou texto integral, notas CAPES, arquivos importados nem rascunhos não enviados.</p>
             <p>Inclui também perfis de até {MAX_DOCENTES} orientadores, escolhidos pela mesma pergunta entre os {dossie.docentes.length.toLocaleString('pt-BR')} da seleção, mais 10 nomes por grau, 10 por intermediação e 20 conceitos por grau. Centralidade não mede qualidade nem confirma vínculo docente atual. O catálogo pode conter TCCs e registros sobrepostos.</p>
             <p>Próxima solicitação: até {historicoEnviado([...mensagens, ...(parcial ? [{ role: 'assistant' as const, content: `[Resposta parcial interrompida] ${parcial}` }] : []), ...(entrada.trim() ? [{ role: 'user' as const, content: entrada.trim() }] : [])]).length} mensagens. A seleção do catálogo não é aleatória ou representativa.</p>
-            <p>A conversa vai direto do navegador para {provedor}, com a sua chave; o EcoGrad não recebe nem armazena a solicitação. Repetir não duplica a pergunta e conserva o parcial anterior. Interromper encerra a leitura; o provedor pode concluir uma solicitação já recebida.</p>
+            <p>A conversa vai direto do navegador para {provedor}, com a sua chave; o Sabemos não recebe nem armazena a solicitação. Repetir não duplica a pergunta e conserva o parcial anterior. Interromper encerra a leitura; o provedor pode concluir uma solicitação já recebida.</p>
           </div>
         </Expander>
         <ConversaHerdada indice={catalogo.data} />
@@ -276,7 +276,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
           <Aviso>O UFSCão farejou o acervo e está pronto: descreva sua ideia de projeto, pergunte sobre o perfil dos professores ou peça indicações de teses alinhadas com seu interesse de pesquisa.</Aviso>
         )}
         {temConversa && !streaming && <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn text-xs" onClick={() => baixarArquivo(JSON.stringify({ mensagens, parcial, parciaisAnteriores, contexto }, null, 2), 'ecograd-conversa.json')}>Exportar conversa</button>
+          <button type="button" className="btn text-xs" onClick={() => baixarArquivo(JSON.stringify({ mensagens, parcial, parciaisAnteriores, contexto }, null, 2), 'sabemos-conversa.json')}>Exportar conversa</button>
         </div>}
         {!!parciaisAnteriores?.length && <Expander titulo="Textos parciais de tentativas anteriores">{parciaisAnteriores.map((texto, i) => <Balao key={i} papel="assistant" conteudo={texto} dic={mencoes} docs={docs} aoAbrirRetrato={abrirRetrato} />)}</Expander>}
         {mensagens.map((m, i) => <Balao key={i} papel={m.role} conteudo={m.content} dic={m.role === 'assistant' ? mencoes : undefined} docs={docs} aoAbrirRetrato={abrirRetrato} />)}
@@ -353,7 +353,7 @@ const Balao = memo(function Balao({ papel, conteudo, dic, docs, aoAbrirRetrato }
     if (mencao === 'Documento' && indice !== undefined && docs) abrirRegistro(docs, Number(indice));
     // `Termo` não está nas coleções carregadas: a busca da apresentação procura no acervo inteiro.
     else if (mencao === 'Termo' && nome) buscarNaApresentacao(nome);
-    else if (nome) useEcoGradStore.getState().navegarPara(mencao as TipoBusca, nome);
+    else if (nome) useSabemosStore.getState().navegarPara(mencao as TipoBusca, nome);
   };
   return (
     <div className={`flex gap-2 ${ehUsuario ? 'flex-row-reverse' : ''}`}>

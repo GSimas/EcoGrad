@@ -12,7 +12,7 @@ Até aqui, essas coleções inteiras viravam a análise. Quem pesquisou uma pala
 
 ## Decisão
 
-A escolha da busca passa a definir um **recorte**: a base ativa contém apenas os documentos dos itens escolhidos. Tudo que o EcoGrad deriva — indicadores, pessoas, temas, redes, tendências, dossiês — descreve esse recorte, porque tudo deriva de `docs`.
+A escolha da busca passa a definir um **recorte**: a base ativa contém apenas os documentos dos itens escolhidos. Tudo que o Sabemos deriva — indicadores, pessoas, temas, redes, tendências, dossiês — descreve esse recorte, porque tudo deriva de `docs`.
 
 - O recorte é aplicado **no worker de ingestão** (`recortarDocs`, em `src/lib/recorte.ts`): a coleção inteira é baixada e descomprimida, mas só os documentos correspondentes atravessam a fronteira do worker e ocupam memória na página.
 - Cada item recorta pelo seu próprio campo: documento por título, `Pessoa` pelos três papéis, um papel específico só no campo dele, palavra-chave e macrotema pelos seus. Vários itens **somam** (união, não interseção).
@@ -36,4 +36,4 @@ A escolha da busca passa a definir um **recorte**: a base ativa contém apenas o
 
 ## Limites
 
-O catálogo da busca cobre o acervo inteiro; o recorte local vive nas coleções baixadas. Se o catálogo estiver à frente da base, o carregamento falha com mensagem explícita em vez de entregar uma análise vazia. A correspondência é por nome normalizado (sem acento nem caixa): homônimos continuam colapsando num nome só, como no restante do EcoGrad.
+O catálogo da busca cobre o acervo inteiro; o recorte local vive nas coleções baixadas. Se o catálogo estiver à frente da base, o carregamento falha com mensagem explícita em vez de entregar uma análise vazia. A correspondência é por nome normalizado (sem acento nem caixa): homônimos continuam colapsando num nome só, como no restante do Sabemos.

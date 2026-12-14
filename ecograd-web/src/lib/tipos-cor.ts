@@ -1,5 +1,5 @@
 /**
- * Cor por categoria de item — a mesma em todo o EcoGrad.
+ * Cor por categoria de item — a mesma em todo o Sabemos.
  *
  * O acervo tem muitos tipos (autor, orientador, coorientador, palavra-chave,
  * macrotema, documento), mas quem lê enxerga três famílias: **documento**,

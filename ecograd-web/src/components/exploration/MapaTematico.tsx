@@ -18,7 +18,7 @@ import {
   quadrantesTematicos,
   type QuadranteTematico,
 } from '@/lib/mapa-tematico';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { EChartsOption } from 'echarts';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 
@@ -165,10 +165,10 @@ function ExcluirDoMapa({ rotulo, opcoes, excluidos, onChange }: {
  * `plotar_mapa_tematico` (backend.py:2486).
  */
 export function MapaTematico() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const sna = useEcoGradStore((s) => s.snaGlobal);
-  const statusSNA = useEcoGradStore((s) => s.statusSNA);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const docs = useSabemosStore((s) => s.docs);
+  const sna = useSabemosStore((s) => s.snaGlobal);
+  const statusSNA = useSabemosStore((s) => s.statusSNA);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
 
   const [excluirMacroSalvo, setExcluirMacro] = useSessionField<string[]>('mapa-tematico.excluir.macrotemas', SEM_EXCLUSOES);
   const [excluirPkSalvo, setExcluirPk] = useSessionField<string[]>('mapa-tematico.excluir.palavras', SEM_EXCLUSOES);

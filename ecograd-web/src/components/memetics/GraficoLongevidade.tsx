@@ -1,4 +1,4 @@
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/primitives';
@@ -19,7 +19,7 @@ const ESCALA_ANO = ['#3B0F70', '#8C2981', '#DE4968', '#FE9F6D', '#FCFDBF'];
  * estruturais (alto, à esquerda, claro) dos que morreram cedo.
  */
 export function GraficoLongevidade({ longevidade, onSelecionar }: { longevidade: readonly LongevidadeRow[]; onSelecionar: (termo: string) => void }) {
-  const fonte = useEcoGradStore((s)=>s.fonteMemes);
+  const fonte = useSabemosStore((s)=>s.fonteMemes);
   const { reduzir } = useAparencia();
   const [minReplicacoes, setMinReplicacoes] = useSessionField('memes.replicacoes', 2);
 

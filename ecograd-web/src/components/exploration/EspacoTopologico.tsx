@@ -17,7 +17,7 @@ import {
   type Escala3D,
   type PontoTopologico,
 } from '@/lib/espaco-topologico';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { EChartsOption } from 'echarts';
 import type { TipoBusca } from '@/types';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
@@ -53,9 +53,9 @@ const EIXOS = [
  * o passar do mouse e a tabela sempre trazem o número como ele é.
  */
 export function EspacoTopologico() {
-  const sna = useEcoGradStore((s) => s.snaGlobal);
-  const statusSNA = useEcoGradStore((s) => s.statusSNA);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const sna = useSabemosStore((s) => s.snaGlobal);
+  const statusSNA = useSabemosStore((s) => s.statusSNA);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
   const { claro, reduzir } = useAparencia();
   const [dimensao, setDimensao] = useSessionField<Dimensao3D>('grafico.espaco3d.dimensao', 'Palavra-chave');
   const [escala, setEscala] = useSessionField<Escala3D>('grafico.espaco3d.escala', 'Logarítmica');

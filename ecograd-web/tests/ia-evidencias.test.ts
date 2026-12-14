@@ -5,7 +5,7 @@ import { recuperarIA, iaVazia } from '../src/lib/ia-state';
 import { encode, decode } from '../src/lib/session-codec';
 import { gerarSintese, iniciarExtracao } from '../src/services/ia';
 import type { Documento } from '../src/types';
-import { useEcoGradStore as store } from '../src/stores/useEcoGradStore';
+import { useSabemosStore as store } from '../src/stores/useSabemosStore';
 import ontologia from '../netlify/functions/gemini-ontology';
 import sintese from '../netlify/functions/gemini-synthesize';
 const resumo='Aplicamos análise de variância para comparar os grupos.';

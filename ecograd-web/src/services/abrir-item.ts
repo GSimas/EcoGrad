@@ -7,7 +7,7 @@ import { referenciaDocumento } from '@/lib/resultados';
 import { PAPEIS_PESSOA } from '@/types';
 import { carregarDados } from './calculos';
 import { configRecorteRemoto } from '@/lib/config-indice';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { navigatePage } from './navigation';
 
 /** O que a busca da apresentação tem selecionado: itens soltos e coleções inteiras. */
@@ -85,7 +85,7 @@ function alvoUnico({ itens, colecoes }: EscolhaAcervo): { tipo: TipoBusca; nome:
 
 function abrir(escolha: EscolhaAcervo) {
   const unico = alvoUnico(escolha);
-  useEcoGradStore.setState((s) => ({
+  useSabemosStore.setState((s) => ({
     apresentacaoVista: true,
     ...(unico
       ? {
@@ -111,7 +111,7 @@ export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, orcamento = ORCAMEN
   const colecoes = programas.length + cursosTcc.length;
   if (colecoes === 0) return { carregando: false, colecoes, omitidas };
   const recorte = recorteDaEscolha(escolha);
-  const s = useEcoGradStore.getState();
+  const s = useSabemosStore.getState();
   // Mesmas coleções com outro recorte é outra base: só reaproveita quando os dois batem.
   if (s.dadosCarregados && mesmaSelecao({ programas, cursosTcc }, { programas: s.programasSelecionados, cursosTcc: s.cursosTccSelecionados })
     && mesmoRecorte(recorte, s.recorte)) {
@@ -119,7 +119,7 @@ export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, orcamento = ORCAMEN
     return { carregando: false, colecoes, omitidas };
   }
   carregarDados(programas, cursosTcc, alvoUnico(escolha) ? 'trabalhos' : 'panorama', () => {
-    if (useEcoGradStore.getState().dadosCarregados) abrir(escolha);
+    if (useSabemosStore.getState().dadosCarregados) abrir(escolha);
   }, recorte, remoto ? { programas: reserva.programas, cursosTcc: reserva.cursosTcc } : undefined);
   return { carregando: true, colecoes, omitidas };
 }
@@ -133,13 +133,13 @@ function itemRecorte(tipo: TipoBusca, nome: string): ItemRecorte {
 
 /** Carrega a análise pedida e volta ao dossiê da entidade; se nada muda, só volta. */
 function carregarEAbrirDossie(analise: { programas: string[]; cursosTcc: string[]; recorte: ItemRecorte[] }, tipo: TipoBusca, nome: string, mudou: boolean): boolean {
-  const irAoDossie = () => useEcoGradStore.setState((s) => ({
+  const irAoDossie = () => useSabemosStore.setState((s) => ({
     apresentacaoVista: true, rota: 'busca' as const, buscaTipo: tipo, buscaTermo: nome,
     ui: { ...s.ui, 'dossie.documento': undefined },
   }));
   if (!mudou) { irAoDossie(); return false; }
   carregarDados(analise.programas, analise.cursosTcc, 'trabalhos', () => {
-    if (useEcoGradStore.getState().dadosCarregados) irAoDossie();
+    if (useSabemosStore.getState().dadosCarregados) irAoDossie();
   }, analise.recorte);
   return true;
 }
@@ -150,14 +150,14 @@ function carregarEAbrirDossie(analise: { programas: string[]; cursosTcc: string[
  * começou um carregamento.
  */
 export function somarEntidadeAAnalise(tipo: TipoBusca, nome: string, colecoes: { programas: string[]; cursosTcc: string[] }): boolean {
-  const s = useEcoGradStore.getState();
+  const s = useSabemosStore.getState();
   const soma = somarAoRecorte({ programas: s.programasSelecionados, cursosTcc: s.cursosTccSelecionados, recorte: s.recorte }, itemRecorte(tipo, nome), colecoes);
   return carregarEAbrirDossie(soma, tipo, nome, soma.mudou);
 }
 
 /** Troca a análise ativa por tudo o que o acervo tem sobre uma entidade do dossiê. */
 export function analisarSoAEntidade(tipo: TipoBusca, nome: string, colecoes: { programas: string[]; cursosTcc: string[] }): boolean {
-  const s = useEcoGradStore.getState();
+  const s = useSabemosStore.getState();
   const recorte = [itemRecorte(tipo, nome)];
   const mudou = !mesmaSelecao(colecoes, { programas: s.programasSelecionados, cursosTcc: s.cursosTccSelecionados }) || !mesmoRecorte(recorte, s.recorte);
   return carregarEAbrirDossie({ ...colecoes, recorte }, tipo, nome, mudou);
@@ -168,7 +168,7 @@ export function analisarSoAEntidade(tipo: TipoBusca, nome: string, colecoes: { p
  * volta para quem quer comparar o item com o resto da produção.
  */
 export function ampliarParaColecoesInteiras(): void {
-  const s = useEcoGradStore.getState();
+  const s = useSabemosStore.getState();
   if (!s.recorte.length || s.carregando) return;
   carregarDados(s.programasSelecionados, s.cursosTccSelecionados, 'panorama', undefined, []);
 }
@@ -181,7 +181,7 @@ export function ampliarParaColecoesInteiras(): void {
 export function abrirRegistro(docs: readonly Documento[], indice: number): void {
   const ref = referenciaDocumento(docs, indice);
   if (!ref) return;
-  useEcoGradStore.setState((s) => ({
+  useSabemosStore.setState((s) => ({
     apresentacaoVista: true,
     rota: 'busca' as const,
     buscaTipo: 'Documento' as const,
@@ -197,9 +197,9 @@ export const CHAVE_BUSCA_PENDENTE = 'inicio.busca.pendente';
  * Leva um termo solto para a busca da apresentação, já digitado. É o destino do
  * nome que o UFSCão citou e que não é item exato do acervo — um tema com as
  * palavras dele, por exemplo: a busca mostra o que o acervo tem de parecido, e
- * quem clicou escolhe, em vez de o EcoGrad adivinhar a obra.
+ * quem clicou escolhe, em vez de o Sabemos adivinhar a obra.
  */
 export function buscarNaApresentacao(termo: string) {
-  useEcoGradStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_BUSCA_PENDENTE]: termo } }));
+  useSabemosStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_BUSCA_PENDENTE]: termo } }));
   navigatePage('inicio');
 }

@@ -18,7 +18,7 @@ Estado em 12/09/2026: **artefatos locais preparados; release NÃO autorizada**. 
 
 A entrega cobre todas as alterações das partes 1–12 já presentes no workspace (muitos arquivos modificados e ainda não rastreados), não só os documentos desta rodada. Revisar identidade CAPES, coleções, recuperação, navegação, IA/importação, alternativas textuais, aparência e carregamento adiado. Esta rodada acrescenta plano/fichas, evidências, script de smoke real e pacote local; não modifica algoritmos, base ou contratos de sessão.
 
-Título sugerido para revisão: “Preparar homologação integrada do EcoGrad e validar artefatos locais”. Descrição sugerida: “Organiza sessões formativas, auditoria assistiva, validação de IA e medições móveis. Repete 114 testes, paridade, build e empacotamento das cinco funções; smoke real encontra pendências semânticas e reforça limite de transferência das bases. Publicação permanece condicionada a homologação humana, revisão científica e runtime de destino.”
+Título sugerido para revisão: “Preparar homologação integrada do Sabemos e validar artefatos locais”. Descrição sugerida: “Organiza sessões formativas, auditoria assistiva, validação de IA e medições móveis. Repete 114 testes, paridade, build e empacotamento das cinco funções; smoke real encontra pendências semânticas e reforça limite de transferência das bases. Publicação permanece condicionada a homologação humana, revisão científica e runtime de destino.”
 
 ## Artefato preparado
 

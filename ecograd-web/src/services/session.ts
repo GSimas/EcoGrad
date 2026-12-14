@@ -1,7 +1,7 @@
 import { iaVazia, recuperarIA, type EstadoIA } from '../lib/ia-state';
 import { create } from 'zustand';
 import type { QueryClient } from '@tanstack/react-query';
-import { useEcoGradStore, type EcoGradState, type Conversa } from '../stores/useEcoGradStore';
+import { useSabemosStore, type SabemosState, type Conversa } from '../stores/useSabemosStore';
 import { atividades, restaurarAtividades, type Pedido, type Resultado } from './calculos';
 import type { Task } from '../lib/worker-tasks';
 import { fitsAnalysis, decode, encode, encodeComProntos, encodeEmFatias, envelope, recoveryDecision, saveText, validateEnvelope, reconcileTasks, recoverConversation, type Codificado } from '../lib/session-codec';
@@ -11,10 +11,11 @@ import { cederVez } from '../lib/fatias';
 import { validarRecorte } from '../lib/recorte';
 import { versaoPublicada } from '../lib/base-version';
 
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const TEXT_KEY = 'ecograd-session-v1';
 const ID_KEY = 'ecograd-tab-id';
 export const useRecovery = create<{ message: string; error: string; saved: string; saving: boolean }>(() => ({ message: '', error: '', saved: '', saving: false }));
-function light(s: EcoGradState) {
+function light(s: SabemosState) {
   const { analysisId, baseVersion, apresentacaoVista, rota, sidebarRecolhida, programasSelecionados, cursosTccSelecionados, recorte, origemRecorte, recorteIncompleto,
     buscaTipo, buscaTermo, tipoForesight, janelaRecente, metodoCorte, percentilCorte, usarBootstrap, fonteMemes, minCoocorrencia, ui, chat } = s;
   return { activityIntents: atividades.getSnapshot().map(({ id, titulo, pedido, status, executionId }) => ({ id, titulo, pedido: compactPedido(pedido), status, executionId })), analysisId, baseVersion, apresentacaoVista, rota, sidebarRecolhida, programasSelecionados, cursosTccSelecionados, recorte, origemRecorte, recorteIncompleto,
@@ -36,7 +37,7 @@ function validLight(value: Record<string, unknown>): boolean {
 }
 function compactPedido(p: Pedido) { const { docs: _docs, sna: _sna, ...small } = p as Pedido & { docs?: unknown; sna?: unknown }; return small; }
 function snapshot(client: QueryClient) {
-  const s = useEcoGradStore.getState();
+  const s = useSabemosStore.getState();
   return envelope({
     ia: s.ia, docs: s.docs, snaGlobal: s.snaGlobal, maturidade: s.maturidade,
     tasks: atividades.getSnapshot().filter((t) => t.id !== 'dados' || t.status !== 'concluida').map((t) => ({ ...t,
@@ -70,7 +71,7 @@ function saveLight() {
   clearTimeout(timerLeve);
   timerLeve = undefined;
   try {
-    const s = useEcoGradStore.getState();
+    const s = useSabemosStore.getState();
     const data = light(s);
     textError = saveText(sessionStorage, TEXT_KEY, encode(envelope(data, s.analysisId, s.baseVersion))) ?? '';
     if (textError) {
@@ -209,7 +210,7 @@ export async function initializeSession(queryClient: QueryClient) {
       const textWarning = typeof parsed.data.persistenceWarning === 'string' ? parsed.data.persistenceWarning : '';
       if (textWarning) useRecovery.setState({ message: textWarning });
       // Whitelist persisted keys: never restore actions/functions from storage.
-      const allowed = Object.keys(light(useEcoGradStore.getState()));
+      const allowed = Object.keys(light(useSabemosStore.getState()));
       const values = Object.fromEntries(allowed.map((key) => [key, parsed.data[key]]));
       intents = values.activityIntents as Task<Pedido, Resultado>[] | undefined;
       delete values.activityIntents;
@@ -230,7 +231,7 @@ export async function initializeSession(queryClient: QueryClient) {
       const incompleto = values.recorteIncompleto as { omitidas?: unknown; motivo?: unknown } | null | undefined;
       values.recorteIncompleto = incompleto && Number.isSafeInteger(incompleto.omitidas) && Number(incompleto.omitidas) > 0 && typeof incompleto.motivo === 'string'
         ? { omitidas: incompleto.omitidas, motivo: incompleto.motivo } : null;
-      useEcoGradStore.setState(values);
+      useSabemosStore.setState(values);
     }
     const saved = previousTabId ? await readAnalysis(previousTabId) : undefined;
     if (!saved && previousTabId && raw) useRecovery.setState({ message: 'A análise salva não está mais disponível neste navegador. Textos e preferências foram recuperados; carregue novamente as coleções.' });
@@ -240,13 +241,13 @@ export async function initializeSession(queryClient: QueryClient) {
       let version: string | null = null;
       try { version = await versaoPublicada(); } catch { /* do not trust scientific results without version verification */ }
       const noBase = Array.isArray(parsed.data.docs) && parsed.data.docs.length === 0 && parsed.baseVersion === '';
-      const decision = recoveryDecision({ ...parsed, baseVersion: noBase ? version ?? 'no-base' : parsed.baseVersion }, useEcoGradStore.getState().analysisId, noBase ? version ?? 'no-base' : version);
+      const decision = recoveryDecision({ ...parsed, baseVersion: noBase ? version ?? 'no-base' : parsed.baseVersion }, useSabemosStore.getState().analysisId, noBase ? version ?? 'no-base' : version);
       if (decision === 'restore') {
         const data = parsed.data;
         if (!Array.isArray(data.docs) || !Array.isArray(data.tasks) || !Array.isArray(data.queries)) throw new Error('Análise salva inválida.');
-        useEcoGradStore.setState({ docs: data.docs as EcoGradState['docs'], dadosCarregados: data.docs.length > 0, baseVersion: parsed.baseVersion });
-        useEcoGradStore.setState({ ia: data.ia ? recuperarIA(data.ia as EstadoIA) : iaVazia() });
-        useEcoGradStore.setState({ snaGlobal: data.snaGlobal as EcoGradState['snaGlobal'], maturidade: data.maturidade as EcoGradState['maturidade'] });
+        useSabemosStore.setState({ docs: data.docs as SabemosState['docs'], dadosCarregados: data.docs.length > 0, baseVersion: parsed.baseVersion });
+        useSabemosStore.setState({ ia: data.ia ? recuperarIA(data.ia as EstadoIA) : iaVazia() });
+        useSabemosStore.setState({ snaGlobal: data.snaGlobal as SabemosState['snaGlobal'], maturidade: data.maturidade as SabemosState['maturidade'] });
         const inflate = (p: Pedido) => p.type === 'carregar' ? p : { ...p, docs: data.docs, ...(p.type === 'maturidade' ? { sna: data.snaGlobal } : {}) } as Pedido;
         restaurarAtividades(reconcileTasks(data.tasks as Task<Pedido, Resultado>[], intents)
           .filter((t) => t.pedido.type !== 'maturidade' || !!data.snaGlobal).map((t) => ({ ...t, pedido: inflate(t.pedido), pedidoResultado: t.pedidoResultado && inflate(t.pedidoResultado) })));
@@ -255,7 +256,7 @@ export async function initializeSession(queryClient: QueryClient) {
         }
         useRecovery.setState({ message: [useRecovery.getState().message, 'Sessão recuperada. Cálculos e respostas interrompidos podem ser reiniciados manualmente.'].filter(Boolean).join(' ') });
       } else if (decision !== 'different-analysis') {
-        useEcoGradStore.setState({ buscaTermo: null });
+        useSabemosStore.setState({ buscaTermo: null });
         useRecovery.setState({ message: decision === 'unverified'
           ? 'Não foi possível verificar a versão da base. Textos e preferências foram recuperados; carregue as coleções quando a conexão voltar.'
           : 'A base foi atualizada. Textos e preferências foram recuperados, mas os resultados anteriores foram invalidados. Carregue novamente as coleções.' });
@@ -265,7 +266,7 @@ export async function initializeSession(queryClient: QueryClient) {
     useRecovery.setState({ message: e instanceof Error ? e.message : 'Recuperação indisponível. A aplicação pode continuar sem armazenamento.' });
   }
   active = true;
-  useEcoGradStore.subscribe((s, before) => {
+  useSabemosStore.subscribe((s, before) => {
     if (s.analysisId !== before.analysisId) useRecovery.setState({ message: '' });
     agendarLeve();
     if (s.ia !== before.ia || s.docs !== before.docs || s.analysisId !== before.analysisId || s.snaGlobal !== before.snaGlobal || s.maturidade !== before.maturidade) schedule();
@@ -279,6 +280,6 @@ export async function initializeSession(queryClient: QueryClient) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSession(); });
   window.addEventListener('pagehide', saveLight);
   // Existing documents must have a terminal/restartable task; don't silently restart after reload.
-  if (useEcoGradStore.getState().docs.length && !atividades.get('sna-global')) useEcoGradStore.setState({ statusSNA: 'cancelado' });
+  if (useSabemosStore.getState().docs.length && !atividades.get('sna-global')) useSabemosStore.setState({ statusSNA: 'cancelado' });
   saveSession();
 }

@@ -29,7 +29,7 @@ export class LimiteDeErro extends Component<Props, { erro: Error | null; tentati
   }
 
   componentDidCatch(erro: Error, info: ErrorInfo) {
-    console.error(`[EcoGrad] Falha ao exibir ${this.props.rotulo}:`, erro, info.componentStack);
+    console.error(`[Sabemos] Falha ao exibir ${this.props.rotulo}:`, erro, info.componentStack);
   }
 
   tentarDeNovo = () => {
@@ -47,9 +47,9 @@ export class LimiteDeErro extends Component<Props, { erro: Error | null; tentati
       <div role="alert" className="aviso space-y-3 text-sm">
         <p>
           Não foi possível exibir {this.props.rotulo}.
-          {pedaco ? ' A conexão falhou ao buscar esta parte do EcoGrad, ou uma versão nova foi publicada.' : ''}
+          {pedaco ? ' A conexão falhou ao buscar esta parte do Sabemos, ou uma versão nova foi publicada.' : ''}
           {this.props.alternativa ? ` ${this.props.alternativa}` : ''}
-          {' '}O restante do EcoGrad continua funcionando e a sua análise foi preservada.
+          {' '}O restante do Sabemos continua funcionando e a sua análise foi preservada.
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={this.tentarDeNovo}><RotateCcw size={16} aria-hidden /> Tentar novamente</button>

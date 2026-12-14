@@ -9,7 +9,7 @@
 
 * { --barra-cor: transparent; }
 [data-barra] { transition: --barra-cor var(--motion-slow) var(--ease-standard); }
-/* O tom do EcoGrad (`--eco-accent`): azul no Cristal; no Verde Luminoso, o verde dele. */
+/* O tom do Sabemos (`--eco-accent`): azul no Cristal; no Verde Luminoso, o verde dele. */
 [data-barra="visivel"] { --barra-cor: rgb(var(--eco-accent) / .6); transition-duration: var(--motion-fast); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }

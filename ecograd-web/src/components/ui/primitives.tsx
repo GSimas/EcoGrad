@@ -24,7 +24,7 @@ export function Secao({ children, icone }: { children: ReactNode; icone?: ReactN
 /**
  * Nome de entidade com invólucro de botão, que abre o dossiê — o mesmo das
  * tabelas de orientandos. `tipo` pinta o botão na cor da família do item
- * (trabalho, pessoa ou tema), a mesma usada no resto do EcoGrad.
+ * (trabalho, pessoa ou tema), a mesma usada no resto do Sabemos.
  */
 export function BotaoEntidade({ nome, onClick, icone, tipo }: { nome: string; onClick: () => void; icone?: ReactNode; tipo?: string }) {
   return (

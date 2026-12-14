@@ -1,4 +1,4 @@
-import { useEcoGradStore } from '../stores/useEcoGradStore';
+import { useSabemosStore } from '../stores/useSabemosStore';
 import { indexarDocumentos } from '../lib/ontologia-importacao';
 import { hashResumo } from '../lib/ia-evidencias';
 import { registrarDecisao, resultadoCurado, type DecisaoTermo } from '../lib/curadoria';
@@ -6,7 +6,7 @@ import { parseOntologia } from '../lib/foresight-math';
 import type { OntologiaIA } from '../types';
 
 export async function decidirTermo(id: string, chave: string, decisao: Omit<DecisaoTermo, 'quando'>) {
-  const s = useEcoGradStore.getState(), lote = s.ia.lote;
+  const s = useSabemosStore.getState(), lote = s.ia.lote;
   if (!lote || lote.aplicado || lote.estado === 'executando' || lote.baseVersion !== s.baseVersion) throw new Error('Lote indisponível para curadoria.');
   const matches = (await indexarDocumentos(s.docs)).filter(x => x.id === id);
   const itens = lote.itens.filter(i => i.id === id);
@@ -14,17 +14,17 @@ export async function decidirTermo(id: string, chave: string, decisao: Omit<Deci
   const d = matches[0].documento, item = itens[0], resumoSha256 = await hashResumo(d.resumo);
   if (item.fonte && (item.fonte.resumo !== d.resumo || item.fonte.resumoSha256 !== resumoSha256 || item.fonte.titulo !== d.titulo || item.fonte.url !== d.url)) throw new Error('A fonte mudou desde a extração. Não é possível aprovar sobre outro resumo.');
   const next = registrarDecisao({ ...item, fonte: item.fonte ?? { origem: 'curadoria', titulo: d.titulo, url: d.url, resumo: d.resumo, resumoSha256 } }, chave, { ...decisao, quando: new Date().toISOString() });
-  const atual = useEcoGradStore.getState();
+  const atual = useSabemosStore.getState();
   if (atual.analysisId !== s.analysisId || atual.docs !== s.docs || atual.ia.lote !== lote || atual.baseVersion !== s.baseVersion) throw new Error('A análise ou revisão mudou. Tente novamente.');
   atual.setIA({ lote: { ...lote, itens: lote.itens.map(i => i.id === id ? next : i) } });
 }
 
 /** Commit approved projections only. Revalidate the exact review after all asynchronous work. */
 export async function aplicarCuradoria(guard: () => void) {
-  const s = useEcoGradStore.getState(), lote = s.ia.lote;
+  const s = useSabemosStore.getState(), lote = s.ia.lote;
   if (!lote || lote.aplicado || lote.estado === 'executando' || lote.baseVersion !== s.baseVersion) throw new Error('Lote indisponível para aplicação.');
   const check = () => {
-    guard(); const atual = useEcoGradStore.getState();
+    guard(); const atual = useSabemosStore.getState();
     if (atual.analysisId !== s.analysisId || atual.docs !== s.docs || atual.ia.lote !== lote || atual.baseVersion !== s.baseVersion) throw new Error('A análise ou curadoria mudou. Revise novamente antes de aplicar.');
   };
   check();
@@ -43,6 +43,6 @@ export async function aplicarCuradoria(guard: () => void) {
   if (!mapa.size) throw new Error('Nenhum termo aprovado para aplicar. A análise permanece inalterada.');
   check();
   const n = await s.aplicarOntologia(mapa, false, check);
-  useEcoGradStore.getState().setIA({ lote: { ...lote, aplicado: true } });
+  useSabemosStore.getState().setIA({ lote: { ...lote, aplicado: true } });
   return n;
 }

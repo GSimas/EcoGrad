@@ -10,7 +10,7 @@ const root=resolve('ecograd-web/dist');let synthCalls=0,ontologyCalls=0;
 const server=http.createServer(async(req,res)=>{
  try{
  const path=new URL(req.url,'http://localhost').pathname;
- res.setHeader('X-EcoGrad-Fixture','simulated-ai');
+ res.setHeader('X-Sabemos-Fixture','simulated-ai');
  if(failChart && /\/assets\/echarts-.*\.js$/.test(path)){res.writeHead(503).end('Simulated chart load failure');return;}
  if(path==='/api/gemini-synthesize'){
   for await(const _c of req){}synthCalls++;const call=synthCalls;

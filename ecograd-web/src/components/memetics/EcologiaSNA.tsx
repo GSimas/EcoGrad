@@ -8,7 +8,7 @@ import { TrabalhosDoTermo } from '@/components/results/TrabalhosDoTermo';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useSnaWorker, useAtividade, emExecucao } from '@/hooks/useSnaWorker';
 import { formatarNumero } from '@/lib/utils';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
 import { Dica } from '@/components/ui/Dica';
@@ -29,16 +29,16 @@ const OPCOES_FONTE = [
  * depender de a pessoa ter passado pela outra para escolher sobre o que olha.
  */
 export function EcologiaSNA() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const fonte = useEcoGradStore((s) => s.fonteMemes);
-  const setFonte = useEcoGradStore((s) => s.setFonteMemes);
+  const docs = useSabemosStore((s) => s.docs);
+  const fonte = useSabemosStore((s) => s.fonteMemes);
+  const setFonte = useSabemosStore((s) => s.setFonteMemes);
   const fonteRotulo = fonte === 'Artefatos Extraídos' ? OPCOES_FONTE[1] : OPCOES_FONTE[0];
   const setFonteRotulo = (rotulo: string) => setFonte(rotulo.includes('IA') ? 'Artefatos Extraídos' : 'Palavras-chave');
   const [termoVisual, setTermoVisual] = useSessionField<string | null>('grafico.memes.termo-rede', null);
   const onSelecionarTermo = (nome: string) => setTermoVisual(nome);
   const { calcularEcologiaMemes } = useSnaWorker();
-  const minCoocorrencia = useEcoGradStore((s) => s.minCoocorrencia);
-  const setMinCoocorrencia = useEcoGradStore((s) => s.setMinCoocorrencia);
+  const minCoocorrencia = useSabemosStore((s) => s.minCoocorrencia);
+  const setMinCoocorrencia = useSabemosStore((s) => s.setMinCoocorrencia);
   const task = useAtividade('ecologia-memes');
   const calculando = emExecucao(task);
   const pedidoResultado = task?.pedidoResultado;
@@ -110,7 +110,7 @@ export function EcologiaSNA() {
           <button type="button" className="btn ml-2" onClick={() => {
             if (pedidoResultado?.type === 'ecologia-memes') {
               setMinCoocorrencia(pedidoResultado.minCoocorrencia);
-              useEcoGradStore.getState().setFonteMemes(pedidoResultado.fonte);
+              useSabemosStore.getState().setFonteMemes(pedidoResultado.fonte);
             }
           }}>Restaurar parâmetros do resultado</button>
         </Aviso>}

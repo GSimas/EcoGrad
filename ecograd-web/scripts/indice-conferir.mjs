@@ -189,8 +189,8 @@ try {
         (select count(*) from busca_item) as itens,
         (select count(*) from busca_colecao) as colecoes,
         (select itens from busca_meta) as itens_meta,
-        (select sha256_pos = i.sha256_pos and sha256_tcc = i.sha256_tcc and sha256_lotes is not distinct from i.sha256_lotes
-           from busca_meta, indice_meta i) as carimbo_confere
+        (select b.sha256_pos = i.sha256_pos and b.sha256_tcc = i.sha256_tcc and b.sha256_lotes is not distinct from i.sha256_lotes
+           from busca_meta b, indice_meta i) as carimbo_confere
     `);
     console.log(`  itens da busca       ${Number(b.itens).toLocaleString('pt-BR')}`);
     if (!Number(b.itens)) problemas.push('busca_item vazia: a busca pelo índice não acharia nada');

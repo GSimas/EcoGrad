@@ -2,7 +2,7 @@
  * Menções ao acervo dentro do texto que o agente escreve.
  *
  * O modelo devolve prosa; quem aparece nela — pessoas, títulos, palavras-chave
- * e macrotemas — existe como item navegável do EcoGrad. Aqui o texto já
+ * e macrotemas — existe como item navegável do Sabemos. Aqui o texto já
  * convertido em HTML é varrido e cada nome reconhecido vira botão para o perfil
  * do item no Motor de Busca.
  *
@@ -200,7 +200,7 @@ function documentoPorPrefixo(dic: DicionarioMencoes, chave: string): Mencao | nu
  *
  * O modelo é instruído a citar o trabalho como link do repositório da UFSC.
  * Trocar o link por botão perderia a fonte; manter só o link deixaria o
- * trabalho de fora da navegação do EcoGrad. Ficam os dois, nessa ordem.
+ * trabalho de fora da navegação do Sabemos. Ficam os dois, nessa ordem.
  */
 function linksDeDocumento(html: string, dic: DicionarioMencoes): string {
   return html.replace(/<a href="([^"]*)"[^>]*>([^<]+)<\/a>/g, (inteiro, href: string, texto: string) => {

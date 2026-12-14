@@ -9,7 +9,7 @@ import { executarFerramentaCatalogo, type NomeFerramentaCatalogo, type PessoaNoC
 import { planejar, type Plano } from '@/lib/chat-roteador';
 import { abrirEscolhaDoAcervo, abrirRegistro } from '@/services/abrir-item';
 import { carregarDados } from '@/services/calculos';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { Progresso } from '@/components/ui/primitives';
 import type { NomeFerramenta } from '@/lib/chat-ferramentas';
 import { ConfiguracaoIA } from '@/components/chat/ConfiguracaoIA';
@@ -79,11 +79,11 @@ export function ConversaAcervo() {
   const [consultando, setConsultando] = useState(false);
   const [refazer, setRefazer] = useState(false);
 
-  const docs = useEcoGradStore((s) => s.docs);
-  const carregando = useEcoGradStore((s) => s.carregando);
-  const mensagem = useEcoGradStore((s) => s.mensagemCarregamento);
-  const progresso = useEcoGradStore((s) => s.progressoCarregamento);
-  const erroCarregamento = useEcoGradStore((s) => s.erroCarregamento);
+  const docs = useSabemosStore((s) => s.docs);
+  const carregando = useSabemosStore((s) => s.carregando);
+  const mensagem = useSabemosStore((s) => s.mensagemCarregamento);
+  const progresso = useSabemosStore((s) => s.progressoCarregamento);
+  const erroCarregamento = useSabemosStore((s) => s.erroCarregamento);
   const baseCarregada = docs.length > 0;
 
   // O catálogo (~5 MB) já é o mesmo cache da busca: quem usou a busca não baixa de novo.
@@ -468,7 +468,7 @@ function recorteDe(dados: unknown): Recorte | null {
   return ehRecorte(interno) ? interno : null;
 }
 
-/** O título abre o dossiê no EcoGrad (regra de citação da aferição); a fonte original fica ao lado. */
+/** O título abre o dossiê no Sabemos (regra de citação da aferição); a fonte original fica ao lado. */
 function CitacaoItem({ item, docs }: { item: ItemRecorte; docs: readonly Documento[] }) {
   const indice = indiceDoItem(docs, item);
   const titulo = item.titulo || 'Trabalho sem título';
@@ -612,7 +612,7 @@ function SinteseCitada({ pergunta, recorte, declarar, docs, recorteCompleto }: {
       </button>}
     </div>
     <p className="text-xs leading-relaxed text-slate-400">
-      A pergunta e os resumos lidos vão direto do seu navegador para {provedor}, com a sua chave, e o uso é cobrado na sua conta. O EcoGrad não recebe nem guarda nada disso. A síntese só pode citar as fontes numeradas; confira cada citação no dossiê.
+      A pergunta e os resumos lidos vão direto do seu navegador para {provedor}, com a sua chave, e o uso é cobrado na sua conta. O Sabemos não recebe nem guarda nada disso. A síntese só pode citar as fontes numeradas; confira cada citação no dossiê.
     </p>
 
     {configurando
@@ -665,7 +665,7 @@ function SinteseCitada({ pergunta, recorte, declarar, docs, recorteCompleto }: {
     {verificacao && verificacao.inexistentes.length > 0 && <p className="aviso text-xs">
       A síntese citou {verificacao.inexistentes.map((n) => `[${n}]`).join(', ')}, que não {verificacao.inexistentes.length === 1 ? 'é fonte' : 'são fontes'} desta leitura. Desconsidere essas afirmações.
     </p>}
-    {verificacao?.semCitacao && <p className="aviso text-xs">A síntese não citou nenhuma fonte. Pelas regras do EcoGrad, texto sem citação não deve ser usado.</p>}
+    {verificacao?.semCitacao && <p className="aviso text-xs">A síntese não citou nenhuma fonte. Pelas regras do Sabemos, texto sem citação não deve ser usado.</p>}
 
     <details className="text-xs text-slate-400">
       <summary>Fontes {leitura?.aprofundada ? 'lidas' : 'enviadas'} ({milhares(fontes.length)})</summary>

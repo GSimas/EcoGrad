@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { House, LayoutDashboard, Microscope, Search, type LucideIcon } from 'lucide-react';
 import { abaDaPagina, type Aba } from '@/lib/navigation';
 import { navigatePage, useNavigation } from '@/services/navigation';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { cn } from '@/lib/utils';
 
 /** Os itens da barra, na ordem de `ABAS` (lib/navigation), que é a do trilho. */
@@ -21,7 +21,7 @@ const ITENS: readonly { aba: Aba; rotulo: string; icone: LucideIcon }[] = [
  */
 export function BarraInferior() {
   const atual = abaDaPagina(useNavigation((s) => s.page));
-  const carregando = useEcoGradStore((s) => s.carregando);
+  const carregando = useSabemosStore((s) => s.carregando);
   const barra = useRef<HTMLElement>(null);
   const [destaque, setDestaque] = useState<{ x: number; largura: number; pronto: boolean } | null>(null);
   // Medido de novo quando a barra muda de tamanho (largura da tela, fonte).

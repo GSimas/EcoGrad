@@ -9,7 +9,7 @@ export interface AbaDef {
   conteudo: ReactNode;
 }
 
-/** Abas Radix com o visual do EcoGrad (equivalente ao `st.tabs`). */
+/** Abas Radix com o visual do Sabemos (equivalente ao `st.tabs`). */
 export function Tabs({
   abas,
   padrao,

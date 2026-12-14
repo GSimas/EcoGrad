@@ -1,6 +1,6 @@
-# API pública do EcoGrad
+# API pública do Sabemos
 
-O acervo indexado do EcoGrad é consultável por HTTP, sem instalar nada e sem baixar as bases. Não
+O acervo indexado do Sabemos é consultável por HTTP, sem instalar nada e sem baixar as bases. Não
 há um serviço próprio no meio: o **PostgREST do Supabase** expõe diretamente as funções do
 [`indice/schema.sql`](../ecograd-web/indice/schema.sql) que têm `grant execute … to anon`. É a mesma
 API que a aplicação em <https://ecograd.netlify.app> usa — o cliente dela, com os contratos em
@@ -26,9 +26,9 @@ tabela de escrita alcançável. Ela já vai no JavaScript que o navegador baixa 
 Toda chamada é `POST` para `/rest/v1/rpc/<função>`, com o corpo em JSON e três cabeçalhos:
 
 ```bash
-curl -s -X POST "$ECOGRAD_URL/rest/v1/rpc/contar_acervo" \
-  -H "apikey: $ECOGRAD_CHAVE" \
-  -H "authorization: Bearer $ECOGRAD_CHAVE" \
+curl -s -X POST "$SABEMOS_URL/rest/v1/rpc/contar_acervo" \
+  -H "apikey: $SABEMOS_CHAVE" \
+  -H "authorization: Bearer $SABEMOS_CHAVE" \
   -H "content-type: application/json" \
   -d '{}'
 ```
@@ -85,8 +85,8 @@ da coleta semanal. `indice_meta` guarda o sha256 das bases que o geraram; o
 Comparar os dois é a checagem de idade, e a aplicação se recusa a responder quando eles divergem:
 
 ```bash
-curl -s "$ECOGRAD_URL/rest/v1/indice_meta?select=base_version,sha256_pos,sha256_tcc,sha256_lotes,gerado_em" \
-  -H "apikey: $ECOGRAD_CHAVE" -H "authorization: Bearer $ECOGRAD_CHAVE"
+curl -s "$SABEMOS_URL/rest/v1/indice_meta?select=base_version,sha256_pos,sha256_tcc,sha256_lotes,gerado_em" \
+  -H "apikey: $SABEMOS_CHAVE" -H "authorization: Bearer $SABEMOS_CHAVE"
 ```
 
 Tabela vazia significa carga interrompida — sem o carimbo final, o índice não responde sobre meia
@@ -103,8 +103,8 @@ substitui o tesauro automático, que falhava justamente quando a pergunta não u
 acervo.
 
 ```bash
-curl -s -X POST "$ECOGRAD_URL/rest/v1/rpc/panorama_tematico" \
-  -H "apikey: $ECOGRAD_CHAVE" -H "authorization: Bearer $ECOGRAD_CHAVE" -H "content-type: application/json" \
+curl -s -X POST "$SABEMOS_URL/rest/v1/rpc/panorama_tematico" \
+  -H "apikey: $SABEMOS_CHAVE" -H "authorization: Bearer $SABEMOS_CHAVE" -H "content-type: application/json" \
   -d '{"grupos":[["gestão do conhecimento"]],"amostra":20,"colecao_filtro":null,"ano_min":2015,"ano_max":null}'
 ```
 
@@ -143,11 +143,11 @@ clientes de fora devem usá-la.
 monta a lista de ids (a parte cara), as outras leem os resumos em páginas.
 
 ```bash
-curl -s -X POST "$ECOGRAD_URL/rest/v1/rpc/obras_do_tema" … \
+curl -s -X POST "$SABEMOS_URL/rest/v1/rpc/obras_do_tema" … \
   -d '{"grupos":[["gestão do conhecimento"]],"colecao_filtro":null,"ano_min":null,"ano_max":null,"teto":400}'
 # → {"consulta":"…","obras":1186,"com_resumo":1102,"teto":400,"ids":["…","…"]}
 
-curl -s -X POST "$ECOGRAD_URL/rest/v1/rpc/resumos_das_obras" … -d '{"ids":["id1","id2"]}'
+curl -s -X POST "$SABEMOS_URL/rest/v1/rpc/resumos_das_obras" … -d '{"ids":["id1","id2"]}'
 # → [{"documento_id":"…","titulo":"…","ano":2021,"colecao":"…","nivel":"…","url":"…",
 #     "autores":["…"],"orientador":"…","resumo":"… (até 3.000 caracteres)"}]
 ```
@@ -169,7 +169,7 @@ um papel separado (`consulta_leitor`), `statement_timeout` de 3 segundos e teto 
 o mesmo caminho que o assistente do site usa para escrever SQL.
 
 ```bash
-curl -s -X POST "$ECOGRAD_URL/rest/v1/rpc/consultar" … \
+curl -s -X POST "$SABEMOS_URL/rest/v1/rpc/consultar" … \
   -d '{"consulta_sql":"select nome, obras_orientadas, orientandos_distintos from pessoas where nome_tokens @> tokens_de_nome(''patricia de sa freire'')","limite":50}'
 # → {"linhas":[…],"truncado":false,"limite":50}
 ```

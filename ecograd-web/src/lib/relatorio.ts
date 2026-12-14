@@ -78,7 +78,7 @@ export type TemaRelatorio = 'claro' | 'escuro';
 
 /**
  * Fundo das páginas do PDF e dos gráficos desenhados para ele: o papel e a
- * tinta da identidade do EcoGrad. Mora aqui, e não no desenho do PDF, porque o
+ * tinta da identidade do Sabemos. Mora aqui, e não no desenho do PDF, porque o
  * desenho dos gráficos também precisa dele — e para os dois nunca divergirem.
  */
 export const FUNDO_DO_RELATORIO: Record<TemaRelatorio, string> = { claro: '#F0EEE6', escuro: '#07110F' };
@@ -157,17 +157,17 @@ export const carimboDeData = (d: Date) =>
   `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 
 export const nomeDoArquivo = (d: Date, formato: FormatoRelatorio = 'pdf') =>
-  `ecograd-relatorio-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.${formato}`;
+  `sabemos-relatorio-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.${formato}`;
 
 /**
  * Ressalvas que acompanham todo relatório.
  *
- * Não são desmarcáveis, como em toda exportação do EcoGrad: um PDF circula
+ * Não são desmarcáveis, como em toda exportação do Sabemos: um PDF circula
  * solto, longe da tela que explica o que os números são e o que não são.
  */
 export const LIMITES_DO_RELATORIO = [
-  'Este relatório descreve o recorte local carregado no EcoGrad, e não toda a produção da instituição. A ausência de um registro aqui não comprova ausência no repositório.',
-  'Os dados vêm do Repositório Institucional da UFSC. O EcoGrad reorganiza metadados; não produz dado novo e não confere o texto integral dos trabalhos.',
+  'Este relatório descreve o recorte local carregado no Sabemos, e não toda a produção da instituição. A ausência de um registro aqui não comprova ausência no repositório.',
+  'Os dados vêm do Repositório Institucional da UFSC. O Sabemos reorganiza metadados; não produz dado novo e não confere o texto integral dos trabalhos.',
   'Registros não equivalem a trabalhos únicos: nenhuma deduplicação científica foi aplicada. Contagens de nomes são contagens de grafias, não de pessoas — homônimos colapsam e variações da mesma pessoa contam separado.',
   'Indicadores e métricas de rede descrevem a estrutura observada. Não medem qualidade, mérito, produtividade nem disponibilidade para orientação.',
   'A data da coleta não está informada na base. Filtros de apresentação mudam o que aparece, nunca os cálculos.',
@@ -176,7 +176,7 @@ export const LIMITES_DO_RELATORIO = [
 export function blocosDaCapa(c: ContextoCapa): Bloco[] {
   const colecoes = c.colecoes.length ? c.colecoes.join('; ') : 'Nenhuma coleção identificada';
   return [
-    { tipo: 'titulo', texto: 'EcoGrad · Relatório da análise' },
+    { tipo: 'titulo', texto: 'Sabemos · Relatório da análise' },
     { tipo: 'indicadores', itens: [
       { rotulo: 'Registros carregados', valor: c.registros.toLocaleString('pt-BR') },
       { rotulo: 'Período observado', valor: c.periodo },
@@ -187,7 +187,7 @@ export function blocosDaCapa(c: ContextoCapa): Bloco[] {
     { tipo: 'paragrafo', texto: colecoes },
     { tipo: 'subtitulo', texto: 'Limites desta leitura' },
     ...LIMITES_DO_RELATORIO.map((texto): Bloco => ({ tipo: 'nota', texto })),
-    { tipo: 'nota', texto: `Gerado em ${carimboDeData(c.geradoEm)} pelo EcoGrad · Ecologia do Conhecimento · UFSC.` },
+    { tipo: 'nota', texto: `Gerado em ${carimboDeData(c.geradoEm)} pelo Sabemos · Ecologia do Conhecimento · UFSC.` },
   ];
 }
 

@@ -1,5 +1,5 @@
 /**
- * Cliente do índice do EcoGrad — o mesmo PostgREST que a aplicação web usa,
+ * Cliente do índice do Sabemos — o mesmo PostgREST que a aplicação web usa,
  * documentado em `docs/API.md`. Sem dependências: só `fetch`, para que
  * `test.mjs` rode antes de qualquer `npm install`.
  */

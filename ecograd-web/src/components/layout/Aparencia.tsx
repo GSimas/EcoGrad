@@ -85,7 +85,7 @@ function ProvedorDeIA() {
     </Expander>
     <p className="text-[.7rem] leading-snug text-slate-400">
       Vale para as duas conversas: a da tela inicial, sobre o acervo inteiro, e a do botão flutuante, sobre as coleções carregadas.
-      A chave fica neste navegador e vai direto ao provedor; o EcoGrad não a recebe.
+      A chave fica neste navegador e vai direto ao provedor; o Sabemos não a recebe.
     </p>
   </fieldset>;
 }

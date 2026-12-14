@@ -9,20 +9,20 @@ import { CoberturaAnalise } from '@/components/results/CoberturaAnalise';
 import { useDadosDerivados } from '@/hooks/useDadosDerivados';
 import { docsDoTermo } from '@/lib/entities';
 import { resolverDocumento } from '@/lib/resultados';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { useSessionField } from '@/hooks/useSessionField';
 import { CATEGORIAS, ORIGENS, PAPEIS, TODOS, categoriaDe, categoriaPorId, categoriaTem, etiqueta, idPorRotulo, montarCatalogo, opcoesDoCatalogo, type Categoria } from '@/lib/busca-categorias';
 
 /** Motor de Busca e Dossiê (Principal.py:601-1190). */
 export function MotorBusca() {
   const { docs, indices } = useDadosDerivados();
-  const snaGlobal = useEcoGradStore((s) => s.snaGlobal);
-  const buscaTipo = useEcoGradStore((s) => s.buscaTipo);
-  const buscaTermo = useEcoGradStore((s) => s.buscaTermo);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const snaGlobal = useSabemosStore((s) => s.snaGlobal);
+  const buscaTipo = useSabemosStore((s) => s.buscaTipo);
+  const buscaTermo = useSabemosStore((s) => s.buscaTermo);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
 
-  const referencia = useEcoGradStore((s) => s.ui['dossie.documento']);
-  const navegarDocumento = useEcoGradStore((s) => s.navegarDocumento);
+  const referencia = useSabemosStore((s) => s.ui['dossie.documento']);
+  const navegarDocumento = useSabemosStore((s) => s.navegarDocumento);
   const candidatos = useMemo(() => buscaTipo === 'Documento' && buscaTermo !== null ? docs.map((doc, indice) => ({ doc, indice })).filter(({ doc }) => doc.titulo === buscaTermo) : [], [docs, buscaTipo, buscaTermo]);
 
   const [categoriaEscolhida, setCategoria] = useSessionField<Categoria>('busca.categoria', 'tudo');

@@ -1,5 +1,6 @@
 /**
- * Cota vitalícia da cortesia, guardada em Netlify Blobs.
+ * Cota vitalícia da cortesia, guardada num Durable Object no Cloudflare
+ * (worker/cota.ts) ou em Netlify Blobs.
  *
  * Duas contagens, porque protegem coisas diferentes: a do IP dá justiça (cada
  * visitante conhece o UFSCão e depois traz a própria chave) e a global protege
@@ -33,6 +34,7 @@ const ZERO: Cota = { p: 0, c: 0 };
 
 /** O IP não é guardado: só o hash com sal, que serve para contar e não para identificar. */
 export const idDoIp = (ip: string) =>
+  // O sal padrão `ecograd` vem do nome anterior: trocá-lo zeraria as cotas já contadas.
   `ip-${createHash('sha256').update(`${process.env.CORTESIA_SAL ?? 'ecograd'}:${ip}`).digest('hex').slice(0, 32)}`;
 
 interface Loja { get(k: string, o: { type: 'json' }): Promise<Cota | null>; setJSON(k: string, v: Cota): Promise<void> }
@@ -42,6 +44,17 @@ let loja: Loja | null | undefined;
 // e a cortesia passa a depender só dos caps de tamanho — por isso `estadoDaLoja`
 // é exposto, para a função dizer que está degradada.
 const memoria = new Map<string, Cota>();
+
+/**
+ * A loja vinda de fora: no Cloudflare, o Worker (worker/index.ts) passa a do
+ * Durable Object antes de chamar a função. Tem precedência sobre os Blobs.
+ */
+export function usarLojaDaCortesia(externa: {
+  get(chave: string): Promise<Cota | null>;
+  setJSON(chave: string, valor: Cota): Promise<void>;
+}) {
+  loja = { get: (chave) => externa.get(chave), setJSON: (chave, valor) => externa.setJSON(chave, valor) };
+}
 
 async function abrir(): Promise<Loja | null> {
   if (loja !== undefined) return loja;

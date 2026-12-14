@@ -1,7 +1,7 @@
 {
   "name": "ecograd-mcp",
   "version": "0.1.0",
-  "description": "Servidor MCP do acervo acadêmico da UFSC indexado pelo EcoGrad: panorama temático, leitura completa de temas e SQL somente leitura sobre 92 mil registros.",
+  "description": "Servidor MCP do acervo acadêmico da UFSC indexado pelo Sabemos: panorama temático, leitura completa de temas e SQL somente leitura sobre 92 mil registros.",
   "type": "module",
   "bin": {
     "ecograd-mcp": "index.mjs"
@@ -29,7 +29,7 @@
     "cientometria",
     "teses",
     "dissertacoes",
-    "ecograd"
+    "sabemos"
   ],
   "license": "GPL-3.0",
   "repository": {

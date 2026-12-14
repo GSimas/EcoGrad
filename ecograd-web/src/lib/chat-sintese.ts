@@ -117,7 +117,7 @@ function blocoRecorte(recorte: Recorte, declarar: readonly string[]): string[] {
 
 /**
  * As fontes numeradas, cercadas: resumo integral e titulo sao o texto de
- * terceiros com maior superficie de injecao no EcoGrad (`guardrails.ts`).
+ * terceiros com maior superficie de injecao no Sabemos (`guardrails.ts`).
  */
 export const blocoFontes = (fontes: readonly FonteResumo[]) => [
   cercarDadosDoAcervo(fontes.flatMap((f) => [
@@ -134,7 +134,7 @@ export const blocoFontes = (fontes: readonly FonteResumo[]) => [
  */
 export function sistemaSintese(material: string, leitura: string): string {
   return [
-    'Você escreve a síntese de uma resposta do EcoGrad sobre o acervo de trabalhos acadêmicos da UFSC.',
+    'Você escreve a síntese de uma resposta do Sabemos sobre o acervo de trabalhos acadêmicos da UFSC.',
     'O aplicativo já apurou o recorte (números, coleções, anos) e o mostra ao usuário antes do seu texto. Sua parte é só sintetizar o que o material fornecido diz sobre a pergunta.',
     '',
     'Regras obrigatórias:',

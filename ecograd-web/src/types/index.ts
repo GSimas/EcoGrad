@@ -1,5 +1,5 @@
 /**
- * Tipos canônicos do EcoGrad.
+ * Tipos canônicos do Sabemos.
  * Espelham o schema dos documentos produzidos por `pipeline_ufsc.py`
  * e normalizados por `_normalizar_documentos` (backend.py:50).
  */
@@ -16,7 +16,7 @@ export interface OntologiaIA {
  * repete em dezenas de milhares de registros dentro dos `.json.gz` das coleções.
  *
  * O handle não se repete aqui: ele já está na `url` do documento, e é de lá que
- * `urlDoPdf` monta o endereço. Nenhum arquivo é hospedado pelo EcoGrad.
+ * `urlDoPdf` monta o endereço. Nenhum arquivo é hospedado pelo Sabemos.
  */
 export interface ArquivoPdf {
   /** Nome do arquivo no repositório, já decodificado. */

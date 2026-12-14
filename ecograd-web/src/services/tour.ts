@@ -13,7 +13,7 @@
 import type { Driver, DriveStep } from 'driver.js';
 import { navigatePage, suspenderRestauracaoDeRolagem, useNavigation } from '@/services/navigation';
 import { carregarDados } from '@/services/calculos';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { passosDoTour, proximoPasso, rotaDoPasso, type PassoTour } from '@/lib/tour';
 
 /**
@@ -91,7 +91,7 @@ export async function iniciarTour({ reduzir, colecaoDemo, aoTerminar }: OpcoesTo
     import('driver.js/dist/driver.css'),
   ]);
 
-  const tinhaAnalise = useEcoGradStore.getState().dadosCarregados;
+  const tinhaAnalise = useSabemosStore.getState().dadosCarregados;
   // Sem análise e com exemplo aceito: carrega antes, para o Dashboard existir
   // quando o tour chegar lá. Com análise, nada é tocado — o tour não pode
   // substituir o trabalho de quem está no meio de uma exploração.
@@ -209,22 +209,22 @@ export async function iniciarTour({ reduzir, colecaoDemo, aoTerminar }: OpcoesTo
       // para sempre. Sair do Dashboard para a busca é o que sempre acontece.
       const feito = () => avancar(i, { pulou: false });
       if (passo.acao === 'carregar') {
-        if (useEcoGradStore.getState().dadosCarregados) { feito(); return; }
-        const parar = useEcoGradStore.subscribe(() => {
-          if (useEcoGradStore.getState().dadosCarregados) feito();
+        if (useSabemosStore.getState().dadosCarregados) { feito(); return; }
+        const parar = useSabemosStore.subscribe(() => {
+          if (useSabemosStore.getState().dadosCarregados) feito();
         });
         soltarEspera = () => { parar(); soltarEspera = null; };
         return;
       }
       const abriuDossie = () => useNavigation.getState().page === 'busca'
-        && useEcoGradStore.getState().buscaTermo !== null;
+        && useSabemosStore.getState().buscaTermo !== null;
       const parar = useNavigation.subscribe(() => { if (abriuDossie()) feito(); });
       soltarEspera = () => { parar(); soltarEspera = null; };
     },
     onDeselected: () => { soltarEspera?.(); },
   });
 
-  // O conteúdo do EcoGrad rola dentro de `#conteudo-principal`, não na janela.
+  // O conteúdo do Sabemos rola dentro de `#conteudo-principal`, não na janela.
   // O Driver.js só escuta `scroll` em `window` — e evento de rolagem não
   // borbulha, então ele nunca fica sabendo. O recorte congelava na posição de
   // antes da rolagem: o furo do overlay ia parar fora da tela, a página inteira

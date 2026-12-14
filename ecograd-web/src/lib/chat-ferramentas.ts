@@ -34,7 +34,7 @@ export interface ItemRecorte {
   colecao: string;
   nivel: string;
   url: string;
-  /** Só aparece pelo texto do resumo: a busca por rótulo do EcoGrad não o alcança. */
+  /** Só aparece pelo texto do resumo: a busca por rótulo do Sabemos não o alcança. */
   somenteNoResumo?: boolean;
 }
 
@@ -212,7 +212,7 @@ export interface BuscaTexto extends Recorte {
 }
 /**
  * Busca léxica sobre título, palavras-chave, macrotema e resumo. Separa o que a
- * busca atual do EcoGrad já alcança (rótulos) do que só existe no corpo do
+ * busca atual do Sabemos já alcança (rótulos) do que só existe no corpo do
  * resumo: na aferição, 10 dos 31 trabalhos de empreendedorismo feminino estão
  * apenas no resumo, e é esse número que justifica o índice semântico.
  */

@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { ABAS } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 
 /** Onde o gesto não começa: quem já arrasta ou rola de lado por conta própria. */
 const SEM_GESTO = '[data-sem-gesto], canvas, input, textarea, select, [role="slider"], [contenteditable="true"]';
@@ -46,7 +46,7 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
 
     const apertar = (e: PointerEvent) => {
       if (e.pointerType !== 'touch' || gesto || !e.isPrimary || !window.matchMedia('(max-width: 767px)').matches) return;
-      if (useEcoGradStore.getState().carregando) return;
+      if (useSabemosStore.getState().carregando) return;
       const alvo = e.target as Element;
       if (alvo.closest(SEM_GESTO) || rolaDeLado(alvo, el)) return;
       gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, lado: null, dx: 0 };

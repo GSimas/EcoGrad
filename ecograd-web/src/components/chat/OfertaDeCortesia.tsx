@@ -4,7 +4,7 @@ import { configCortesia, salvarConfigIA, type ConfigSalva } from '@/lib/provedor
 import { cotaCortesia } from '@/services/ufscao-acervo';
 
 /**
- * Oferta de cortesia: as primeiras perguntas por conta do EcoGrad.
+ * Oferta de cortesia: as primeiras perguntas por conta do Sabemos.
  *
  * Vive aqui, e não só na tela inicial, porque quem chega direto ao painel
  * flutuante — sem passar pela apresentação — encontrava apenas o formulário de
@@ -20,7 +20,7 @@ export function OfertaDeCortesia({ onAceitar }: { onAceitar: (c: ConfigSalva) =>
     <div className="info space-y-2">
       <p>
         <strong>Experimente sem chave.</strong> As primeiras {cota.data.total ?? 10} perguntas são por conta do
-        EcoGrad, para você conhecer o UFSCão — restam {cota.data.restantes}. Depois delas, entre com o OpenRouter ou use
+        Sabemos, para você conhecer o UFSCão — restam {cota.data.restantes}. Depois delas, entre com o OpenRouter ou use
         sua própria chave e continue sem limite.
       </p>
       <button type="button" className="btn text-xs" onClick={() => {

@@ -2,7 +2,7 @@ import { PanoramaAcervo } from './PanoramaAcervo';
 import { PanoramaCapes } from './PanoramaCapes';
 
 /**
- * O Panorama UFSC: o acervo que o EcoGrad reúne, e os programas que a CAPES
+ * O Panorama UFSC: o acervo que o Sabemos reúne, e os programas que a CAPES
  * reconhece.
  *
  * São duas leituras da mesma universidade, e de propósito ficam separadas. O

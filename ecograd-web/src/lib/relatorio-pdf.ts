@@ -35,7 +35,7 @@ const rgb = (hex: string): Cor => [1, 3, 5].map((i) => parseInt(hex.slice(i, i +
 
 /**
  * As mesmas paletas da interface. O claro é o padrão porque o destino natural
- * de um PDF é o papel — aqui, o papel quente do EcoGrad, com o verde-petróleo
+ * de um PDF é o papel — aqui, o papel quente do Sabemos, com o verde-petróleo
  * de acento. O escuro é tinta com o limão-sinal, igual à tela.
  */
 const PALETAS: Record<TemaRelatorio, Paleta> = {
@@ -197,7 +197,7 @@ class Caneta {
     escreverMono(this.doc, texto, x, y, { cor, tamanho, entreletra });
   }
 
-  /** Sobretítulo com traço de acento à esquerda: "—— ECOGRAD / RELATÓRIO". */
+  /** Sobretítulo com traço de acento à esquerda: "—— SABEMOS / RELATÓRIO". */
   sobretitulo(texto: string) {
     this.doc.setDrawColor(...this.paleta.destaque);
     this.doc.setLineWidth(0.3);
@@ -214,20 +214,20 @@ function moldura(doc: Doc, paleta: Paleta, titulo: string) {
   const mono = (texto: string, x: number, y: number, alinhar?: 'right') =>
     escreverMono(doc, texto, x, y, { cor: paleta.fraco, direita: alinhar === 'right' });
   // A marca já está à esquerda; à direita, só o que distingue este relatório (o carimbo).
-  const complemento = titulo.split(' · ').filter((parte) => parte !== 'EcoGrad').join(' · ');
+  const complemento = titulo.split(' · ').filter((parte) => parte !== 'Sabemos').join(' · ');
   for (let p = 1; p <= total; p += 1) {
     doc.setPage(p);
     doc.setDrawColor(...paleta.linha);
     doc.setLineWidth(0.2);
     // A capa fica sem cabeçalho: ela já é o título.
     if (p > 1) {
-      mono('EcoGrad / Relatório', MARGEM.lado, 12);
+      mono('Sabemos / Relatório', MARGEM.lado, 12);
       mono(complemento, PAGINA.largura - MARGEM.lado, 12, 'right');
       doc.line(MARGEM.lado, 14.5, PAGINA.largura - MARGEM.lado, 14.5);
     }
     const y = PAGINA.altura - MARGEM.base + 8;
     doc.line(MARGEM.lado, y - 3.5, PAGINA.largura - MARGEM.lado, y - 3.5);
-    mono('EcoGrad · recorte local do Repositório Institucional da UFSC', MARGEM.lado, y);
+    mono('Sabemos · recorte local do Repositório Institucional da UFSC', MARGEM.lado, y);
     mono(`${dois(p)} / ${dois(total)}`, PAGINA.largura - MARGEM.lado, y, 'right');
   }
 }
@@ -236,15 +236,15 @@ export async function gerarPDF(relatorio: Relatorio, tema: TemaRelatorio): Promi
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const paleta = PALETAS[tema];
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' }) as unknown as Doc;
-  doc.setProperties({ title: relatorio.titulo, creator: 'EcoGrad', subject: 'Relatório de análise do acervo da UFSC' });
+  doc.setProperties({ title: relatorio.titulo, creator: 'Sabemos', subject: 'Relatório de análise do acervo da UFSC' });
 
   const caneta = new Caneta(doc, paleta);
   /** Numeração das seções, como os "01 · 02" da identidade. Recomeça a cada título. */
   let secao = 0;
 
   /**
-   * Marca da capa: "Eco" em Helvetica e "Grad" em serifa itálica no acento —
-   * o mesmo gesto do título da interface. O texto do bloco é "EcoGrad · resto".
+   * Marca da capa: "Sabe" em Helvetica e "mos" em serifa itálica no acento —
+   * o mesmo gesto do título da interface. O texto do bloco é "Sabemos · resto".
    */
   const capa = (texto: string) => {
     const [marca, ...resto] = texto.split(' · ');
@@ -252,16 +252,16 @@ export async function gerarPDF(relatorio: Relatorio, tema: TemaRelatorio): Promi
     caneta.sobretitulo('Ecologia do Conhecimento · UFSC');
     caneta.y += 10;
     const tamanho = 46;
-    const base = marca.replace(/Grad$/, '');
+    const base = marca.replace(/mos$/, '');
     doc.setFont(SANS, 'normal');
     doc.setFontSize(tamanho);
     doc.setTextColor(...paleta.texto);
     doc.text(base, MARGEM.lado, caneta.y);
     const largura = doc.getTextWidth(base);
-    if (marca.endsWith('Grad')) {
+    if (marca.endsWith('mos')) {
       doc.setFont(SERIFA, 'italic');
       doc.setTextColor(...paleta.destaque);
-      doc.text('Grad', MARGEM.lado + largura + 0.5, caneta.y);
+      doc.text('mos', MARGEM.lado + largura + 0.5, caneta.y);
     }
     caneta.y += 12;
     if (resto.length) caneta.paragrafo(resto.join(' · '), { tamanho: 15, cor: paleta.texto, espaco: 10 });
@@ -280,10 +280,10 @@ export async function gerarPDF(relatorio: Relatorio, tema: TemaRelatorio): Promi
         return;
 
       case 'titulo':
-        if (naCapa && bloco.texto.startsWith('EcoGrad')) { capa(bloco.texto); return; }
+        if (naCapa && bloco.texto.startsWith('Sabemos')) { capa(bloco.texto); return; }
         caneta.garantir(24);
         secao = 0;
-        caneta.sobretitulo('EcoGrad / Relatório');
+        caneta.sobretitulo('Sabemos / Relatório');
         // A linha de base é o `y`: o texto grande sobe acima dela e cobriria o sobretítulo.
         caneta.y += 4;
         if (bloco.url) {

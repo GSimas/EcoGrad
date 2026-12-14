@@ -7,7 +7,7 @@ import { emExecucao, useAtividade, useSnaWorker } from '@/hooks/useSnaWorker';
 import { formatarNumero } from '@/lib/utils';
 import { mean } from '@/lib/stats';
 import type { LinhaFuroEstrutural } from '@/lib/burt-furos';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { EChartsOption } from 'echarts';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
@@ -26,8 +26,8 @@ const COLUNAS = [
  * (backend.py:964). O cálculo roda no worker; ver `lib/burt-furos`.
  */
 export function FurosEstruturais() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const docs = useSabemosStore((s) => s.docs);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
   const { calcularFuros } = useSnaWorker();
   const task = useAtividade('furos-estruturais');
   const calculando = emExecucao(task);

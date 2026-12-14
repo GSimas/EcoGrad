@@ -62,7 +62,7 @@ export interface RelatorioJson {
   limites: readonly string[];
   secoes: SecaoJson[];
   documentos: {
-    /** O que cada registro traz, para quem lê o arquivo sem abrir o EcoGrad. */
+    /** O que cada registro traz, para quem lê o arquivo sem abrir o Sabemos. */
     campos: readonly string[];
     resumosIncluidos: boolean;
     total: number;
@@ -198,7 +198,7 @@ export function montarRelatorioJson(
     gerado: {
       em: contexto.geradoEm.toISOString(),
       carimbo: carimboDeData(contexto.geradoEm),
-      ferramenta: 'EcoGrad · Ecologia do Conhecimento · UFSC',
+      ferramenta: 'Sabemos · Ecologia do Conhecimento · UFSC',
     },
     base: {
       versao: contexto.baseVersao,

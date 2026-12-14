@@ -7,7 +7,7 @@ export type FormatoApi = 'openai' | 'anthropic' | 'google';
 export interface Provedor { id: string; nome: string; formato: FormatoApi; baseUrl: string; modelo: string; chaves: string }
 export interface ConfigIA { provedor: string; modelo: string; baseUrl: string; chave: string }
 
-/** Pontos de partida editáveis: o nome do modelo pode mudar no provedor sem nova versão do EcoGrad. */
+/** Pontos de partida editáveis: o nome do modelo pode mudar no provedor sem nova versão do Sabemos. */
 export const PROVEDORES: readonly Provedor[] = [
   { id: 'openai', nome: 'OpenAI', formato: 'openai', baseUrl: 'https://api.openai.com/v1', modelo: 'gpt-5-mini', chaves: 'https://platform.openai.com/api-keys' },
   { id: 'anthropic', nome: 'Anthropic', formato: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', modelo: 'claude-opus-5', chaves: 'https://console.anthropic.com/settings/keys' },
@@ -25,6 +25,7 @@ export const PROVEDORES: readonly Provedor[] = [
  * com a chave do projeto, para quem ainda não tem provedor. Fica fora de
  * `PROVEDORES` porque não é escolha do seletor — é o botão "experimentar".
  */
+// O `id` vem do nome anterior da plataforma e fica gravado nas preferências de IA: mantido de propósito.
 export const CORTESIA: Provedor = { id: 'ecograd', nome: 'UFSCão de cortesia', formato: 'openai', baseUrl: '/.netlify/functions/ia-cortesia', modelo: 'deepseek-flash', chaves: '' };
 export const ehCortesia = (c: { provedor: string } | null | undefined) => c?.provedor === CORTESIA.id;
 export const configCortesia = (): ConfigIA => ({ provedor: CORTESIA.id, modelo: CORTESIA.modelo, baseUrl: CORTESIA.baseUrl, chave: '' });
@@ -47,7 +48,7 @@ export function validarConfigIA(c: ConfigIA): string | null {
   return null;
 }
 
-/** Monta a chamada direta do navegador ao provedor: a chave nunca passa pelos servidores do EcoGrad. */
+/** Monta a chamada direta do navegador ao provedor: a chave nunca passa pelos servidores do Sabemos. */
 export function requisicaoChat(c: ConfigIA, sistema: string, mensagens: readonly ChatMessage[], etapa?: EtapaIA): { url: string; init: RequestInit } {
   const base = c.baseUrl.trim().replace(/\/+$/, '');
   const modelo = c.modelo.trim(), chave = c.chave.trim();
@@ -115,6 +116,7 @@ export async function lerStreamChat(body: ReadableStream<Uint8Array>, formato: F
   } finally { signal.removeEventListener('abort', abort); await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
 
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const PREFERENCIAS = 'ecograd-ia-byok-v1', SEGREDO = 'ecograd-ia-chave-v1';
 export type ConfigSalva = ConfigIA & { lembrar: boolean };
 /** A chave fica na sessão da aba, ou neste navegador quando o usuário pede para lembrar. */
@@ -137,10 +139,11 @@ export function esquecerChaveIA() {
 /**
  * Login com OpenRouter (OAuth PKCE): o usuário autoriza no site do OpenRouter e
  * volta com um código que o navegador troca por uma chave de API da conta dele.
- * A troca vai direto ao OpenRouter; o EcoGrad não vê a chave nem o código.
+ * A troca vai direto ao OpenRouter; o Sabemos não vê a chave nem o código.
  * A página inteira sai e volta, e a análise sobrevive porque a sessão grava no
  * `pagehide` e se recupera na carga.
  */
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const PKCE = 'ecograd-openrouter-pkce';
 let falhaLogin = false;
 const OPENROUTER = PROVEDORES.find((p) => p.id === 'openrouter')!;
@@ -152,7 +155,7 @@ export async function entrarComOpenRouter(lembrar: boolean, modelo: string) {
   sessionStorage.setItem(PKCE, JSON.stringify({ verificador, lembrar, modelo, hash: location.hash }));
   // Sem o hash: o OpenRouter acrescenta `?code=` ao fim da URL, e depois de um `#` ele cairia dentro do hash.
   const volta = location.origin + location.pathname;
-  location.assign(`https://openrouter.ai/auth?${new URLSearchParams({ callback_url: volta, code_challenge: desafio, code_challenge_method: 'S256', key_label: 'EcoGrad' })}`);
+  location.assign(`https://openrouter.ai/auth?${new URLSearchParams({ callback_url: volta, code_challenge: desafio, code_challenge_method: 'S256', key_label: 'Sabemos' })}`);
 }
 
 /** Na carga do app: conclui um login pendente, se a URL trouxer o código. */
@@ -179,7 +182,7 @@ export const falhouLoginOpenRouter = () => falhaLogin;
 export interface ModeloOpenRouter { id: string; nome: string; gratis: boolean }
 /**
  * O catálogo vivo do OpenRouter: modelo novo lá aparece aqui sem nova versão do
- * EcoGrad. O endpoint é público e aceita chamada do navegador; não leva a chave.
+ * Sabemos. O endpoint é público e aceita chamada do navegador; não leva a chave.
  * O roteador grátis vem primeiro, depois os modelos grátis, depois o resto.
  */
 export async function modelosOpenRouter(signal?: AbortSignal): Promise<ModeloOpenRouter[]> {

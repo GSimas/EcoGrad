@@ -348,7 +348,7 @@ grant execute on function contar_acervo, serie_anual(text), recorte_da_colecao(t
   buscar_texto(text, int), consulta_expandida(text), tesauro(text, int) to anon, authenticated;
 
 -- ============================================================================
--- Fase A0 do ADR 004: o índice enriquecido com o que o EcoGrad calcula.
+-- Fase A0 do ADR 004: o índice enriquecido com o que o Sabemos calcula.
 --
 -- Duas origens, e a diferença importa:
 --
@@ -397,7 +397,7 @@ create table rede_metrica (
 create index rede_metrica_pessoa_idx on rede_metrica (pessoa_id, escopo);
 create index rede_metrica_rotulo_idx on rede_metrica (rotulo, escopo);
 create index rede_metrica_colecao_idx on rede_metrica (colecao, tipo);
-comment on table rede_metrica is 'Métricas da rede documento–pessoa–palavra-chave–macrotema do EcoGrad (sna-engine.ts), calculadas sobre o acervo inteiro (escopo=acervo) e sobre cada coleção sozinha (escopo=colecao). O valor depende do escopo: a intermediação de alguém no acervo não é a mesma que dentro da sua coleção. Coorientadores não são nós desta rede. Nomes de pessoa já unificados.';
+comment on table rede_metrica is 'Métricas da rede documento–pessoa–palavra-chave–macrotema do Sabemos (sna-engine.ts), calculadas sobre o acervo inteiro (escopo=acervo) e sobre cada coleção sozinha (escopo=colecao). O valor depende do escopo: a intermediação de alguém no acervo não é a mesma que dentro da sua coleção. Coorientadores não são nós desta rede. Nomes de pessoa já unificados.';
 comment on column rede_metrica.grau is 'Degree centrality normalizada (0 a 1).';
 comment on column rede_metrica.intermediacao is 'Betweenness centrality; aproximada por amostragem de pivôs acima de 1.500 nós, com semente fixa.';
 comment on column rede_metrica.proximidade is 'Closeness centrality; aproximada por 256 pivôs acima de 4.000 nós.';

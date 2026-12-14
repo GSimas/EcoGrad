@@ -6,7 +6,7 @@ import { emExecucao, useAtividade, useSnaWorker } from '@/hooks/useSnaWorker';
 import { useSessionField } from '@/hooks/useSessionField';
 import { baixarArquivo, formatarNumero } from '@/lib/utils';
 import { EXTENSAO_GRAFO, FORMATOS_GRAFO, MIME_GRAFO, type FormatoGrafo } from '@/lib/exportar-grafo';
-import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
+import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 
 /** Nome de arquivo derivado da análise ativa, sem acentos nem espaços. */
@@ -18,7 +18,7 @@ function nomeArquivo(rotulo: string, formato: FormatoGrafo): string {
     .replace(/^-+|-+$/g, '')
     .toLowerCase()
     .slice(0, 60);
-  return `ecograd-rede-${base || 'selecao'}.${EXTENSAO_GRAFO[formato]}`;
+  return `sabemos-rede-${base || 'selecao'}.${EXTENSAO_GRAFO[formato]}`;
 }
 
 /**
@@ -27,8 +27,8 @@ function nomeArquivo(rotulo: string, formato: FormatoGrafo): string {
  * download de `pages/1_Avançado.py:460-480`.
  */
 export function ExportarRede() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const rotulo = useEcoGradStore(rotuloAnaliseAtiva);
+  const docs = useSabemosStore((s) => s.docs);
+  const rotulo = useSabemosStore(rotuloAnaliseAtiva);
   const { exportarGrafoGlobal } = useSnaWorker();
   const task = useAtividade('exportar-grafo');
   const exportando = emExecucao(task);
@@ -50,7 +50,7 @@ export function ExportarRede() {
         <p>O arquivo é montado em segundo plano e o download começa sozinho ao terminar. Redes grandes levam alguns segundos.</p>
         <div className="space-y-2">
           <p>Sai a <strong>rede global completa</strong> da seleção ativa: um nó por documento, autor, orientador, palavra-chave, macrotema e artefato da ontologia, e uma aresta para cada vínculo entre o documento e essas entidades. Não é o recorte visual dos grafos desenhados na tela, que limitam o desenho aos nós de maior grau.</p>
-          <p>Cada nó leva o atributo <code>tipo</code>, que é a categoria usada em todo o EcoGrad. O grafo é não-dirigido e sem pesos: uma aresta existe ou não existe, e repetições do mesmo par não a duplicam. Métricas de centralidade <strong>não</strong> vão no arquivo — recalcule-as na ferramenta de destino, para que sejam as dela.</p>
+          <p>Cada nó leva o atributo <code>tipo</code>, que é a categoria usada em todo o Sabemos. O grafo é não-dirigido e sem pesos: uma aresta existe ou não existe, e repetições do mesmo par não a duplicam. Métricas de centralidade <strong>não</strong> vão no arquivo — recalcule-as na ferramenta de destino, para que sejam as dela.</p>
           <p>O identificador do nó é o texto da entidade como está nos metadados, com as fusões de pessoa desta sessão já aplicadas. Homônimos continuam colapsados num nó só, e grafias diferentes da mesma pessoa continuam separadas, salvo o que você tenha unificado.</p>
           <p>GEXF e GraphML são XML e abrem direto no Gephi. JSON node-link segue o formato do <code>networkx.node_link_data</code>, que o Cytoscape e o D3 leem.</p>
         </div>

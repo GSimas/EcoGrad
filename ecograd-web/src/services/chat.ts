@@ -1,4 +1,4 @@
-import { conversaVazia, useEcoGradStore } from '../stores/useEcoGradStore';
+import { conversaVazia, useSabemosStore } from '../stores/useSabemosStore';
 import { herdadoDaTelaInicial, historicoEnviado, LIMITE_MENSAGEM } from '../lib/ia-contexto';
 import { CHAVE_CONVERSA_ACERVO, turnosHerdados } from '../lib/ufscao-acervo';
 import { promptConsultor, type DossieConsultor } from '../lib/consultor-prompt';
@@ -8,10 +8,10 @@ import type { ChatMessage } from '../types';
 type ConversaDaTelaInicial=ReadonlyArray<{pergunta:string;texto:string;aprofundamento?:{texto:string}}>;
 let controller:AbortController|null=null;
 export function interromperConversa(){controller?.abort();}
-export function limparConversa(){controller?.abort();controller=null;const entrada=useEcoGradStore.getState().chat.entrada;useEcoGradStore.setState({chat:{...conversaVazia(),entrada}});}
+export function limparConversa(){controller?.abort();controller=null;const entrada=useSabemosStore.getState().chat.entrada;useSabemosStore.setState({chat:{...conversaVazia(),entrada}});}
 /** BYOK: a chamada sai do navegador direto para o provedor escolhido pelo usuário. */
 export async function enviarMensagem(dossie:DossieConsultor,repetir=false,config:ConfigIA|null=lerConfigIA()){
- const {chat,analysisId,setChat}=useEcoGradStore.getState();
+ const {chat,analysisId,setChat}=useSabemosStore.getState();
  if(chat.streaming||(chat.contexto&&chat.contexto!==analysisId))return;
  if(!repetir&&(!chat.entrada.trim()||chat.entrada.length>LIMITE_MENSAGEM))return;
  if(repetir&&(!chat.tentativa||chat.tentativa.contexto!==analysisId))return;
@@ -20,7 +20,7 @@ export async function enviarMensagem(dossie:DossieConsultor,repetir=false,config
  const provedor=provedorPorId(config.provedor);
  const request=new AbortController();controller=request;
  const historico:ChatMessage[]=repetir?chat.tentativa!.historico:[...chat.mensagens,...(chat.parcial?[{role:'assistant' as const,content:`[Resposta parcial interrompida] ${chat.parcial}`}]:[]),{role:'user',content:chat.entrada.trim()}];
- const atualizar=(v:Parameters<typeof setChat>[0])=>{if(controller===request&&useEcoGradStore.getState().analysisId===analysisId)setChat(v);};
+ const atualizar=(v:Parameters<typeof setChat>[0])=>{if(controller===request&&useSabemosStore.getState().analysisId===analysisId)setChat(v);};
  atualizar({mensagens:historico,entrada:repetir?chat.entrada:'',parcial:'',erro:null,streaming:true,contexto:analysisId,tentativa:{historico,contexto:analysisId},parciaisAnteriores:repetir&&chat.parcial?[...(chat.parciaisAnteriores??[]),chat.parcial]:chat.parciaisAnteriores});
  let acumulado='';
  try{
@@ -28,7 +28,7 @@ export async function enviarMensagem(dossie:DossieConsultor,repetir=false,config
   const pergunta=[...historico].reverse().find(m=>m.role==='user')?.content??'';
   // A conversa da tela inicial entra antes da do painel, e só na solicitação:
   // guardar em `chat.mensagens` a mostraria duas vezes na tela.
-  const herdados=herdadoDaTelaInicial(turnosHerdados((useEcoGradStore.getState().ui[CHAVE_CONVERSA_ACERVO] as ConversaDaTelaInicial)??[]));
+  const herdados=herdadoDaTelaInicial(turnosHerdados((useSabemosStore.getState().ui[CHAVE_CONVERSA_ACERVO] as ConversaDaTelaInicial)??[]));
   const {url,init}=requisicaoChat(config,promptConsultor(dossie,pergunta,herdados.length/2),[...herdados,...historicoEnviado(historico)],'conversar');
   if(new TextEncoder().encode(String(init.body)).length>1500000)throw new Error('Contexto excede 1,5 MB. Reduza a seleção de coleções antes de consultar.');
   let response:Response;
@@ -41,4 +41,4 @@ export async function enviarMensagem(dossie:DossieConsultor,repetir=false,config
  }catch(e){atualizar({erro:request.signal.aborted?'Resposta interrompida por você. Pergunta e texto parcial preservados.':`${e instanceof Error?e.message:'Falha na resposta.'} Pergunta e texto parcial preservados.`});}
  finally{atualizar({streaming:false});if(controller===request)controller=null;}
 }
-useEcoGradStore.subscribe((s,p)=>{if(s.analysisId!==p.analysisId){interromperConversa();controller=null;if(s.chat.streaming)useEcoGradStore.getState().setChat({streaming:false,erro:'Interrompida porque a análise mudou. A conversa anterior foi preservada.'});}});
+useSabemosStore.subscribe((s,p)=>{if(s.analysisId!==p.analysisId){interromperConversa();controller=null;if(s.chat.streaming)useSabemosStore.getState().setChat({streaming:false,erro:'Interrompida porque a análise mudou. A conversa anterior foi preservada.'});}});

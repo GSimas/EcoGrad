@@ -1,7 +1,7 @@
 /**
  * O PDF de um trabalho, no repositório da UFSC.
  *
- * O EcoGrad não hospeda nem serve arquivo nenhum: o endereço aponta para o
+ * O Sabemos não hospeda nem serve arquivo nenhum: o endereço aponta para o
  * repositório, e é o navegador de quem lê que vai buscá-lo lá. O controle de
  * acesso (embargo, restrição) continua sendo do repositório, e a estatística de
  * download também.
@@ -83,7 +83,7 @@ export interface PdfDoTrabalho {
  * Os PDFs abertos do trabalho, na ordem do repositório.
  *
  * Um item pode ter mais de um — é comum o trabalho vir acompanhado da ata de
- * defesa assinada, ou de pranchas. Quem lê escolhe; o EcoGrad não tenta adivinhar
+ * defesa assinada, ou de pranchas. Quem lê escolhe; o Sabemos não tenta adivinhar
  * qual é "o" trabalho, porque o metadado não diz.
  */
 export function pdfsDoTrabalho(doc: Documento): PdfDoTrabalho[] {

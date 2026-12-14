@@ -112,8 +112,8 @@ test('o registro exportado usa os nomes de campo da base e omite o que esta vazi
 
 test('o arquivo declara formato, versao, base, limites e os registros completos', () => {
   const relatorio: Relatorio = {
-    titulo: 'EcoGrad · Relatório da análise',
-    arquivo: 'ecograd-relatorio-2026-09-22.json',
+    titulo: 'Sabemos · Relatório da análise',
+    arquivo: 'sabemos-relatorio-2026-09-22.json',
     capa: [{ tipo: 'titulo', texto: 'Capa' }],
     corpo: [{ tipo: 'titulo', texto: 'Dashboard' }, { tipo: 'tabela', titulo: 'T', colunas: ['a'], linhas: [['1']] }],
   };

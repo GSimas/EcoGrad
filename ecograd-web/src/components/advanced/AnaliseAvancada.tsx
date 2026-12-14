@@ -4,7 +4,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { RecorteAtivo } from '@/components/layout/RecorteAtivo';
 import { ABAS_AVANCADA, ROTULOS_ABA, type AbaAvancada } from '@/lib/navigation';
-import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
+import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
 import { MapaTematico } from '@/components/exploration/MapaTematico';
 import { EspacoTopologico } from '@/components/exploration/EspacoTopologico';
 import { FurosEstruturais } from '@/components/exploration/FurosEstruturais';
@@ -77,7 +77,7 @@ const BLOCOS_ABA: Record<AbaAvancada, Bloco[]> = {
 };
 
 /**
- * Análise Avançada — a tela estrutural, temporal e conceitual do EcoGrad.
+ * Análise Avançada — a tela estrutural, temporal e conceitual do Sabemos.
  *
  * Reúne o que antes eram três páginas separadas (Exploração Global, Foresight e
  * Memética) em abas agrupadas por pergunta, e não por origem: a propagação dos
@@ -88,8 +88,8 @@ const BLOCOS_ABA: Record<AbaAvancada, Bloco[]> = {
  * muitos aqui — carregam sob demanda, em vez de todos de uma vez.
  */
 export function AnaliseAvancada() {
-  const rotulo = useEcoGradStore(rotuloAnaliseAtiva);
-  const docs = useEcoGradStore((s) => s.docs);
+  const rotulo = useSabemosStore(rotuloAnaliseAtiva);
+  const docs = useSabemosStore((s) => s.docs);
 
   return (
     <div className="space-y-6">

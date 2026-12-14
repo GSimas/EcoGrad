@@ -47,12 +47,24 @@ yLDZd5PHiO/JWBFL3g2XVFgKmDVlKsBkqLs/NR18/RWv0d7YKTVVfhc64gdXQAMt
 Lyso4S/KfU1hV0inHITEfil4
 -----END CERTIFICATE-----
 `;
-const agenteCapes = new Agent({ ca: [...rootCertificates, INTERMEDIARIO_CAPES] });
+let agenteCapes: Agent | undefined;
+
+/** No Cloudflare Workers não há Agent com CA própria: lá a busca vai por fetch(). */
+const emWorkers = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+
+async function carregarPorFetch(url: URL): Promise<unknown> {
+  const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+  if (r.status !== 200) throw new Error(`A CAPES respondeu com HTTP ${r.status}.`);
+  try { return await r.json(); } catch { throw new Error('A CAPES retornou uma resposta inválida.'); }
+}
 
 export function carregarPaginaCapes(url: URL): Promise<unknown> {
+  if (emWorkers) return carregarPorFetch(url);
+  agenteCapes ??= new Agent({ ca: [...rootCertificates, INTERMEDIARIO_CAPES] });
+  const agente = agenteCapes;
   return new Promise((resolve, reject) => {
     const req = get(url, {
-      agent: agenteCapes,
+      agent: agente,
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(10000),
     }, (res) => {

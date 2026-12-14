@@ -4,7 +4,7 @@ import { Compass, Play, X } from 'lucide-react';
 import { carregarCobertura } from '@/lib/colecoes';
 import { useAparencia } from '@/services/aparencia';
 import { iniciarTour } from '@/services/tour';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { CHAVE_TOUR, escolherColecaoDemo, tourJaVisto, tamanhoLegivel } from '@/lib/tour';
 
 /** Marca no navegador, não na sessão: o convite não pode voltar a cada aba nova. */
@@ -20,7 +20,7 @@ function marcarVisto() {
  */
 export function useTourGuiado() {
   const { reduzir } = useAparencia();
-  const temAnalise = useEcoGradStore((s) => s.dadosCarregados);
+  const temAnalise = useSabemosStore((s) => s.dadosCarregados);
   const encerrar = useRef<(() => void) | null>(null);
   const [oferecendo, setOferecendo] = useState(false);
 

@@ -1,4 +1,4 @@
-# EcoGrad — plano de homologação
+# Sabemos — plano de homologação
 
 Preparado em 12/09/2026 conforme [AVALIACAO-INTEGRADA.md](AVALIACAO-INTEGRADA.md). Estado: **preparado para execução humana; não homologado e não publicado**. Resultados desta rodada: [RELATORIO-HOMOLOGACAO.md](RELATORIO-HOMOLOGACAO.md). Publicação: [REVISAO-PUBLICACAO.md](REVISAO-PUBLICACAO.md).
 
@@ -8,7 +8,7 @@ Recrutar 5–8 pessoas: dois candidatos à pós-graduação, um estudante de gra
 
 O responsável pelo produto (usuário) confirma participantes, disponibilidade, aparelhos, facilitador e revisor científico. O facilitador lê tarefas e cronometra; observador registra evidências. Não foram enviados convites nem agendadas reuniões. Usar P01–P08, sem nomes ou contatos nas evidências do repositório. Pedir consentimento para observação e autorização separada para eventual gravação; permitir desistência, não gravar por padrão. Guardar contatos e consentimento fora do repositório.
 
-Convite pronto para o responsável enviar: “Estamos avaliando o EcoGrad, uma ferramenta para explorar trabalhos acadêmicos da UFSC. Convidamos você para uma sessão de 60–75 minutos, usando seu dispositivo e recursos de acessibilidade habituais. Avaliaremos a ferramenta, não seu desempenho. A participação é voluntária e você pode fazer pausas ou encerrar quando desejar. Há interesse e disponibilidade? Informe apenas os recursos necessários para participar.”
+Convite pronto para o responsável enviar: “Estamos avaliando o Sabemos, uma ferramenta para explorar trabalhos acadêmicos da UFSC. Convidamos você para uma sessão de 60–75 minutos, usando seu dispositivo e recursos de acessibilidade habituais. Avaliaremos a ferramenta, não seu desempenho. A participação é voluntária e você pode fazer pausas ou encerrar quando desejar. Há interesse e disponibilidade? Informe apenas os recursos necessários para participar.”
 
 Agenda relativa, a confirmar: D0 validar ambiente e fazer piloto; D1–D3 executar sessões; D4 consolidar achados e curadoria da IA; D5 corrigir bloqueios e repetir tarefas afetadas; só depois decidir aceite. Não são compromissos já agendados.
 
@@ -24,7 +24,7 @@ Ler: “Pense em voz alta quando confortável. Tente como faria sozinho; pode de
 | --- | --- | --- |
 | T1 | Você quer estudar Administração. Compare as coleções de nomes semelhantes e explique qual recorte escolheria antes de carregar. Depois prepare o recorte combinado indicado para esta sessão. | Distinguir nome completo, ID, volume, período e PPG/TCC; alterar seleção sem aplicar não muda análise. |
 | T2 | Você tem interesse em biodiversidade. Encontre uma pessoa e um trabalho que ajudem a investigar esse tema. Explique por quê. | Fonte para a afinidade; não confundir centralidade com qualidade ou vínculo/disponibilidade atual. |
-| T3 | Localize o resumo do trabalho escolhido e a fonte original. Explique o que ainda precisaria conferir fora do EcoGrad. | Resumo, link exato, contexto bibliográfico; tratar acesso externo separadamente. |
+| T3 | Localize o resumo do trabalho escolhido e a fonte original. Explique o que ainda precisaria conferir fora do Sabemos. | Resumo, link exato, contexto bibliográfico; tratar acesso externo separadamente. |
 | T4 | Investigue como um termo muda no tempo, altere o período e guarde os dados encontrados. Explique os limites da conclusão. | Radar, períodos efetivos, cobertura, exportação com contexto; não inferir previsão garantida. |
 | T5 | Consulte programas CAPES de Odontologia. Restrinja as notas até não restar resultado e depois recupere a consulta. | Nenhuma nota = zero; código/fonte/data/modalidade; TCC não recebe nota de PPG. |
 | T6 | Saia de uma exploração para um trabalho/pessoa e depois retome o ponto anterior. | Voltar/avançar, filtro/termo/zoom preservados; pessoa reconhece a origem. |

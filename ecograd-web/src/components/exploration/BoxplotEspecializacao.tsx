@@ -15,7 +15,7 @@ import {
   TIPOS_BOXPLOT,
   type TipoBoxplot,
 } from '@/lib/boxplot-ql';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { EChartsOption } from 'echarts';
 import type { TipoBusca } from '@/types';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
@@ -29,8 +29,8 @@ const MAXIMO = 5;
  * (backend.py:1862).
  */
 export function BoxplotEspecializacao() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const docs = useSabemosStore((s) => s.docs);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
   const [tipo, setTipo] = useSessionField<TipoBoxplot>('grafico.boxplot-ql.tipo', 'Orientador');
   const [selecionadas, setSelecionadas] = useSessionField<string[]>('grafico.boxplot-ql.entidades', []);
 

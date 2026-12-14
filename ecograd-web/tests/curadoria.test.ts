@@ -6,7 +6,7 @@ import { hashResumo } from '../src/lib/ia-evidencias';
 import { identidadeDocumento } from '../src/lib/ontologia-importacao';
 import { iaVazia, recuperarIA, type ItemExtracao } from '../src/lib/ia-state';
 import { encode, decode } from '../src/lib/session-codec';
-import { useEcoGradStore as store } from '../src/stores/useEcoGradStore';
+import { useSabemosStore as store } from '../src/stores/useSabemosStore';
 import type { Documento } from '../src/types';
 
 const resumo='Usamos análise de variância e teste Tukey para comparar os grupos.';

@@ -2,7 +2,7 @@ import type { Documento, IndicesInvertidos } from '@/types';
 import { conjuntosGlobais, construirIndicesInvertidos, normalizarNivel } from '@/lib/entities';
 import { construirPerfisSimilaridade } from '@/lib/similarity';
 import { contar } from '@/lib/foresight-math';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 
 /**
  * Estruturas derivadas de uma base, calculadas uma vez por base e compartilhadas
@@ -70,7 +70,7 @@ export function derivadosDe(docs: Documento[]): Derivados {
 }
 
 export function useDadosDerivados() {
-  return derivadosDe(useEcoGradStore((s) => s.docs));
+  return derivadosDe(useSabemosStore((s) => s.docs));
 }
 
 /** Uma função pura de uma base, calculada uma vez por identidade do array. */

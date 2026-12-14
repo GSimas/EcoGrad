@@ -20,7 +20,7 @@ O ADR 001 já tinha as peças certas — índice derivado, contagem só em SQL, 
 
 **E3 — Embeddings Gemini por função Netlify, com a chave do projeto.** O vetor da pergunta é calculado por uma função Netlify com `GEMINI_API_KEY` do servidor, com limite por origem. É exceção declarada à D10 do ADR 001, restrita a embedding: **a escrita da resposta continua BYOK**, na chave do usuário.
 
-**E4 — O índice guarda o que o EcoGrad calcula (fase A0).** Perfis de pessoa, coleção e palavra-chave, pares de orientação e métricas de rede passam a ser tabelas do índice, com a unidade no nome de cada coluna (`obras_*` × `registros_*`) e comentário em cada tabela. É o que permite ao modelo consultar por SQL sem montar junção — e o que o protege de contar registro como obra.
+**E4 — O índice guarda o que o Sabemos calcula (fase A0).** Perfis de pessoa, coleção e palavra-chave, pares de orientação e métricas de rede passam a ser tabelas do índice, com a unidade no nome de cada coluna (`obras_*` × `registros_*`) e comentário em cada tabela. É o que permite ao modelo consultar por SQL sem montar junção — e o que o protege de contar registro como obra.
 
 **E5 — Unificação automática conservadora agora, curadoria humana depois.** Funde só grafias iguais após normalização e abreviações com **uma única** forma longa compatível e coleção em comum (`unificacaoConservadora`, em `unificacao.ts`). Cada fusão fica em `pessoa_fusao` com o método, para revisão. A Etapa 5 deixa de bloquear perfis de pessoa.
 

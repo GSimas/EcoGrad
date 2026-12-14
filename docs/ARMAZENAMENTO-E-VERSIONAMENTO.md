@@ -39,4 +39,4 @@ Antes de publicar novamente: conferir o diff preparado, criar o commit local e e
 
 ## Próximo prompt
 
-> Revise o diff preparado, crie o commit das alterações do EcoGrad com JSON e Neo4j desativado e apresente o resumo. Não faça push nem deploy ainda. Preserve as pendências de homologação e indique o comando e os cuidados para a próxima publicação.
+> Revise o diff preparado, crie o commit das alterações do Sabemos com JSON e Neo4j desativado e apresente o resumo. Não faça push nem deploy ainda. Preserve as pendências de homologação e indique o comando e os cuidados para a próxima publicação.

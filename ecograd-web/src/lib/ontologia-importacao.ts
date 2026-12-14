@@ -4,6 +4,7 @@ export const COLUNAS_ONTOLOGIA = ['Teorias e Modelos', 'Ferramentas e Artefatos'
 export const CHAVES_ONTOLOGIA = ['teorias_e_modelos', 'ferramentas_e_artefatos', 'metodos_e_tecnicas'] as const;
 export const MAX_ARQUIVO = 2 * 1024 * 1024;
 export const MAX_LINHAS = 2000;
+// Identificador `ecograd-*` do nome anterior da plataforma: mantido de propósito, para arquivos já exportados continuarem reconhecidos.
 export const FORMATO_ONTOLOGIA = 'ecograd-ontologia-v1';
 /** Source identity within its collection; fallback uses exact bibliographic metadata, never array position or ontology. */
 export async function identidadeDocumento(d: Documento): Promise<string> {

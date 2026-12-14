@@ -6,7 +6,7 @@ import { carregarCobertura } from '@/lib/colecoes';
 /**
  * O convite que uma nuvem de palavras faz ao ser clicada.
  *
- * Toda nuvem do EcoGrad passa por aqui, para o clique significar a mesma coisa
+ * Toda nuvem do Sabemos passa por aqui, para o clique significar a mesma coisa
  * em qualquer uma delas. Um termo de nuvem não é necessariamente uma entidade do
  * acervo — a nuvem conta palavras de títulos e resumos, não só palavras-chave
  * declaradas —, então o clique não age: ele pergunta. O modal diz antes quantas

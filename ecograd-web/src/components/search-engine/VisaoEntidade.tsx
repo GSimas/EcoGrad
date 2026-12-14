@@ -10,7 +10,7 @@ import { carregarIndiceOrientacoes, orientacoesDe, orientacoesLocais, temOrienta
 import { itemDoAcervo } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { abrirEscolhaDoAcervo } from '@/services/abrir-item';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { BookOpenText, ChartColumn, ChevronRight, GraduationCap, Handshake, Layers3, Tag, UserRound, UsersRound } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { CarregarDoAcervo } from './CarregarDoAcervo';
@@ -62,9 +62,9 @@ function BotoesDossie({ termo, graficos, trabalhos, orientados }: { termo: strin
 }
 
 export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo: TipoBusca; docs: readonly Documento[]; termo: string; analises?: ReactNode; graficos?: ReactNode }) {
-  const tcc = useEcoGradStore((s) => s.cursosTccSelecionados);
-  const navegar = useEcoGradStore((s) => s.navegarPara);
-  const base = useEcoGradStore((s) => s.docs);
+  const tcc = useSabemosStore((s) => s.cursosTccSelecionados);
+  const navegar = useSabemosStore((s) => s.navegarPara);
+  const base = useSabemosStore((s) => s.docs);
   // Papéis que este nome exerce na base inteira — e não só nos `docs` do recorte
   // atual, que num dossiê de papel trariam apenas aquele papel de volta.
   const papeis = useMemo(() => {
@@ -151,7 +151,7 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
 }
 /** Baixado uma vez por versão da base, só quando um perfil de pessoa aparece. */
 function useIndiceOrientacoes() {
-  const versao = useEcoGradStore((s) => s.baseVersion);
+  const versao = useSabemosStore((s) => s.baseVersion);
   return useQuery({
     queryKey: ['indice-orientacoes', versao],
     queryFn: ({ signal }) => carregarIndiceOrientacoes(signal),
@@ -169,11 +169,11 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
  */
 function Orientados({ termo }: { termo: string }) {
   const pessoa = termo.trim();
-  const navegar = useEcoGradStore((s) => s.navegarPara);
-  const base = useEcoGradStore((s) => s.docs);
-  const carregando = useEcoGradStore((s) => s.carregando);
-  const mensagem = useEcoGradStore((s) => s.mensagemCarregamento);
-  const erroCarregamento = useEcoGradStore((s) => s.erroCarregamento);
+  const navegar = useSabemosStore((s) => s.navegarPara);
+  const base = useSabemosStore((s) => s.docs);
+  const carregando = useSabemosStore((s) => s.carregando);
+  const mensagem = useSabemosStore((s) => s.mensagemCarregamento);
+  const erroCarregamento = useSabemosStore((s) => s.erroCarregamento);
   const queryClient = useQueryClient();
   const { data: indice, isError } = useIndiceOrientacoes();
   const [abrindo, setAbrindo] = useState<{ nome: string; erro?: string } | null>(null);

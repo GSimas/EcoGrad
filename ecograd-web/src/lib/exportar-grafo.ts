@@ -120,7 +120,7 @@ export function grafoParaGexf(g: Graph): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gexf xmlns="http://www.gexf.net/1.2draft" version="1.2">
   <meta lastmodifieddate="${new Date().toISOString().slice(0, 10)}">
-    <creator>EcoGrad</creator>
+    <creator>Sabemos</creator>
     <description>Rede global da seleção ativa</description>
   </meta>
   <graph defaultedgetype="undirected" mode="static">
