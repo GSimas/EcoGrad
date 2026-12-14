@@ -280,6 +280,28 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   `title` quando existe, o que também enriquece a dica da rede memética.
 - **Saíram** `construirGrafoHistorico`, `useGrafoHistorico`, os controles de profundidade e de tamanho por
   centralidade da órbita.
+- **Correção (mesmo dia): a órbita ficava só com os rótulos depois de "Reiniciar".** O ECharts (`layout: 'none'`)
+  enquadra a caixa dos nós, e não o círculo. Em 2004, Nicolazzi tem um vizinho só, bem em cima do foco, e
+  `cos(-π/2)·100` dá 6e-15. A proteção do ECharts só pega largura exatamente 0, então a escala x foi a 1e17 e os nós,
+  compensados por `1/escalaX` (`getNodeGlobalScale`), sumiram. No ano seguinte, a animação do grupo de 1e17 até ~3
+  termina em `1e17 + (3 − 1e17) = 0`, e a escala x fica presa em 0 até o gráfico remontar: rótulos em leque numa
+  coluna, sem nós nem arestas. Isso persistia ao recarregar e ao reabrir, porque `orbita.ano` é campo de sessão.
+  Arredondar a posição não basta: com largura 0 o ECharts soma ±1, e a escala vira 324×4,6, que achata os nós.
+  Agora duas âncoras invisíveis em (±RAIO, ±RAIO) fixam a caixa no círculo inteiro, e a escala é a mesma em todo
+  ano. Conferido no preview, em desktop e celular, depois de recarregar, reabrir e reiniciar o servidor de dev.
+- **A "barra de botões cortada sob o cabeçalho" do mesmo print era só rolagem.** O corpo da `Janela` rola numa área
+  própria abaixo do cabeçalho `shrink-0`, sem sobreposição; com a rolagem no topo, a barra aparece inteira.
+- **Botões de câmera na órbita (zoom +/−, restaurar, quatro setas), no padrão da `RedeInterativa`:** ícones lucide,
+  `btn h-11 w-11`, `aria-label` e `title`, no `rodape` do `Grafico`. Eles mudam `zoom`/`center` da série por
+  `setOption`. O `graphRoam` não serve: é `update: 'none'`, altera o modelo sem redesenhar. O `mesclar` mantém a
+  câmera entre anos, e restaurar é `center: null, zoom: 1` (com as âncoras, o centro padrão é o foco). O
+  `scaleLimit` da série repete os limites dos botões (0,3 a 8).
+- **Ponto de atenção: arrastar, roda e pinça do ECharts só valem sobre a área ocupada pelos nós** (`pointerChecker`
+  do `GraphView`). Depois de mover para longe, o gesto num canto vazio é ignorado; os botões cobrem esse caso.
+- **No celular o desenho (560 px) rola de lado:** restaurar e a montagem centralizam essa faixa, senão o foco
+  ficava na borda direita da tela.
+- Lição: com `layout: 'none'`, a caixa dos nós decide a escala. Se os dados podem ficar todos alinhados, fixe a
+  caixa (âncoras) em vez de confiar na proteção contra largura zero.
 
 ## 2026-12-13 · UFSCão em tela cheia
 
@@ -339,6 +361,19 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   aplica o clique numa microtarefa: leia depois de `await` com `setTimeout(0)`, não logo após `click()`. Para ver
   quadros intermediários, `pause()` e `currentTime`. O HMR das outras sessões remonta o painel: busque o elemento
   de novo a cada passo.
+
+## 2026-12-13 · Botão "Nova análise" na tela inicial
+
+- **`novaConsulta()` já existia no store e ninguém a chamava.** O botão reaproveita a função: ela zera base, seleção,
+  recorte, IA e conversa e troca o `analysisId`. As atividades em segundo plano saem sozinhas, porque
+  `services/calculos` limpa as tarefas quando `docs` e a seleção mudam. O checkpoint vazio é gravado pela
+  inscrição de `services/session`, e depois de recarregar a análise não volta (conferido no preview).
+- **As sínteses da IA (`['sintese', …]` no React Query) não estão no store, mas vão no checkpoint.** Sem
+  `removeQueries` elas voltariam depois de recarregar. A seleção pendente da `BuscaGlobal` é estado local: a busca
+  é remontada com `key` para esquecê-la.
+- **Ponto de atenção: uma confirmação cujo botão de abrir some com a ação deixa o foco perdido.** O Radix devolve o
+  foco ao gatilho, que já não existe, e ele caiu num toast qualquer. `Confirmacao`/`Janela` passaram a aceitar
+  `onCloseAutoFocus`, e a tela inicial manda o foco para o campo de busca.
 
 ## 2026-12-14 · Papel de parede do Cristal desfocado
 
