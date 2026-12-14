@@ -473,3 +473,13 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   espelho velho sob carimbo novo na próxima recarga semanal. Ordem certa: `dev` → `main`, depois a rotina.
 - `has_table_privilege('anon', …, 'insert')` dá `true` no Supabase (concessão padrão); quem bloqueia é a
   RLS sem política de escrita. Para conferir, tente o insert como `anon` num bloco que desfaz tudo.
+
+## 2026-12-14 · Recorte carregado e medido no Supabase real
+
+- **A carga foi pelo workflow do índice depois do merge no `main`**, como planejado: o recorte entrou na mesma
+  transação do resto do índice (13 s das duas tabelas em 435 s de carga) e o `indice-conferir` passou.
+- **Medido:** "educação" (3.462 registros) leva 0,77 s no banco, 2,8 s por HTTP e 3,9 MB comprimidos, contra
+  ~45 MB das coleções inteiras. Tabela completa no ADR 005. O teto de 5.000 por pedido segura o pior caso.
+- **Erro meu, sem efeito no app:** conferi "índice desligado" com `import('/src/lib/indice-remoto.ts')` e
+  `m.configRecorteRemoto?.()`. A função mora em `config-indice.ts`; o `?.` engoliu a ausência e devolveu
+  `null`, que parecia a resposta certa. Em verificação, não use `?.` no que está sendo verificado.

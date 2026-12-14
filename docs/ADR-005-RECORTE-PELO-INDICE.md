@@ -48,11 +48,7 @@ correção.
 
 ## Ficou para depois
 
-- **Carregar as tabelas só depois de o `dev` chegar ao `main`.** A rotina semanal roda o código do `main`;
-  enquanto ele não conhece as tabelas do recorte, uma recarga troca a base e o carimbo e deixa o espelho
-  como estava. Vazias, elas não fazem mal: a função devolve zero e o site baixa as coleções.
-- Medir no Supabase real: latência com cache frio, tamanho comprimido na rede, espaço ocupado pelas tabelas.
-- Ligar `VITE_RECORTE_REMOTO=1` no Netlify só depois da carga e do `indice-conferir` passarem.
+- Ligar `VITE_RECORTE_REMOTO=1` no Netlify e conferir no site publicado.
 
 ## Aplicado no Supabase (14/12/2026)
 
@@ -71,3 +67,20 @@ correção.
 - Quando o índice falha e a reserva corta coleções, a análise marca "incompleto" no cartão e diz, no painel
   do recorte, o motivo e quantas coleções ficaram de fora (`recorteIncompleto`, salvo na sessão).
 - "Analisar N coleções inteiras" mostra o tamanho e, acima do orçamento de 10 MiB, pede confirmação.
+- Carregado em 14/12/2026 pelo workflow do índice no `main` (execução 49290847176, sem embeddings, ~10 min):
+  94.288 registros publicados e 757.867 chaves, sem chave órfã; `indice-conferir` passou. Ocupam 193 MB
+  (registros) e 83 MB (chaves); o banco foi de 1.577 para 1.852 MB.
+- Medido como `anon`, com o teto de 3 s:
+
+  | Item | Registros | No banco | HTTP (gzip) | Na rede |
+  |---|---|---|---|---|
+  | um autor | 1 | 8 ms | — | — |
+  | orientador "Barbi, Ivo" | 152 | 63 ms | 1,0 s | 85 KB |
+  | palavra "psicologia" | 1.775 | 227 ms | 1,7 s | 2,2 MB |
+  | palavra "educação" | 3.462 | 767 ms | 2,8 s | 3,9 MB |
+  | palavra "engenharia de produção" | 4.134 | 506 ms | — | — |
+  | as duas palavras juntas (7.492, acima do teto) | 0 | 12 ms | — | — |
+
+- De ponta a ponta, com o app local apontado para o Supabase real: "Barbi, Ivo" abre pelo índice em ~1 s e
+  "educação" em ~3,6 s (3.462 documentos de 109 coleções), sem baixar coleção. Antes, "educação" pedia
+  ~45 MB ou era cortada em 18 coleções. O carimbo confere com o manifesto e os lotes publicados.
