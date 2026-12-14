@@ -1,0 +1,6 @@
+# Fora do deploy no Cloudflare (Workers static assets).
+# As bases completas passam do limite de 25 MiB por arquivo, e o navegador não as
+# baixa: usa as coleções (colecao-*), o catálogo de busca e o índice. O manifest.json
+# continua citando os hashes delas, que é o que o app confere.
+data/base_consolidada_ufsc.json.gz
+data/base_tcc_ufsc.json.gz

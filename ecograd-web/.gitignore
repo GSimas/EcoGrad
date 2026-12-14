@@ -11,3 +11,8 @@ indice-out/
 ca-windows.pem
 bundle-report/
 perf-report/
+
+# Cloudflare: segredos locais do wrangler dev e cache do wrangler
+.dev.vars*
+!.dev.vars.example
+.wrangler/

@@ -554,3 +554,24 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
 - Lição: renomear marca num app com estado no navegador é duas listas — o que o usuário lê muda; o que o navegador
   ou um arquivo exportado guarda fica, ou ganha migração.
+
+## 2026-12-14 · Migração do Netlify para o Cloudflare (Workers com arquivos estáticos)
+
+- **Workers static assets recusa arquivo acima de 25 MiB.** `base_consolidada_ufsc.json.gz` tem
+  42 MB. O navegador não baixa as bases completas (usa coleções, catálogo de busca e índice), então
+  elas ficam fora do deploy por `public/.assetsignore`, que o Vite copia para `dist/`.
+- **`not_found_handling: "single-page-application"` responde antes do Worker, em qualquer modo de
+  requisição.** Um JS que falta em `/assets/` voltava `index.html` com o cache imutável do
+  `_headers`. O Netlify fazia o mesmo com o redirect `/*`. Com `"none"`, o que não existe vai ao
+  Worker, que manda `index.html` só para rota do app e 404 sem cache para arquivo.
+- **O `fetch` do Cloudflare aceita a cadeia TLS incompleta da CAPES**, que no Node precisava do
+  intermediário embutido. `capes-tls.ts` usa `fetch` quando roda em Workers. Testado em produção.
+- **`process.env` funciona no Worker** com `nodejs_compat` e `compatibility_date` de 2025-04-01 em
+  diante: as funções do Netlify rodaram sem trocar a leitura das variáveis.
+- **O `.gitignore` não cobria `.dev.vars`**, o arquivo de segredos locais do `wrangler dev`. Foi
+  acrescentado antes de criar o arquivo. Conferir com `git check-ignore` antes de escrever segredo.
+- **`wrangler login` no Windows escuta só em `[::1]:8976`.** Se o navegador voltar para
+  `localhost` e der "recusou a conexão", trocar `localhost` por `[::1]` no link de retorno. O
+  processo precisa continuar rodando até a autorização.
+- **Listar variáveis pelo MCP do Netlify devolve os segredos dos contextos `dev` e `dev-server`
+  sem máscara.** Não usar `getAllEnvVars` para conferir uma variável só.
