@@ -48,7 +48,6 @@ correção.
 
 ## Ficou para depois
 
-- Ligar `VITE_RECORTE_REMOTO=1` no Netlify e conferir no site publicado.
 
 ## Aplicado no Supabase (14/12/2026)
 
@@ -84,3 +83,6 @@ correção.
 - De ponta a ponta, com o app local apontado para o Supabase real: "Barbi, Ivo" abre pelo índice em ~1 s e
   "educação" em ~3,6 s (3.462 documentos de 109 coleções), sem baixar coleção. Antes, "educação" pedia
   ~45 MB ou era cortada em 18 coleções. O carimbo confere com o manifesto e os lotes publicados.
+- Ligado no site em 14/12/2026: `VITE_RECORTE_REMOTO=1` no Netlify e deploy disparado no painel. No site
+  publicado, numa primeira visita, "Barbi, Ivo" abriu pelo índice em 3,3 s e "educação" em 4,6 s (3.462
+  documentos de 109 coleções), sem baixar coleção e sem erro no console.

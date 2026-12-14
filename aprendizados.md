@@ -483,3 +483,12 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
 - **Erro meu, sem efeito no app:** conferi "índice desligado" com `import('/src/lib/indice-remoto.ts')` e
   `m.configRecorteRemoto?.()`. A função mora em `config-indice.ts`; o `?.` engoliu a ausência e devolveu
   `null`, que parecia a resposta certa. Em verificação, não use `?.` no que está sendo verificado.
+
+## 2026-12-14 · Recorte ligado no site; o Netlify não reconstrói commit só de docs
+
+- **Ponto de atenção: com `base = "ecograd-web"` no `netlify.toml`, o Netlify pula o build quando o commit não
+  toca essa pasta.** Mudar uma variável de ambiente e publicar um commit só de `docs/` não põe a variável no ar.
+  Depois de mudar variável `VITE_*`, dispare o deploy no painel (Deploys → Trigger deploy).
+- **A API do Netlify não transforma variável existente em secreta** (422), e o upsert com outro contexto só
+  espalha o valor por contexto, sem marcar segredo. Marcar como secreta é pelo painel (ou apagar e recriar).
+- No site publicado, primeira visita: "Barbi, Ivo" em 3,3 s e "educação" em 4,6 s, pelo índice, sem coleção baixada.
