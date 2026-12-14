@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DatabaseZap } from 'lucide-react';
 import { Janela } from '@/components/layout/Janela';
 import { Aviso, Carregando } from '@/components/ui/primitives';
-import { itensDaEntidade, MAX_COLECOES_POR_ITEM } from '@/lib/busca-global';
+import { itensDaEntidade, ORCAMENTO_DOWNLOAD_BYTES } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { carregarCobertura } from '@/lib/colecoes';
 import { somarAoRecorte } from '@/lib/recorte';
@@ -111,7 +111,7 @@ export function CarregarDoAcervo({ tipo, termo, registrosNaAnalise }: { tipo: Ti
                 <span className="font-semibold">Analisar só “{termo}” · {plural(todas.length, 'coleção', 'coleções')}{mibTodas !== null && ` · ~${mibTodas.toFixed(1)} MiB`}</span>
                 <span className="block text-left text-xs text-slate-400">Substitui a análise atual pelos trabalhos de “{termo}” em todo o acervo.</span>
               </button>
-              {todas.length > MAX_COLECOES_POR_ITEM && <p className="text-xs text-slate-400">“{termo}” está espalhado em muitas coleções: o download é maior e a análise pode ficar lenta em celulares.</p>}
+              {mibTodas !== null && mibTodas * 1024 * 1024 > ORCAMENTO_DOWNLOAD_BYTES && <p className="text-xs text-slate-400">“{termo}” está espalhado em coleções que somam mais de {ORCAMENTO_DOWNLOAD_BYTES / 1024 / 1024} MiB: o download é maior e a análise pode ficar lenta em celulares.</p>}
               <p className="text-xs text-slate-400">A correspondência é pelo nome, sem diferenciar acentos e maiúsculas. {ehPessoa ? 'Nomes iguais podem representar pessoas diferentes; confira as fontes.' : 'Rótulos iguais podem reunir trabalhos de contextos diferentes.'}</p>
             </>}
         </>}

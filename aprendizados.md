@@ -280,6 +280,28 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   `title` quando existe, o que também enriquece a dica da rede memética.
 - **Saíram** `construirGrafoHistorico`, `useGrafoHistorico`, os controles de profundidade e de tamanho por
   centralidade da órbita.
+- **Correção (mesmo dia): a órbita ficava só com os rótulos depois de "Reiniciar".** O ECharts (`layout: 'none'`)
+  enquadra a caixa dos nós, e não o círculo. Em 2004, Nicolazzi tem um vizinho só, bem em cima do foco, e
+  `cos(-π/2)·100` dá 6e-15. A proteção do ECharts só pega largura exatamente 0, então a escala x foi a 1e17 e os nós,
+  compensados por `1/escalaX` (`getNodeGlobalScale`), sumiram. No ano seguinte, a animação do grupo de 1e17 até ~3
+  termina em `1e17 + (3 − 1e17) = 0`, e a escala x fica presa em 0 até o gráfico remontar: rótulos em leque numa
+  coluna, sem nós nem arestas. Isso persistia ao recarregar e ao reabrir, porque `orbita.ano` é campo de sessão.
+  Arredondar a posição não basta: com largura 0 o ECharts soma ±1, e a escala vira 324×4,6, que achata os nós.
+  Agora duas âncoras invisíveis em (±RAIO, ±RAIO) fixam a caixa no círculo inteiro, e a escala é a mesma em todo
+  ano. Conferido no preview, em desktop e celular, depois de recarregar, reabrir e reiniciar o servidor de dev.
+- **A "barra de botões cortada sob o cabeçalho" do mesmo print era só rolagem.** O corpo da `Janela` rola numa área
+  própria abaixo do cabeçalho `shrink-0`, sem sobreposição; com a rolagem no topo, a barra aparece inteira.
+- **Botões de câmera na órbita (zoom +/−, restaurar, quatro setas), no padrão da `RedeInterativa`:** ícones lucide,
+  `btn h-11 w-11`, `aria-label` e `title`, no `rodape` do `Grafico`. Eles mudam `zoom`/`center` da série por
+  `setOption`. O `graphRoam` não serve: é `update: 'none'`, altera o modelo sem redesenhar. O `mesclar` mantém a
+  câmera entre anos, e restaurar é `center: null, zoom: 1` (com as âncoras, o centro padrão é o foco). O
+  `scaleLimit` da série repete os limites dos botões (0,3 a 8).
+- **Ponto de atenção: arrastar, roda e pinça do ECharts só valem sobre a área ocupada pelos nós** (`pointerChecker`
+  do `GraphView`). Depois de mover para longe, o gesto num canto vazio é ignorado; os botões cobrem esse caso.
+- **No celular o desenho (560 px) rola de lado:** restaurar e a montagem centralizam essa faixa, senão o foco
+  ficava na borda direita da tela.
+- Lição: com `layout: 'none'`, a caixa dos nós decide a escala. Se os dados podem ficar todos alinhados, fixe a
+  caixa (âncoras) em vez de confiar na proteção contra largura zero.
 
 ## 2026-12-13 · UFSCão em tela cheia
 
@@ -339,3 +361,115 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   aplica o clique numa microtarefa: leia depois de `await` com `setTimeout(0)`, não logo após `click()`. Para ver
   quadros intermediários, `pause()` e `currentTime`. O HMR das outras sessões remonta o painel: busque o elemento
   de novo a cada passo.
+
+## 2026-12-13 · Botão "Nova análise" na tela inicial
+
+- **`novaConsulta()` já existia no store e ninguém a chamava.** O botão reaproveita a função: ela zera base, seleção,
+  recorte, IA e conversa e troca o `analysisId`. As atividades em segundo plano saem sozinhas, porque
+  `services/calculos` limpa as tarefas quando `docs` e a seleção mudam. O checkpoint vazio é gravado pela
+  inscrição de `services/session`, e depois de recarregar a análise não volta (conferido no preview).
+- **As sínteses da IA (`['sintese', …]` no React Query) não estão no store, mas vão no checkpoint.** Sem
+  `removeQueries` elas voltariam depois de recarregar. A seleção pendente da `BuscaGlobal` é estado local: a busca
+  é remontada com `key` para esquecê-la.
+- **Ponto de atenção: uma confirmação cujo botão de abrir some com a ação deixa o foco perdido.** O Radix devolve o
+  foco ao gatilho, que já não existe, e ele caiu num toast qualquer. `Confirmacao`/`Janela` passaram a aceitar
+  `onCloseAutoFocus`, e a tela inicial manda o foco para o campo de busca.
+
+## 2026-12-14 · Papel de parede do Cristal desfocado
+
+- **As bordas nítidas do papel (esferas, vela branca, anel) cruzavam título, busca e dicas da apresentação e
+  derrubavam a legibilidade.** O SVG `.wallpaper` agora leva `filter: blur(var(--glass-wall-blur))` (22 px,
+  definido em `.cristal-papel` em `src/estilos/cristal.css`).
+- **Desfoque num elemento colado à borda puxa transparência para dentro:** a janela ganha uma moldura clara.
+  O SVG sangra `2 × raio` para fora em cada lado (`inset` negativo e largura/altura compensadas); o
+  `preserveAspectRatio="xMidYMid slice"` absorve a mudança de proporção.
+- **Ponto de atenção:** o vidro (`backdrop-filter`) desfoca o que está atrás, e com o papel já desfocado o
+  efeito de vidro fica mais sutil. Se o vidro parecer chapado, baixe `--glass-wall-blur` antes de mexer no
+  material.
+
+## 2026-12-14 · Protótipo do recorte servido pelo índice (ADR 005)
+
+- **O índice não servia para remontar o registro da análise.** `registro`/`registro_pessoa` guardam a pessoa já
+  unificada (a grafia original se perde), não guardam a ordem dos autores, nem `ontologia_ia`, `arquivos` e
+  `pureza_nmf`, e `indice-derivar` pula registro sem título. Remontar o `Documento` a partir delas seria uma
+  análise diferente da que as coleções dão. Resolvido com o espelho dos fragmentos (`registro_publicado`), o
+  registro como foi publicado, por (catálogo, posição).
+- **A regra do recorte passou a ter um dono só: `chavesDoDocumento`.** `recortarDocs` a usa, e
+  `scripts/indice-recorte.ts` a empacota com o esbuild para gravar as chaves; o SQL só compara igualdade. As
+  chaves são calculadas sobre o documento **normalizado** (`normalizarDocumentos`), porque é sobre ele que o
+  recorte local compara. Lição: normalizar de novo em SQL (`sem_acento`) seria a terceira regra do projeto
+  para a mesma coisa.
+- **O carimbo tem de vir na mesma resposta que os registros.** Conferir `indice_meta` numa chamada e buscar os
+  registros noutra deixa uma recarga do índice cair no meio.
+- **Tabela nova no índice não pode quebrar a rotina semanal no dia em que o código chega.** As cargas (COPY e
+  HTTPS) só carregam as tabelas do recorte se `recorte.sql` já foi aplicado; instaladas, ficam obrigatórias,
+  porque espelho velho sob carimbo novo passaria pela checagem de idade. A carga HTTPS não trunca nada: quem
+  esvazia o banco à mão precisa esvaziar as tabelas do recorte também.
+- **Testes compilam para CommonJS e não aceitam `import.meta`.** Por isso o worker recebe a configuração do
+  índice no pedido (`config-indice.ts`, na página) em vez de ler o ambiente; o mesmo módulo mínimo evita
+  trazer `indice-remoto.ts` (cliente da conversa) para o bundle principal.
+- **`schema.sql` já passava de 1000 linhas**: o SQL novo foi para `indice/recorte.sql`, idempotente, aplicável
+  sozinho a um índice existente.
+- **Testar SQL do índice sem tocar no Supabase:** PGlite (`@electric-sql/pglite`, fora do projeto) roda
+  `recorte.sql` com os CSV reais em ~20 s, com `create role anon` para exercitar o RLS. Serviu de paridade
+  (8 itens reais, documentos idênticos e na mesma ordem) e de mock do PostgREST para o teste no navegador.
+- Em aberto: medir no Supabase real (cache frio, gzip na rede, espaço), e a interface ainda pergunta "só as
+  maiores ou todas" mesmo quando o índice traria todas.
+
+## 2026-12-14 · O teto de 8 coleções virou orçamento de 10 MiB
+
+- **O número 8 não tinha critério registrado** (commit 494589a, 14/09/2026, sem medição). O custo que ele queria
+  conter é o download, e o download está nos bytes: uma coleção vai de ~120 KB (mediana) a ~3 MB. Oito
+  pequenas pesavam menos que uma grande, e as duas eram tratadas igual.
+- **Medido no acervo antes de escolher o valor** (pessoas, palavras-chave e macrotemas, ordem de mais registros):
+  10 MiB corta 1 pessoa e 875 palavras-chave, contra 51 e 2.311 do teto de 8, e o maior download não cresce
+  (o teto de 8 já chegava a 10,4 MB). "Barbi, Ivo" passou de 8 coleções a 11 (149 de 152 registros, ~9,7 MiB).
+- **Regras do orçamento** (`dentroDoOrcamento`, em `busca-global.ts`): a maior coleção de cada item entra
+  sempre; as seguintes, enquanto couberem, e uma grande que não cabe não barra as menores depois dela. Vários
+  itens dividem **um** orçamento, alternando por posição; coleção escolhida de propósito fica fora dele.
+- **O tamanho vem do `manifest.json`, não do catálogo de busca.** `carregarIndiceBusca` já lia o manifesto e
+  agora anexa `bytes` ao índice; o arquivo publicado não mudou. Sem tamanho conhecido, cada coleção vale 1/8
+  do orçamento, o que devolve a regra antiga de 8.
+- **`limite` mudou de unidade sem mudar de posição.** As funções recebiam um número de coleções e agora
+  recebem bytes no mesmo parâmetro: um teste que passava `1` querendo "uma coleção" passou a receber "1 byte",
+  e sem tamanhos isso ainda cabia 8. Ao trocar a unidade de um parâmetro, renomeie-o (`orcamento`) e reveja
+  cada chamada com número literal.
+
+## 2026-12-14 · Recorte pelo índice sem a pergunta das coleções
+
+- **Com o índice, a lista de coleções do pedido muda de sentido.** No caminho antigo, `programas` era o que se
+  baixava; pelo índice, é o que o recorte cobre (todas as coleções dos itens) e nada é baixado. Mandar só uma
+  lista obrigava a escolher entre perguntar à toa (índice de pé) e baixar 45 MB sem perguntar (índice fora).
+  Solução: o pedido leva as duas — todas, e a **reserva** dentro do orçamento — e o worker devolve a que usou.
+- **A seleção gravada tem de ser a carregada, não a pedida.** O store guardava o que a página pediu; com a
+  reserva, gravaria 109 coleções para uma base de 18. Agora `concluirCarregamento` recebe a `selecao` da
+  resposta do worker, e também a `origem`, que vai para a sessão salva (sessões antigas assumem coleções).
+- Verificado no navegador com o mock do índice: "Barbi, Ivo" abre direto (14 coleções, 152 documentos, sem
+  pergunta) e o "Carregar tudo do acervo" passa a dizer que tudo já está na análise; com o mock desligado,
+  "educação" cai na reserva (18 coleções, 3.143 documentos), não nas 109.
+- **Clique da ferramenta do navegador recusado por "elemento coberto"** com o elemento visivelmente livre
+  (`elementFromPoint` devolvia o próprio botão): clicar por coordenada resolveu.
+
+## 2026-12-14 · Recorte incompleto à vista e ampliar com tamanho
+
+- **Pular a pergunta "só as maiores" deslocou o corte para um lugar invisível.** Com o índice ativo, se ele
+  falha, a reserva corta coleções sem ninguém ter escolhido isso, e o motivo só passava pela barra de
+  progresso. Agora o worker devolve `motivoIndice`, a página calcula as coleções que faltaram
+  (`recorteIncompleto`, em `recorte-remoto.ts`), o cartão marca "incompleto" e o painel do recorte explica.
+- **Ampliar herdou o tamanho do recorte pelo índice.** "Analisar N coleções inteiras" passou a significar
+  109 coleções / 45 MiB para "educação". O botão mostra o tamanho e, acima do orçamento, pede confirmação.
+- **Função pura fora de `calculos.ts`.** `calculos.ts` cria workers com `import.meta.url` e não roda nos
+  testes (CommonJS); regra que precisa de teste vai para um módulo puro, mesmo que só a página a use.
+- Verificado no navegador: índice desligado → "educação" com 18 coleções, aviso de 91 de fora e "incompleto";
+  índice ligado → 3.462 documentos de 109 coleções, sem aviso, e ampliar pede confirmação de ~45,2 MiB.
+
+## 2026-12-14 · recorte.sql aplicado no Supabase; a carga espera o main
+
+- **A migração foi pelo MCP; os dados não podem ir por ele.** São 286 MB de CSV (242 MB de registros, 44 MB
+  de chaves), e o `execute_sql` aceita ~2 MB por chamada: ~145 chamadas passando o conteúdo pela conversa.
+  Esquema e função vão pelo MCP; dados vão pelo `indice:carregar` (5432) ou `indice:carregar:https`.
+- **Ponto de atenção: o workflow do índice faz checkout do `main`, não do `dev`.** Código do recorte só no
+  `dev` não carrega nada pela rotina, e uma carga manual feita antes de o `main` conhecer as tabelas viraria
+  espelho velho sob carimbo novo na próxima recarga semanal. Ordem certa: `dev` → `main`, depois a rotina.
+- `has_table_privilege('anon', …, 'insert')` dá `true` no Supabase (concessão padrão); quem bloqueia é a
+  RLS sem política de escrita. Para conferir, tente o insert como `anon` num bloco que desfaz tudo.

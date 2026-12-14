@@ -5,8 +5,8 @@
  * Posições fixas, calculadas aqui: nada se mexe sozinho, e o mesmo foco desenha igual.
  */
 import type { EChartsOption } from 'echarts';
-import { TEMA_GRAFICO } from '@/lib/tema-grafico';
-import type { RedeProximidade } from '@/lib/orbit';
+import { TEMA_GRAFICO } from './tema-grafico';
+import type { RedeProximidade } from './orbit';
 
 const RAIO = 100;
 const SIMBOLO: Record<string, string> = {
@@ -16,6 +16,14 @@ const SIMBOLO: Record<string, string> = {
   dot: 'circle',
   star: 'path://M50 0L61 35H98L68 57L79 91L50 70L21 91L32 57L2 35H39Z',
 };
+// O ECharts enquadra a caixa dos nós, e não o círculo. Com um vizinho só (ou dois do mesmo grupo,
+// em cima e embaixo), a caixa tinha largura ~6e-15 (cos(-π/2)·100) e a escala x ia a 1e17 ou 324:
+// os nós são compensados por 1/escalaX e sumiam. Pior: na troca seguinte de ano, a animação de 1e17
+// até ~3 termina em 0 (ponto flutuante) e o gráfico fica só com os rótulos até remontar.
+// Duas âncoras invisíveis nos cantos fixam a caixa no círculo inteiro: a escala é a mesma em todo ano.
+const ANCORAS = [-RAIO, RAIO].map((v, i) => ({
+  id: `\u0000ancora${i}`, name: '', x: v, y: v, symbolSize: 0, label: { show: false }, tooltip: { show: false },
+}));
 const curto = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 export function opcaoOrbitaRadial(rede: RedeProximidade, foco: string): EChartsOption {
@@ -55,6 +63,7 @@ export function opcaoOrbitaRadial(rede: RedeProximidade, foco: string): EChartsO
         label: { show: true, position: esquerda ? 'left' as const : 'right' as const, rotate: esquerda ? graus + 180 : graus, formatter: curto(n.id, 30) },
       };
     }),
+    ...ANCORAS,
   ];
   const links = rede.links.map((l) => {
     const raio = l.source === foco || l.target === foco;
@@ -90,6 +99,7 @@ export function opcaoOrbitaRadial(rede: RedeProximidade, foco: string): EChartsO
       left: '22%', right: '22%', top: 90, bottom: 90,
       data, links,
       roam: true,
+      scaleLimit: { min: 0.3, max: 8 }, // os mesmos limites dos botões (OrbitaGrafo)
       label: { color: TEMA_GRAFICO.texto, fontSize: 11 },
       lineStyle: { color: TEMA_GRAFICO.eixo },
       emphasis: { focus: 'adjacency', label: { show: true, fontSize: 12 }, lineStyle: { opacity: 0.9 } },

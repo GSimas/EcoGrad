@@ -11,15 +11,17 @@ import { CabecalhoDaJanela } from '@/components/ui/contexto-janela';
  * nativo ignora o tema, a tipografia e o foco da aplicação, muda de aparência a
  * cada navegador e, em alguns, chega a travar a aba enquanto está aberto.
  */
-export function Confirmacao({ aberta, onOpenChange, titulo, descricao, rotulo = 'Confirmar', onConfirmar, children }: {
+export function Confirmacao({ aberta, onOpenChange, titulo, descricao, rotulo = 'Confirmar', onConfirmar, onCloseAutoFocus, children }: {
   aberta: boolean; onOpenChange: (value: boolean) => void;
   titulo: string; descricao: string;
   /** Texto do botão que executa a ação; diga o que ela faz, não “OK”. */
   rotulo?: string;
   onConfirmar: () => void;
+  /** Para onde vai o foco ao fechar, quando a ação some com o botão que abriu a confirmação. */
+  onCloseAutoFocus?: (e: Event) => void;
   children?: ReactNode;
 }) {
-  return <Janela aberta={aberta} onOpenChange={onOpenChange} titulo={titulo} descricao={descricao}>
+  return <Janela aberta={aberta} onOpenChange={onOpenChange} titulo={titulo} descricao={descricao} onCloseAutoFocus={onCloseAutoFocus}>
     <div className="space-y-4">
       {children}
       <div className="flex flex-wrap justify-end gap-2">
@@ -30,9 +32,9 @@ export function Confirmacao({ aberta, onOpenChange, titulo, descricao, rotulo = 
   </Janela>;
 }
 
-export function Janela({ titulo, destaque, descricao, children, trigger, aberta, onOpenChange, larga = false }: {
+export function Janela({ titulo, destaque, descricao, children, trigger, aberta, onOpenChange, larga = false, onCloseAutoFocus }: {
   titulo: string; /** O item a que a janela se refere, em itálico depois do título. */ destaque?: string; descricao?: string; children: ReactNode; trigger?: ReactNode;
-  aberta?: boolean; onOpenChange?: (value: boolean) => void; larga?: boolean;
+  aberta?: boolean; onOpenChange?: (value: boolean) => void; larga?: boolean; onCloseAutoFocus?: (e: Event) => void;
 }) {
   // Sempre controlada por dentro, para fechar quando a aba em que mora sai da tela:
   // a aba continua montada no trilho, e a janela ficaria por cima da aba nova.
@@ -50,7 +52,7 @@ export function Janela({ titulo, destaque, descricao, children, trigger, aberta,
       {/* Sem descrição, `aria-describedby` indefinido diz ao Radix que a ausência é proposital. */}
       {/* Cristal: a larga é vidro de janela, a pequena é diálogo (vidro denso); o vidro vai na camada ::before. */}
       {/* O foco inicial fica no "X", como antes: na dica "i" do cabeçalho ele abriria o balão. */}
-      <Dialog.Content onOpenAutoFocus={(e) => { e.preventDefault(); fechar.current?.focus(); }} aria-modal="true" data-glass={larga ? 'janela' : 'denso'} data-app-window {...(descricao ? {} : { 'aria-describedby': undefined })} className={`eco-dialog-content fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-eco-border bg-eco-bg shadow-xl ${larga ? 'h-[92dvh] max-w-6xl' : 'max-w-lg'}`}>
+      <Dialog.Content onOpenAutoFocus={(e) => { e.preventDefault(); fechar.current?.focus(); }} onCloseAutoFocus={onCloseAutoFocus} aria-modal="true" data-glass={larga ? 'janela' : 'denso'} data-app-window {...(descricao ? {} : { 'aria-describedby': undefined })} className={`eco-dialog-content fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-eco-border bg-eco-bg shadow-xl ${larga ? 'h-[92dvh] max-w-6xl' : 'max-w-lg'}`}>
         <header data-glass className="flex shrink-0 items-start gap-3 border-b border-eco-border p-4">
           <div className="min-w-0 flex-1">
             <Dialog.Title className="text-lg font-semibold text-slate-100">{titulo}{destaque && <> <em>{destaque}</em></>}</Dialog.Title>

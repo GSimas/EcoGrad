@@ -23,51 +23,63 @@ const chave = (nome: string) => chaveBusca(nome.trim());
 
 const TODAS_AS_PESSOAS: readonly TipoRecorte[] = ['Pessoa', 'Autor', 'Orientador', 'Co-orientador'];
 
-interface Alvos {
-  titulos: Set<string>;
-  autores: Set<string>;
-  orientadores: Set<string>;
-  coorientadores: Set<string>;
-  palavras: Set<string>;
-  macrotemas: Set<string>;
-  colecoes: Set<string>;
-}
+/**
+ * Os campos pelos quais um documento entra no recorte. É a regra inteira do
+ * recorte, e ela vale em dois lugares: aqui, sobre as coleções baixadas, e no
+ * índice, onde `scripts/indice-recorte.ts` grava as mesmas chaves deste módulo
+ * para o banco responder o recorte sem baixar coleção (ADR 005). Uma regra só:
+ * duas fariam o recorte remoto e o local devolverem documentos diferentes.
+ */
+export const CAMPOS_RECORTE = ['titulo', 'autor', 'orientador', 'coorientador', 'palavra', 'macrotema', 'colecao'] as const;
+export type CampoRecorte = typeof CAMPOS_RECORTE[number];
+
+export type AlvosRecorte = Record<CampoRecorte, Set<string>>;
 
 /** Um índice por campo: cada documento é testado em O(1) por campo, não por item. */
-function alvosDe(recorte: readonly ItemRecorte[]): Alvos {
-  const a: Alvos = {
-    titulos: new Set(), autores: new Set(), orientadores: new Set(),
-    coorientadores: new Set(), palavras: new Set(), macrotemas: new Set(), colecoes: new Set(),
-  };
+export function alvosDoRecorte(recorte: readonly ItemRecorte[]): AlvosRecorte {
+  const a = Object.fromEntries(CAMPOS_RECORTE.map((c) => [c, new Set<string>()])) as AlvosRecorte;
   for (const item of recorte) {
     // Uma grafia fundida some da base ativa, mas os documentos dela continuam
     // sendo da mesma pessoa: todas as grafias do grupo entram no recorte.
     const nomes = (item.grafias?.length ? [...item.grafias, item.nome] : [item.nome]).map(chave).filter(Boolean);
-    if (item.tipo === 'Documento') nomes.forEach((n) => a.titulos.add(n));
-    else if (item.tipo === 'Palavra-chave') nomes.forEach((n) => a.palavras.add(n));
-    else if (item.tipo === 'Macrotema') nomes.forEach((n) => a.macrotemas.add(n));
-    else if (item.tipo === 'Coleção') nomes.forEach((n) => a.colecoes.add(n));
+    if (item.tipo === 'Documento') nomes.forEach((n) => a.titulo.add(n));
+    else if (item.tipo === 'Palavra-chave') nomes.forEach((n) => a.palavra.add(n));
+    else if (item.tipo === 'Macrotema') nomes.forEach((n) => a.macrotema.add(n));
+    else if (item.tipo === 'Coleção') nomes.forEach((n) => a.colecao.add(n));
     else if (TODAS_AS_PESSOAS.includes(item.tipo)) {
       // `Pessoa` atravessa os papéis; um papel específico só vale no seu campo.
-      if (item.tipo === 'Pessoa' || item.tipo === 'Autor') nomes.forEach((n) => a.autores.add(n));
-      if (item.tipo === 'Pessoa' || item.tipo === 'Orientador') nomes.forEach((n) => a.orientadores.add(n));
-      if (item.tipo === 'Pessoa' || item.tipo === 'Co-orientador') nomes.forEach((n) => a.coorientadores.add(n));
+      if (item.tipo === 'Pessoa' || item.tipo === 'Autor') nomes.forEach((n) => a.autor.add(n));
+      if (item.tipo === 'Pessoa' || item.tipo === 'Orientador') nomes.forEach((n) => a.orientador.add(n));
+      if (item.tipo === 'Pessoa' || item.tipo === 'Co-orientador') nomes.forEach((n) => a.coorientador.add(n));
     }
   }
   return a;
 }
 
-/** O documento pertence a pelo menos um dos itens do recorte. */
-function pertence(d: Documento, a: Alvos): boolean {
-  if (a.titulos.size && d.titulo && a.titulos.has(chave(d.titulo))) return true;
-  if (a.colecoes.size && d.programa_origem && a.colecoes.has(chave(d.programa_origem))) return true;
-  if (a.orientadores.size && d.orientador && a.orientadores.has(chave(d.orientador))) return true;
-  if (a.macrotemas.size && d.macrotema && a.macrotemas.has(chave(d.macrotema))) return true;
-  if (a.autores.size && d.autores?.some((n) => n && a.autores.has(chave(n)))) return true;
-  if (a.coorientadores.size && d.co_orientadores?.some((n) => n && a.coorientadores.has(chave(n)))) return true;
-  if (a.palavras.size && d.palavras_chave?.some((n) => n && a.palavras.has(chave(n)))) return true;
-  return false;
+/**
+ * Cada par (campo, chave) pelo qual o documento pode ser alcançado, sem repetir.
+ * Recebe o documento já normalizado (`normalizarDocumentos`), porque é sobre ele
+ * que o recorte local compara.
+ */
+export function chavesDoDocumento(d: Documento): Array<[CampoRecorte, string]> {
+  const saida = new Map<string, [CampoRecorte, string]>();
+  const por = (campo: CampoRecorte, valor: string | null | undefined) => {
+    const k = valor ? chave(valor) : '';
+    if (k) saida.set(`${campo}\u0000${k}`, [campo, k]);
+  };
+  por('titulo', d.titulo);
+  por('colecao', d.programa_origem);
+  por('orientador', d.orientador);
+  por('macrotema', d.macrotema);
+  d.autores?.forEach((n) => por('autor', n));
+  d.co_orientadores?.forEach((n) => por('coorientador', n));
+  d.palavras_chave?.forEach((n) => por('palavra', n));
+  return [...saida.values()];
 }
+
+/** O documento pertence a pelo menos um dos itens do recorte. */
+const pertence = (d: Documento, a: AlvosRecorte): boolean =>
+  chavesDoDocumento(d).some(([campo, k]) => a[campo].has(k));
 
 /**
  * Restringe a base aos documentos do recorte. Recorte vazio devolve o mesmo
@@ -75,7 +87,7 @@ function pertence(d: Documento, a: Alvos): boolean {
  */
 export function recortarDocs(docs: readonly Documento[], recorte: readonly ItemRecorte[]): Documento[] {
   if (!recorte.length) return docs as Documento[];
-  const alvos = alvosDe(recorte);
+  const alvos = alvosDoRecorte(recorte);
   return (docs as Documento[]).filter((d) => pertence(d, alvos));
 }
 

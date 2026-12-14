@@ -28,31 +28,12 @@
  * em `VITE_`, ao contrário da `service_role`, que só existe na carga.
  */
 
-const URL_INDICE = String(import.meta.env.VITE_INDICE_URL ?? '').replace(/\/+$/, '');
-const CHAVE_INDICE = String(import.meta.env.VITE_INDICE_CHAVE ?? '');
+import { BASE_POS, BASE_TCC, indiceConfere } from './idade-indice';
+import { CHAVE_INDICE, URL_INDICE, indiceConfigurado } from './config-indice';
 
-/** Nomes dos arquivos no manifesto, que são a referência de idade do índice. */
-const BASE_POS = 'base_consolidada_ufsc.json.gz';
-const BASE_TCC = 'base_tcc_ufsc.json.gz';
-/** Lotes da coleta semanal no manifesto: `coletas/2026-09-14T060000Z.json.gz`. */
-const LOTE = /^coletas\/.+\.json\.gz$/;
-
-/**
- * O mesmo valor que `indice-derivar.mjs` grava em `sha256_lotes`: sha256 dos
- * pares `nome:sha256` de cada lote, na ordem de aplicação (a do nome). Sem lote
- * nenhum, é o sha da string vazia — e não um caso especial, para que um índice
- * antigo e um acervo sem coleta comparem igual.
- */
-async function shaDosLotes(files: Record<string, string>): Promise<string> {
-  const texto = Object.keys(files).filter((n) => LOTE.test(n)).sort()
-    .map((n) => `${n.slice('coletas/'.length)}:${files[n]}`).join('\n');
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
+export { indiceConfigurado };
 
 const TEMPO_LIMITE = 8000;
-
-export const indiceConfigurado = () => Boolean(URL_INDICE && CHAVE_INDICE);
 
 export interface EstadoIndice {
   disponivel: boolean;
@@ -103,13 +84,7 @@ export async function estadoDoIndice(): Promise<EstadoIndice> {
     let atualizado = true;
     if (manifesto.ok) {
       const { files } = await manifesto.json() as { files?: Record<string, string> };
-      if (files?.[BASE_POS] && files?.[BASE_TCC]) {
-        // `sha256_lotes` ausente é índice carregado antes desta coluna existir: a
-        // comparação cai para as duas bases, como era, em vez de acusar desatualizado.
-        const lotesConferem = meta.sha256_lotes === null || meta.sha256_lotes === undefined
-          || meta.sha256_lotes === await shaDosLotes(files);
-        atualizado = files[BASE_POS] === meta.sha256_pos && files[BASE_TCC] === meta.sha256_tcc && lotesConferem;
-      }
+      if (files?.[BASE_POS] && files?.[BASE_TCC]) atualizado = await indiceConfere(meta, files);
     }
     return { disponivel: true, atualizado, baseVersion: meta.base_version, geradoEm: meta.gerado_em };
   } catch (erro) {

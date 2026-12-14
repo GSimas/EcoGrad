@@ -99,6 +99,13 @@ jobs:
         working-directory: ecograd-web
         run: npm run indice:derivar
 
+      # Recorte servido pelo índice (ADR 005): o espelho dos fragmentos de coleção
+      # e as chaves do recorte. A carga só os usa se `indice/recorte.sql` estiver
+      # aplicado no banco; antes disso, gerar os CSV não custa nada além de tempo.
+      - name: Derivar o recorte servido pelo índice
+        working-directory: ecograd-web
+        run: npm run indice:recorte
+
       - name: Carregar no Supabase
         working-directory: ecograd-web
         env:

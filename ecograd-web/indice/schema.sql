@@ -1241,3 +1241,5 @@ as $$
 $$;
 
 grant execute on function obras_do_tema(jsonb, text, int, int, int), resumos_das_obras(text[]) to anon, authenticated;
+
+-- Continua em recorte.sql (ADR 005, recorte servido pelo índice): aplicar depois deste arquivo.

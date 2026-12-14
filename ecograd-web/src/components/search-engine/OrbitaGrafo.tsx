@@ -2,10 +2,10 @@ import { Select } from '@/components/ui/Select';
 import { useAparencia } from '@/services/aparencia';
 import { corDoEstilo } from '@/lib/aparencia-graficos';
 import { useSessionField } from '@/hooks/useSessionField';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Grafico } from '@/components/ui/Chart';
 import { opcaoOrbitaRadial } from '@/lib/orbita-radial';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize2, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Card } from '@/components/ui/primitives';
 import { gerarOrbita, type ModoOrbita } from '@/lib/orbit';
 import type { Documento, TipoBusca } from '@/types';
@@ -16,6 +16,17 @@ const MODOS: { valor: ModoOrbita; rotulo: string }[] = [
   { valor: 'trabalhos', rotulo: 'Trabalhos semelhantes' },
 ];
 /** O ponto de partida de cada tipo: o que mais diz sobre ele. */
+/** Câmera do ECharts (`roam`): `center` em coordenadas do desenho; `null` volta ao centro do círculo, o foco. */
+type Camera = { center?: (number | string)[] | null; zoom?: number };
+interface InstanciaOrbita { getOption: () => { series?: Camera[] }; setOption: (o: { series: Camera[] }) => void; getDom: () => HTMLElement }
+/** No celular o desenho (560 px) é mais largo que a tela e rola de lado: centraliza a faixa, e o foco fica no meio. */
+const centralizarFaixa = (g: InstanciaOrbita) => {
+  const faixa = g.getDom().closest<HTMLElement>('.overflow-x-auto');
+  if (faixa) faixa.scrollLeft = (faixa.scrollWidth - faixa.clientWidth) / 2;
+};
+const ZOOM_MIN = 0.3;
+const ZOOM_MAX = 8;
+
 const modoInicial = (tipo: TipoBusca): ModoOrbita =>
   tipo === 'Documento' ? 'trabalhos' : tipo === 'Palavra-chave' || tipo === 'Macrotema' ? 'temas' : 'pessoas';
 
@@ -69,6 +80,37 @@ export function OrbitaGrafo({ docs, termoFoco, tipoBusca, onSelecionarNo }: {
   const option = useMemo(() => opcaoOrbitaRadial(rede, termoFoco), [rede, termoFoco]);
   const tipoDe = useMemo(() => new Map(rede.nodes.map((n) => [n.id, n.tipo])), [rede]);
   const temLinhaDoTempo = anoMax > anoMin;
+
+  // Os botões mudam `zoom`/`center` da série por `setOption`. O `graphRoam` do ECharts não serve:
+  // é `update: 'none'`, só altera o modelo e não redesenha. Arrastar, roda e pinça seguem pelo `roam`.
+  const grafico = useRef<InstanciaOrbita | null>(null);
+  const camera = (mudar: (atual: { center: number[]; zoom: number }) => Camera) => {
+    const g = grafico.current;
+    const s = g?.getOption().series?.[0];
+    if (!g || !s) return;
+    const c = s.center;
+    const center = c && typeof c[0] === 'number' && typeof c[1] === 'number' ? [c[0], c[1]] : [0, 0];
+    g.setOption({ series: [mudar({ center, zoom: s.zoom ?? 1 })] });
+  };
+  const zoom = (fator: number) => camera(({ zoom: z }) => ({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z * fator)) }));
+  // Mesmo sentido da RedeInterativa: "à esquerda" leva o olhar para a esquerda. Passo de 40% do raio, na escala atual.
+  const mover = (x: number, y: number) => camera(({ center: [cx, cy], zoom: z }) => ({ center: [cx + (x * 40) / z, cy + (y * 40) / z] }));
+  const controles = <div className="flex flex-wrap gap-2" role="group" aria-label="Controles da órbita de relacionamentos">
+    {([
+      { rotulo: 'Ampliar órbita', Icone: ZoomIn, acao: () => zoom(1.3) },
+      { rotulo: 'Reduzir órbita', Icone: ZoomOut, acao: () => zoom(1 / 1.3) },
+      { rotulo: 'Restaurar visualização: zoom inicial, foco no centro', Icone: Maximize2, acao: () => {
+        camera(() => ({ center: null, zoom: 1 }));
+        if (grafico.current) centralizarFaixa(grafico.current);
+      } },
+      { rotulo: 'Mover à esquerda', Icone: ArrowLeft, acao: () => mover(-1, 0) },
+      { rotulo: 'Mover à direita', Icone: ArrowRight, acao: () => mover(1, 0) },
+      { rotulo: 'Mover acima', Icone: ArrowUp, acao: () => mover(0, -1) },
+      { rotulo: 'Mover abaixo', Icone: ArrowDown, acao: () => mover(0, 1) },
+    ]).map(({ rotulo, Icone, acao }) => <button key={rotulo} type="button" className="btn h-11 w-11 px-0" onClick={acao} aria-label={rotulo} title={rotulo}>
+      <Icone size={17} aria-hidden="true" />
+    </button>)}
+  </div>;
   const forca = modo === 'trabalhos' && tipoBusca === 'Documento' ? 'traços em comum' : 'trabalhos em comum';
 
   return (
@@ -114,7 +156,8 @@ export function OrbitaGrafo({ docs, termoFoco, tipoBusca, onSelecionarNo }: {
       </div>
 
       {rede.nodes.length > 1 ? <Card>
-        <Grafico mesclar descricaoEmDica altura={640} larguraMinima={560} option={option}
+        <Grafico mesclar descricaoEmDica altura={640} larguraMinima={560} option={option} rodape={controles}
+          onReady={(eci) => { grafico.current = eci as InstanciaOrbita; centralizarFaixa(grafico.current); }}
           onEvents={{ click: (params: unknown) => {
             const p = params as { dataType?: string; data?: { name?: string } };
             const nome = p.data?.name;
@@ -122,7 +165,7 @@ export function OrbitaGrafo({ docs, termoFoco, tipoBusca, onSelecionarNo }: {
           } }}
           leitura={{
             titulo: 'Órbita de relacionamentos',
-            descricao: `Gráfico radial até ${anoLimite}: o foco no centro; os vizinhos num círculo, agrupados por cor e, dentro de cada arco, do mais ao menos ligado. Raios retos: ${forca} com o foco (espessura e tamanho do nó). Curvas por dentro: vizinhos que se ligam entre si. Cor: grupo detectado entre os vizinhos (cinza, sem grupo). Clique num nó para abrir o dossiê dele.`,
+            descricao: `Gráfico radial até ${anoLimite}: o foco no centro; os vizinhos num círculo, agrupados por cor e, dentro de cada arco, do mais ao menos ligado. Raios retos: ${forca} com o foco (espessura e tamanho do nó). Curvas por dentro: vizinhos que se ligam entre si. Cor: grupo detectado entre os vizinhos (cinza, sem grupo). Clique num nó para abrir o dossiê dele. Arraste para mover; roda do mouse ou pinça para aproximar; os botões abaixo do desenho fazem o mesmo pelo teclado, e o de restaurar volta ao foco no centro.`,
             linhas: rede.links.map((l) => ({ origem: l.source, destino: l.target, peso: l.peso ?? 1 })).sort((a, b) => b.peso - a.peso),
             colunas: [{ chave: 'origem', rotulo: 'Origem' }, { chave: 'destino', rotulo: 'Destino' }, { chave: 'peso', rotulo: `Força (${forca})` }],
             contexto: { modo, anoLimite, ligacaoMinima: minimo },

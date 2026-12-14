@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gerarOrbita } from '../src/lib/orbit';
+import { opcaoOrbitaRadial } from '../src/lib/orbita-radial';
 import type { Documento } from '../src/types';
 
 const doc = (p: Partial<Documento>): Documento => ({
@@ -54,4 +55,12 @@ test('temas e trabalhos semelhantes', () => {
   assert.equal(semelhantes.nodes[0].tipo, 'Documento');
   assert.equal(peso(semelhantes, 'A1', 'A2'), 5, 'Ana, Caio, Gil, Bia e solo');
   assert.equal(gerarOrbita(base, 'ninguém', { modo: 'pessoas' }).nodes.length, 0);
+});
+
+test('a caixa do desenho é o círculo inteiro, mesmo com um vizinho só', () => {
+  const r = gerarOrbita([doc({ autores: ['Ana'], orientador: 'Bia' })], 'Bia', { modo: 'pessoas', anoLimite: 2030, minimo: 1 });
+  const serie = (opcaoOrbitaRadial(r, 'Bia').series as { data: { x: number; y: number }[] }[])[0];
+  const xs = serie.data.map((d) => d.x), ys = serie.data.map((d) => d.y);
+  assert.equal(Math.max(...xs) - Math.min(...xs), 200);
+  assert.equal(Math.max(...ys) - Math.min(...ys), 200);
 });
