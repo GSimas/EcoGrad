@@ -12,14 +12,22 @@ export interface IndiceBusca {
   tipos: TipoBusca[];
   colecoes: Array<[nome: string, catalogo: 'ppg' | 'tcc']>;
   itens: Array<[nome: string, tipo: number, registros: number, colecoes: number[]]>;
+  /**
+   * Bytes comprimidos de cada coleção, na ordem de `colecoes`. Não é publicado no
+   * catálogo: vem do `manifest.json` lido junto, que já conhece o tamanho dos shards.
+   */
+  bytes?: number[];
 }
+
+/** Uma coleção em que o item aparece, com o tamanho do download quando conhecido. */
+export interface ColecaoDoItem { nome: string; catalogo: 'ppg' | 'tcc'; bytes?: number }
 
 export interface ResultadoBusca {
   nome: string;
   tipo: TipoBusca;
   registros: number;
   /** Da coleção com mais registros do item para a com menos. */
-  colecoes: Array<{ nome: string; catalogo: 'ppg' | 'tcc' }>;
+  colecoes: ColecaoDoItem[];
 }
 
 export interface BuscaPreparada {
@@ -27,8 +35,68 @@ export interface BuscaPreparada {
   chaves: string[];
 }
 
-/** Um item presente em muitas coleções carrega só as maiores; o resto fica em "Editar seleção". */
-export const MAX_COLECOES_POR_ITEM = 8;
+/**
+ * Quanto um item pode baixar sem perguntar: 10 MiB comprimidos. O custo do
+ * carregamento está nos bytes, não no número de coleções — elas vão de ~120 KB
+ * (mediana) a ~3 MB. Medido no acervo de 14/12/2026, corta 1 pessoa e 875
+ * palavras-chave, contra 51 e 2.311 do antigo teto de 8 coleções, sem aumentar o
+ * maior download (o teto de 8 já chegava a 10,4 MB).
+ */
+export const ORCAMENTO_DOWNLOAD_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Tamanho assumido para coleção sem tamanho conhecido: um oitavo do orçamento,
+ * para que, sem tamanhos, a regra volte a ser a antiga de 8 coleções.
+ */
+const tamanhoDe = (c: ColecaoDoItem, orcamento: number) => c.bytes ?? (Number.isFinite(orcamento) ? orcamento / 8 : 0);
+
+/**
+ * As coleções que cabem no orçamento, na ordem dada (a das que mais importam
+ * primeiro). As `obrigatorias` primeiras entram sempre — sem a maior coleção, o
+ * item nem abriria —, e as seguintes entram enquanto couberem: uma coleção grande
+ * que não cabe não impede as menores depois dela.
+ */
+export function dentroDoOrcamento<T extends ColecaoDoItem>(ordenadas: readonly T[], orcamento = ORCAMENTO_DOWNLOAD_BYTES, obrigatorias = 1) {
+  const escolhidas: T[] = [];
+  let gasto = 0;
+  ordenadas.forEach((c, i) => {
+    const tamanho = tamanhoDe(c, orcamento);
+    if (i < obrigatorias || gasto + tamanho <= orcamento) {
+      escolhidas.push(c);
+      gasto += tamanho;
+    }
+  });
+  return { escolhidas, omitidas: ordenadas.length - escolhidas.length, bytes: gasto };
+}
+
+/**
+ * As coleções de vários itens, sem repetir, sob um orçamento só: o custo é do
+ * download inteiro, não de cada item. A ordem alterna entre os itens por posição
+ * — a maior coleção de cada um, depois a segunda de cada um... —, e a maior de
+ * cada item entra sempre.
+ */
+export function colecoesDosItens(itens: readonly ResultadoBusca[], orcamento = ORCAMENTO_DOWNLOAD_BYTES) {
+  const chave = (c: ColecaoDoItem) => `${c.catalogo}\u0000${c.nome}`;
+  const vistas = new Set<string>();
+  const ordenadas: ColecaoDoItem[] = [];
+  let obrigatorias = 0;
+  const maior = Math.max(0, ...itens.map((i) => i.colecoes.length));
+  for (let posicao = 0; posicao < maior; posicao += 1) {
+    for (const item of itens) {
+      const c = item.colecoes[posicao];
+      if (!c || vistas.has(chave(c))) continue;
+      vistas.add(chave(c));
+      ordenadas.push(c);
+      if (posicao === 0) obrigatorias += 1;
+    }
+  }
+  const { escolhidas, omitidas } = dentroDoOrcamento(ordenadas, orcamento, obrigatorias);
+  return {
+    programas: escolhidas.filter((c) => c.catalogo === 'ppg').map((c) => c.nome),
+    cursosTcc: escolhidas.filter((c) => c.catalogo === 'tcc').map((c) => c.nome),
+    omitidas,
+  };
+}
 
 const CAMINHO = /^\/data\/busca-[a-f0-9]{64}\.json\.gz$/;
 
@@ -38,13 +106,16 @@ const CAMINHO = /^\/data\/busca-[a-f0-9]{64}\.json\.gz$/;
  * `busca.worker`; a página recebe o resultado por `services/indice-busca`.
  */
 export async function carregarIndiceBusca(signal?: AbortSignal): Promise<IndiceBusca> {
-  const manifest = await carregarManifestoColecoes(signal) as { busca?: { path?: unknown } };
+  const manifest = await carregarManifestoColecoes(signal) as Awaited<ReturnType<typeof carregarManifestoColecoes>> & { busca?: { path?: unknown } };
   const path = manifest.busca?.path;
   if (typeof path !== 'string' || !CAMINHO.test(path)) throw new Error('A busca em todo o acervo está indisponível nesta versão da base.');
   const indice = await carregarJsonGz<IndiceBusca>(path, signal);
   if (indice?.schema !== 1 || !Array.isArray(indice.tipos) || !Array.isArray(indice.colecoes) || !Array.isArray(indice.itens)) {
     throw new Error('Catálogo de busca inválido.');
   }
+  const tamanhos = new Map<string, number>();
+  for (const catalogo of ['ppg', 'tcc'] as const) for (const c of manifest.collections[catalogo]) tamanhos.set(`${catalogo}\u0000${c.nome}`, c.bytes);
+  indice.bytes = indice.colecoes.map(([nome, catalogo]) => tamanhos.get(`${catalogo}\u0000${nome}`) ?? 0);
   return indice;
 }
 
@@ -123,7 +194,14 @@ export function buscarNoAcervo({ indice, chaves }: BuscaPreparada, consulta: str
 
 function paraResultado(indice: IndiceBusca, i: number): ResultadoBusca {
   const [nome, tipo, registros, cols] = indice.itens[i];
-  return { nome, tipo: indice.tipos[tipo], registros, colecoes: cols.map((c) => ({ nome: indice.colecoes[c][0], catalogo: indice.colecoes[c][1] })) };
+  return { nome, tipo: indice.tipos[tipo], registros, colecoes: cols.map((c) => colecaoDoIndice(indice, c)) };
+}
+
+/** A coleção `i` do catálogo, com o tamanho quando o manifesto o deu. */
+export function colecaoDoIndice(indice: IndiceBusca, i: number): ColecaoDoItem {
+  const [nome, catalogo] = indice.colecoes[i];
+  const bytes = indice.bytes?.[i];
+  return bytes ? { nome, catalogo, bytes } : { nome, catalogo };
 }
 
 /**
@@ -195,11 +273,6 @@ export function itensDaEntidade(indice: IndiceBusca, tipo: TipoBusca, nome: stri
 }
 
 /** Coleções a carregar para abrir o item, separadas pelos dois catálogos. */
-export function colecoesDoItem(item: ResultadoBusca, limite = MAX_COLECOES_POR_ITEM) {
-  const escolhidas = item.colecoes.slice(0, limite);
-  return {
-    programas: escolhidas.filter((c) => c.catalogo === 'ppg').map((c) => c.nome),
-    cursosTcc: escolhidas.filter((c) => c.catalogo === 'tcc').map((c) => c.nome),
-    omitidas: Math.max(0, item.colecoes.length - limite),
-  };
+export function colecoesDoItem(item: ResultadoBusca, orcamento = ORCAMENTO_DOWNLOAD_BYTES) {
+  return colecoesDosItens([item], orcamento);
 }

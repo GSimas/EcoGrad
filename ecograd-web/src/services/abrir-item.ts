@@ -1,4 +1,4 @@
-import { colecoesDoItem, MAX_COLECOES_POR_ITEM, type ResultadoBusca } from '@/lib/busca-global';
+import { colecoesDosItens, ORCAMENTO_DOWNLOAD_BYTES, type ResultadoBusca } from '@/lib/busca-global';
 import type { Documento, TipoBusca } from '@/types';
 import { mesmaSelecao } from '@/lib/selecao';
 import { canonizar, grupoDe, usePessoas } from './pessoas';
@@ -6,6 +6,7 @@ import { mesmoRecorte, somarAoRecorte, type ItemRecorte } from '@/lib/recorte';
 import { referenciaDocumento } from '@/lib/resultados';
 import { PAPEIS_PESSOA } from '@/types';
 import { carregarDados } from './calculos';
+import { configRecorteRemoto } from '@/lib/config-indice';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
 import { navigatePage } from './navigation';
 
@@ -16,22 +17,31 @@ export interface EscolhaAcervo {
 }
 
 /**
- * União das coleções a carregar: as escolhidas diretamente mais as de cada item.
- * `limite` vale por item (`Infinity` traz todas as coleções em que ele aparece);
- * `omitidas` soma o que ficou de fora dele.
+ * União das coleções a carregar: as escolhidas diretamente mais as dos itens.
+ * O `orcamento` em bytes vale para o que os itens puxam, somados (`Infinity` traz
+ * todas as coleções em que eles aparecem); coleção escolhida de propósito entra
+ * sempre, fora dele. `omitidas` conta as coleções dos itens que ficaram de fora.
  */
-export function colecoesDaEscolha({ itens, colecoes }: EscolhaAcervo, limite = MAX_COLECOES_POR_ITEM) {
+export function colecoesDaEscolha({ itens, colecoes }: EscolhaAcervo, orcamento = ORCAMENTO_DOWNLOAD_BYTES) {
   const programas = new Set<string>();
   const cursosTcc = new Set<string>();
-  let omitidas = 0;
   for (const c of colecoes) (c.catalogo === 'ppg' ? programas : cursosTcc).add(c.nome);
-  for (const item of itens) {
-    const escolha = colecoesDoItem(item, limite);
-    escolha.programas.forEach((n) => programas.add(n));
-    escolha.cursosTcc.forEach((n) => cursosTcc.add(n));
-    omitidas += escolha.omitidas;
-  }
-  return { programas: [...programas], cursosTcc: [...cursosTcc], omitidas };
+  // O que já vem inteiro por escolha direta não gasta o orçamento dos itens.
+  const jaVem = (c: { nome: string; catalogo: 'ppg' | 'tcc' }) => (c.catalogo === 'ppg' ? programas : cursosTcc).has(c.nome);
+  const resto = itens.map((i) => ({ ...i, colecoes: i.colecoes.filter((c) => !jaVem(c)) }));
+  const escolha = colecoesDosItens(resto, orcamento);
+  escolha.programas.forEach((n) => programas.add(n));
+  escolha.cursosTcc.forEach((n) => cursosTcc.add(n));
+  return { programas: [...programas], cursosTcc: [...cursosTcc], omitidas: escolha.omitidas };
+}
+
+/**
+ * Com o recorte servido pelo índice (ADR 005), itens não pagam o download das
+ * coleções: o banco devolve só os registros deles, de todas as coleções. O
+ * orçamento passa a valer só para a reserva, se o índice não responder.
+ */
+export function recorteRemotoAtivo(escolha: EscolhaAcervo): boolean {
+  return escolha.itens.length > 0 && !!configRecorteRemoto();
 }
 
 /**
@@ -91,10 +101,13 @@ function abrir(escolha: EscolhaAcervo) {
 /**
  * Abre a escolha da apresentação. Se a análise atual não tem exatamente essas
  * coleções, carrega as novas (substituindo a análise) e abre ao terminar.
- * `limite` é o de `colecoesDaEscolha`.
+ * `orcamento` é o de `colecoesDaEscolha`.
  */
-export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, limite = MAX_COLECOES_POR_ITEM): { carregando: boolean; colecoes: number; omitidas: number } {
-  const { programas, cursosTcc, omitidas } = colecoesDaEscolha(escolha, limite);
+export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, orcamento = ORCAMENTO_DOWNLOAD_BYTES): { carregando: boolean; colecoes: number; omitidas: number } {
+  const remoto = recorteRemotoAtivo(escolha);
+  const reserva = colecoesDaEscolha(escolha, orcamento);
+  // Pelo índice, a análise é de todas as coleções dos itens; a reserva só entra se ele falhar.
+  const { programas, cursosTcc, omitidas } = remoto ? colecoesDaEscolha(escolha, Infinity) : reserva;
   const colecoes = programas.length + cursosTcc.length;
   if (colecoes === 0) return { carregando: false, colecoes, omitidas };
   const recorte = recorteDaEscolha(escolha);
@@ -107,7 +120,7 @@ export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, limite = MAX_COLECO
   }
   carregarDados(programas, cursosTcc, alvoUnico(escolha) ? 'trabalhos' : 'panorama', () => {
     if (useEcoGradStore.getState().dadosCarregados) abrir(escolha);
-  }, recorte);
+  }, recorte, remoto ? { programas: reserva.programas, cursosTcc: reserva.cursosTcc } : undefined);
   return { carregando: true, colecoes, omitidas };
 }
 

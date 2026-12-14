@@ -1,10 +1,11 @@
 import { WorkerTasks } from '../lib/worker-tasks';
 import { useEcoGradStore } from '../stores/useEcoGradStore';
 import type { SnaWorkerRequest, SnaWorkerResponse, Documento, TipoForesight } from '../types';
-import type { DataWorkerRequest, DataWorkerResponse } from '../workers/data.worker';
+import type { DataWorkerRequest, DataWorkerResponse, SelecaoCarregada } from '../workers/data.worker';
 import type { FonteMemes } from '../lib/memetics';
 import type { ItemRecorte } from '../lib/recorte';
 import type { FormatoGrafo } from '../lib/exportar-grafo';
+import { configRecorteRemoto } from '../lib/config-indice';
 
 export type Pedido = SnaWorkerRequest | DataWorkerRequest;
 export type Resultado = Exclude<SnaWorkerResponse | DataWorkerResponse, { type: 'progress' | 'error' }>;
@@ -42,10 +43,16 @@ export const exportarGrafoGlobal = (docs: Documento[], formato: FormatoGrafo, ao
  * a página). `recorte` delimita a análise dentro das coleções: o worker devolve
  * apenas os documentos dos itens escolhidos.
  */
-export function carregarDados(programas: string[], cursosTcc: string[], objetivo?: string, aoConcluir?: () => void, recorte: ItemRecorte[] = []) {
-  atividades.start('dados', 'Carregamento das coleções', { type: 'carregar', objetivo, programas: [...programas], cursosTcc: [...cursosTcc], recorte }, (r) => {
+export function carregarDados(programas: string[], cursosTcc: string[], objetivo?: string, aoConcluir?: () => void, recorte: ItemRecorte[] = [], reserva?: SelecaoCarregada) {
+  const indice = configRecorteRemoto();
+  // Sem o índice, a reserva é o que se baixa: as coleções inteiras de `programas` passariam do orçamento.
+  const pedidas = !indice && reserva ? reserva : { programas, cursosTcc };
+  atividades.start('dados', 'Carregamento das coleções', {
+    type: 'carregar', objetivo, programas: [...pedidas.programas], cursosTcc: [...pedidas.cursosTcc], recorte,
+    ...(indice ? { indice, ...(reserva ? { reserva: { programas: [...reserva.programas], cursosTcc: [...reserva.cursosTcc] } } : {}) } : {}),
+  }, (r) => {
     if (r.type !== 'pronto') return;
-    useEcoGradStore.getState().concluirCarregamento(r.docs, { programas: [...programas], cursosTcc: [...cursosTcc] }, r.baseVersion, objetivo, recorte);
+    useEcoGradStore.getState().concluirCarregamento(r.docs, r.selecao, r.baseVersion, objetivo, recorte, r.origem);
     aoConcluir?.();
   });
 }
@@ -81,7 +88,7 @@ if (import.meta.hot) import.meta.hot.dispose(() => {
 export function restaurarAtividades(tasks: import('../lib/worker-tasks').Task<Pedido, Resultado>[]) {
   atividades.restore(tasks, (task) => (r) => {
     const s = useEcoGradStore.getState();
-    if (r.type === 'pronto' && task.pedido.type === 'carregar') s.concluirCarregamento(r.docs, task.pedido, r.baseVersion, task.pedido.objetivo, task.pedido.recorte);
+    if (r.type === 'pronto' && task.pedido.type === 'carregar') s.concluirCarregamento(r.docs, r.selecao ?? task.pedido, r.baseVersion, task.pedido.objetivo, task.pedido.recorte, r.origem);
     if (r.type === 'maturidade') s.setMaturidade(r.result);
     if (r.type === 'sna-global') {
       s.setSnaGlobal(r.result);

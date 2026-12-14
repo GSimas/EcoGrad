@@ -34,6 +34,7 @@
     "medir:desempenho": "node scripts/medir-desempenho.mjs",
     "afericao:amostra-cega": "node --max-old-space-size=4096 scripts/afericao-amostra-cega.mjs",
     "indice:enriquecer": "esbuild scripts/indice-enriquecer.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/indice-enriquecer.mjs && node --max-old-space-size=8192 node_modules/.cache/indice-enriquecer.mjs",
+    "indice:recorte": "esbuild scripts/indice-recorte.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/indice-recorte.mjs && node --max-old-space-size=4096 node_modules/.cache/indice-recorte.mjs",
     "afericao:consultar": "node scripts/afericao-consultar.mjs",
     "indice:embeddings": "node --max-old-space-size=4096 scripts/indice-embeddings.mjs",
     "afericao:vetor": "node scripts/afericao-vetor.mjs",

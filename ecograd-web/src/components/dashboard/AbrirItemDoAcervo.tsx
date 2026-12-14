@@ -4,7 +4,7 @@ import { Aviso, Carregando } from '@/components/ui/primitives';
 import { Janela } from '@/components/layout/Janela';
 import { itemDoAcervo, termoDoAcervo } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
-import { abrirEscolhaDoAcervo, colecoesDaEscolha, type EscolhaAcervo } from '@/services/abrir-item';
+import { abrirEscolhaDoAcervo, colecoesDaEscolha, recorteRemotoAtivo, type EscolhaAcervo } from '@/services/abrir-item';
 import { extrairMemesCompletos } from '@/lib/memetics';
 import { chaveBusca } from '@/lib/utils';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
@@ -77,7 +77,9 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
     return item ? { itens: [item], colecoes: [] } : null;
   }, [alvo, ehColecao, indice]);
 
-  const previa = useMemo(() => (escolha ? colecoesDaEscolha(escolha) : null), [escolha]);
+  // Pelo índice (ADR 005) o item vem de todas as coleções, sem baixá-las: não há orçamento a cortar.
+  const remoto = !!escolha && recorteRemotoAtivo(escolha);
+  const previa = useMemo(() => (escolha ? colecoesDaEscolha(escolha, remoto ? Infinity : undefined) : null), [escolha, remoto]);
   const mib = useMemo(() => {
     if (!previa) return null;
     const alvos = new Set([...previa.programas, ...previa.cursosTcc]);
@@ -114,12 +116,17 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
         )}
         {escolha && previa && (
           <>
-            <p className="text-sm text-slate-200">
-              Serão carregadas <strong>{plural(total, 'coleção', 'coleções')}</strong>
-              {mib !== null && <> · ~{mib.toFixed(1)} MiB comprimidos</>}.
-              {' '}A análise atual é substituída.
-            </p>
-            {previa.omitidas > 0 && (
+            {remoto
+              ? <p className="text-sm text-slate-200">
+                O índice do acervo traz só os registros deste item, das <strong>{plural(total, 'coleção', 'coleções')}</strong> em que ele aparece, sem baixá-las inteiras.
+                {' '}A análise atual é substituída.
+              </p>
+              : <p className="text-sm text-slate-200">
+                Serão carregadas <strong>{plural(total, 'coleção', 'coleções')}</strong>
+                {mib !== null && <> · ~{mib.toFixed(1)} MiB comprimidos</>}.
+                {' '}A análise atual é substituída.
+              </p>}
+            {!remoto && previa.omitidas > 0 && (
               <p className="text-xs text-slate-400">
                 O item aparece em {plural(previa.omitidas, 'coleção a mais', 'coleções a mais')}, que ficam de fora:
                 o EcoGrad carrega as maiores. O recorte cobre a maior parte dos registros, não todos.

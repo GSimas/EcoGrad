@@ -139,6 +139,42 @@ try {
     problemas.push(`${c.vetores} vetores para ${c.documentos} obras: há vetor sem obra correspondente`);
   }
 
+  // Recorte servido pelo índice (ADR 005, `recorte.sql`). Opcional até ser
+  // aplicado; instalado, um espelho vazio ou velho serviria registros de outra
+  // base sob o carimbo novo, e a checagem de idade no navegador não veria.
+  const { rows: [{ instalado }] } = await cliente.query(
+    "select to_regclass('public.registro_publicado') is not null and to_regclass('public.registro_publicado_chave') is not null as instalado",
+  );
+  if (!instalado) {
+    console.log('  recorte pelo índice  não instalado (indice/recorte.sql não aplicado)');
+  } else {
+    const { rows: [r] } = await cliente.query(`
+      select
+        (select count(*) from registro_publicado) as publicados,
+        (select count(*) from registro_publicado_chave) as chaves,
+        (select count(*) from registro_publicado_chave k
+          where not exists (select 1 from registro_publicado p where p.catalogo = k.catalogo and p.posicao = k.posicao)) as orfas
+    `);
+    console.log(`  registro_publicado   ${Number(r.publicados).toLocaleString('pt-BR')}`);
+    console.log(`  chaves do recorte    ${Number(r.chaves).toLocaleString('pt-BR')}`);
+    // O espelho tem todo registro publicado; `registro` pula os sem título. Menos que ele é carga pela metade.
+    if (Number(r.publicados) < Number(c.registros)) problemas.push(`registro_publicado tem ${r.publicados} registros, menos que os ${c.registros} do índice: carga do recorte incompleta`);
+    if (Number(r.chaves) === 0) problemas.push('registro_publicado_chave vazia: nenhum recorte encontraria registros');
+    if (Number(r.orfas) > 0) problemas.push(`${r.orfas} chaves do recorte apontam para registro que não está no espelho`);
+    // E a função que o navegador chama precisa responder, com o carimbo da base atual.
+    const { rows: [k] } = await cliente.query('select campo, chave from registro_publicado_chave limit 1');
+    if (k) {
+      const t = Date.now();
+      const { rows: [{ resposta }] } = await cliente.query(
+        'select registros_do_recorte($1::jsonb, 5000) as resposta', [JSON.stringify({ [k.campo]: [k.chave] })],
+      );
+      const { rows: [carimbo] } = await cliente.query('select sha256_pos from indice_meta');
+      console.log(`  registros_do_recorte ${resposta?.registros?.length ?? 0} registros para ${k.campo} "${k.chave}" em ${Date.now() - t} ms`);
+      if (!resposta?.registros?.length) problemas.push(`registros_do_recorte não achou nada para ${k.campo} "${k.chave}", que está nas chaves`);
+      if (resposta?.sha256_pos !== carimbo?.sha256_pos) problemas.push('registros_do_recorte devolve um carimbo diferente de indice_meta');
+    }
+  }
+
   // Contar não basta: as funções que a tela chama precisam responder.
   const t = Date.now();
   const { rows: [{ panorama }] } = await cliente.query(

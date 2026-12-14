@@ -16,7 +16,7 @@
  * Importa por caminho relativo: os testes compilam com um tsconfig que não
  * resolve o atalho `@/`.
  */
-import { buscarNoAcervo, MAX_COLECOES_POR_ITEM, type BuscaPreparada, type IndiceBusca, type ResultadoBusca } from './busca-global';
+import { buscarNoAcervo, colecaoDoIndice, dentroDoOrcamento, ORCAMENTO_DOWNLOAD_BYTES, type BuscaPreparada, type ColecaoDoItem, type IndiceBusca, type ResultadoBusca } from './busca-global';
 import { chaveBusca, correspondeBusca } from './utils';
 import { PAPEIS_PESSOA, type PapelPessoa, type TipoBusca } from '../types';
 import type { Contagem } from './chat-ferramentas';
@@ -66,9 +66,9 @@ export function topDoTipo(indice: IndiceBusca, tipo: TipoBusca, limite = 10) {
 export interface ItemCatalogo { nome: string; tipo: TipoBusca; registros: number; colecoes: number }
 const paraItem = (r: ResultadoBusca): ItemCatalogo => ({ nome: r.nome, tipo: r.tipo, registros: r.registros, colecoes: r.colecoes.length });
 
-/** Coleções a carregar para um conjunto de itens, sem repetir e com teto. */
-export function colecoesParaCarregar(itens: readonly ResultadoBusca[], limite = MAX_COLECOES_POR_ITEM) {
-  const porNome = new Map<string, { nome: string; catalogo: 'ppg' | 'tcc'; registros: number }>();
+/** Coleções a carregar para um conjunto de itens, sem repetir e dentro do orçamento de download. */
+export function colecoesParaCarregar(itens: readonly ResultadoBusca[], orcamento = ORCAMENTO_DOWNLOAD_BYTES) {
+  const porNome = new Map<string, ColecaoDoItem & { registros: number }>();
   for (const item of itens) {
     for (const c of item.colecoes) {
       const atual = porNome.get(c.nome);
@@ -76,13 +76,13 @@ export function colecoesParaCarregar(itens: readonly ResultadoBusca[], limite = 
       else porNome.set(c.nome, { ...c, registros: item.registros });
     }
   }
-  // As maiores primeiro: se houver teto, o recorte carregado é o mais informativo.
+  // As maiores primeiro: se o orçamento cortar, o recorte carregado é o mais informativo.
   const ordenadas = [...porNome.values()].sort((a, b) => b.registros - a.registros);
-  const escolhidas = ordenadas.slice(0, limite);
+  const { escolhidas, omitidas } = dentroDoOrcamento(ordenadas, orcamento);
   return {
     programas: escolhidas.filter((c) => c.catalogo === 'ppg').map((c) => c.nome),
     cursosTcc: escolhidas.filter((c) => c.catalogo === 'tcc').map((c) => c.nome),
-    omitidas: Math.max(0, ordenadas.length - escolhidas.length),
+    omitidas,
     total: ordenadas.length,
   };
 }
@@ -191,18 +191,18 @@ const sigla = (nomeNormalizado: string) => nomeNormalizado
  * número: é o caminho honesto para "quantos trabalhos o PPG X tem?" na tela
  * inicial, onde antes uma busca por rótulo devolvia zero e dois títulos soltos.
  */
-export function colecaoNoCatalogo(preparada: BuscaPreparada, nome: string, limite = MAX_COLECOES_POR_ITEM) {
+export function colecaoNoCatalogo(preparada: BuscaPreparada, nome: string, orcamento = ORCAMENTO_DOWNLOAD_BYTES) {
   const alvo = normalizar(nome);
-  const todas = preparada.indice.colecoes.map(([n, catalogo]) => ({ nome: n, catalogo }));
+  const todas = preparada.indice.colecoes.map((_, i) => colecaoDoIndice(preparada.indice, i));
   const casam = alvo.length < 3 ? [] : todas.filter((c) => {
     const n = normalizar(c.nome);
     return n === alvo || n.includes(alvo) || alvo.includes(n) || sigla(n).includes(alvo);
   });
-  const escolhidas = casam.slice(0, limite);
+  const { escolhidas } = dentroDoOrcamento(casam, orcamento);
   return {
     consulta: nome,
     encontrada: casam.length > 0,
-    colecoes: escolhidas,
+    colecoes: escolhidas.map(({ nome: n, catalogo }) => ({ nome: n, catalogo })),
     totalNoCatalogo: todas.length,
     colecoesParaCarregar: {
       programas: escolhidas.filter((c) => c.catalogo === 'ppg').map((c) => c.nome),

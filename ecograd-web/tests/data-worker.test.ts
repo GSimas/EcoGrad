@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 test('ingestion worker applies an entire verified selection and rejects a changed base version', async () => {
   const originalFetch = fetch, originalSelf = Object.getOwnPropertyDescriptor(globalThis, 'self');
-  const messages: Array<{ type: string; docs?: unknown[]; baseVersion?: string; message?: string }> = [];
+  const messages: Array<{ type: string; docs?: unknown[]; baseVersion?: string; message?: string; origem?: string; selecao?: unknown }> = [];
   let receive: (e: { data: { programas: string[]; cursosTcc: string[]; recorte?: Array<{ tipo: string; nome: string }> } }) => Promise<void> = async () => { throw new Error('Worker not registered'); };
   const raw = Buffer.from(JSON.stringify({ schema: 1, indices: [2], registros: [{ programa_origem: 'A', titulo: 'Título', ano: '2024', autores: ['Autora'] }] }));
   const compressed = gzipSync(raw), sha256 = createHash('sha256').update(raw).digest('hex');
@@ -43,6 +43,58 @@ test('ingestion worker applies an entire verified selection and rejects a change
     await receive({ data: { programas: ['A'], cursosTcc: [], recorte: [{ tipo: 'Autor', nome: 'Ninguém' }] } });
     assert.equal(messages.some(m => m.type === 'pronto'), false);
     assert.match(messages.at(-1)?.message ?? '', /corresponde a autor “Ninguém”/);
+
+    // Recorte servido pelo índice (ADR 005): com o carimbo conferindo, os
+    // registros do item vêm do banco e nenhuma coleção é baixada.
+    const files = { 'base_consolidada_ufsc.json.gz': 'pos', 'base_tcc_ufsc.json.gz': 'tcc' };
+    const indice = { url: 'https://indice.exemplo', chave: 'anon' };
+    const doBanco = { c: 'ppg', p: 7, r: { programa_origem: 'B', titulo: 'De outra coleção', ano: '2021', autores: ['Autora'] } };
+    for (const carimbo of ['pos', 'velho']) {
+      const baixadas: string[] = [];
+      globalThis.fetch = async url => {
+        const u = String(url);
+        if (u.endsWith('/manifest.json')) return new Response(JSON.stringify({ ...manifest, files }));
+        if (u.includes('/rpc/registros_do_recorte')) return Response.json({ sha256_pos: carimbo, sha256_tcc: 'tcc', sha256_lotes: null, total: 1, teto: 5000, registros: [doBanco] });
+        baixadas.push(u);
+        return new Response(new Uint8Array(compressed));
+      };
+      messages.length = 0;
+      // Pelo índice a análise cobre A e B; se ele falhar, a reserva (só A, o orçamento) é o que se baixa.
+      await receive({ data: { programas: ['A', 'B'], cursosTcc: [], recorte: [{ tipo: 'Autor', nome: 'Autora' }], indice, reserva: { programas: ['A'], cursosTcc: [] } } as never });
+      const pronto = messages.at(-1)!;
+      assert.equal(pronto.type, 'pronto');
+      assert.equal(pronto.origem, carimbo === 'pos' ? 'indice' : 'colecoes');
+      assert.deepEqual(pronto.selecao, carimbo === 'pos' ? { programas: ['A', 'B'], cursosTcc: [] } : { programas: ['A'], cursosTcc: [] });
+      if (carimbo === 'pos') {
+        // Do banco: o registro da coleção B, que o teto de coleções nem baixaria.
+        assert.deepEqual(baixadas, []);
+        assert.deepEqual((pronto.docs as Array<{ titulo: string; ano: number }>).map(d => [d.titulo, d.ano]), [['De outra coleção', 2021]]);
+        assert.ok(messages.some(m => /Recorte pelo índice: 1 registros de 1 coleções/.test((m as { text?: string }).text ?? '')));
+      } else {
+        // Carimbo de outra base: o índice não serve, e as coleções respondem como antes.
+        assert.deepEqual(baixadas, [manifest.collections.ppg[0].path]);
+        assert.deepEqual((pronto.docs as Array<{ titulo: string }>).map(d => d.titulo), ['Título']);
+        assert.ok(messages.some(m => /outra versão da base/.test((m as { text?: string }).text ?? '')));
+      }
+    }
+    // Coleção escolhida inteira continua vindo da CDN, ao lado dos itens do banco,
+    // sem repetir o que o banco trouxe dela.
+    {
+      const baixadas: string[] = [];
+      const daColecaoA = { c: 'ppg', p: 2, r: { programa_origem: 'A', titulo: 'Título', ano: '2024', autores: ['Autora'] } };
+      globalThis.fetch = async url => {
+        const u = String(url);
+        if (u.endsWith('/manifest.json')) return new Response(JSON.stringify({ ...manifest, files }));
+        if (u.includes('/rpc/registros_do_recorte')) return Response.json({ sha256_pos: 'pos', sha256_tcc: 'tcc', sha256_lotes: null, total: 2, teto: 5000, registros: [daColecaoA, doBanco] });
+        baixadas.push(u);
+        return new Response(new Uint8Array(compressed));
+      };
+      messages.length = 0;
+      await receive({ data: { programas: ['A'], cursosTcc: [], recorte: [{ tipo: 'Coleção', nome: 'A' }, { tipo: 'Autor', nome: 'Autora' }], indice } as never });
+      assert.equal(messages.at(-1)?.type, 'pronto');
+      assert.deepEqual(baixadas, [manifest.collections.ppg[0].path]);
+      assert.deepEqual((messages.at(-1)!.docs as Array<{ titulo: string }>).map(d => d.titulo), ['Título', 'De outra coleção']);
+    }
   } finally {
     globalThis.fetch = originalFetch;
     if (originalSelf) Object.defineProperty(globalThis, 'self', originalSelf); else Reflect.deleteProperty(globalThis, 'self');
