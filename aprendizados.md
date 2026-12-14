@@ -681,3 +681,61 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Lição: texto pequeno sobre fundo com gradiente ou brilho precisa de um fundo próprio. A cor de destaque sozinha
   não garante contraste, porque o fundo muda de ponto a ponto.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Nome do eixo cortado nos rankings
+
+- **"Ocorrências (n)" saía cortado à direita nos rankings de barras horizontais** (orientadores, autores etc.;
+  relato do dono). `barrasHorizontais` (`components/ui/Chart.tsx`) punha o nome do eixo X na ponta, à direita do
+  último número, com 48 px de margem. `containLabel` do ECharts reserva espaço para os rótulos dos ticks, não para
+  o nome do eixo.
+- Agora o nome vai centrado sob os números (`nameLocation: 'middle'`, `nameGap: 26`), e o grid ganha
+  `bottom: 28` para ele. Como a função é a mesma, a correção vale para Destaques, Panorama UFSC, Panorama CAPES e o
+  relatório em PDF. Conferido no Panorama UFSC: "Registros (n)" aparece inteiro.
+- Lição: em ECharts, nome de eixo na ponta depende de margem fixa. Nome centrado com `nameGap` mais a margem do
+  grid é o que não corta em largura nenhuma.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Cartões de temas e orientadores: rolagem e ordem das coleções
+
+- **Com muitas coleções no recorte, cada cartão de "Trabalhos, temas e orientadores" ficava enorme** (relato do
+  dono: 20 coleções viravam 20 linhas por cartão). Agora, acima de 4 coleções, a lista rola dentro do cartão
+  (`max-h-[7.6rem]`, 4 linhas de 34 px com raiz de 18 px), com barra fina na cor da borda e `overscroll-y-contain`
+  para a roda não arrastar a janela ao chegar ao fim.
+- A lista fica dentro do `<button>` do cartão. Conferido: a roda do mouse rola a lista e não abre o dossiê. Os
+  navegadores não disparam `click` ao arrastar a barra de rolagem.
+- **Ordem decrescente por cartão** (pedido do dono): antes, todos os cartões listavam as coleções na mesma ordem
+  (a maior do recorte primeiro), e a coleção que mais importava para o nome podia ficar escondida lá embaixo.
+  Agora cada cartão ordena pela contagem daquele nome. No empate vale a ordem anterior, porque `sort` é estável.
+  Conferido nos 60 cartões da aba Temas, com "racismo" e 20 coleções: todos em ordem decrescente.
+- Lição: lista comparativa com ordem fixa ajuda a comparar cartões lado a lado. Quando o cartão é lido sozinho, a
+  ordem pelo próprio valor é a que responde "onde isto aparece mais".
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Botões ficavam transparentes no hover
+
+- **"Detalhes" na Home ficava quase ilegível no hover** (relato do dono, que pediu a correção para todos os botões).
+  A causa estava no `.btn` (`index.css`): o hover trocava o fundo `bg-eco-panel/70` por `bg-eco-accent/[.06]`,
+  quase transparente, e o texto por lilás. Sobre o brilho claro do Cristal, era texto lilás sobre quase branco.
+  Medido no navegador: o fundo caía de `rgba(22,28,56,.7)` para `rgba(169,189,255,.06)`.
+- Correção na origem, valendo para todo `.btn`: o fundo do painel fica, e a tinta do destaque entra por cima como
+  `background-image` (gradiente de uma cor). O texto clareia (`slate-100`) em vez de ficar lilás; a borda continua
+  em destaque. O mesmo padrão de trocar o fundo estava no estado selecionado (`aria-pressed`/`aria-current`) e no
+  pressionado (`:active`, também em `.btn-chip`), e esses também passaram para a tinta por cima.
+- Pior caso medido no hover, com o papel de parede quase branco atrás: 4,74:1 no tema escuro (o mínimo AA é 4,5) e
+  11,3:1 no claro. Sobre o azul escuro: 11,0:1 e 6,4:1.
+- Os outros `hover:bg-white/5` do código ficam em elementos sem fundo próprio, dentro de painéis, e não têm o
+  problema.
+- Lição: estado de interação deve somar uma camada ao fundo, nunca substituí-lo. Num tema translúcido, trocar o
+  fundo por uma tinta fraca deixa o elemento transparente.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Verde Luminoso claro: ação em verde, não em preto
+
+- **No Verde Luminoso com tema claro, os botões de ação (Carregar, Continuar análise, UFSCão, Fazer o tour) eram
+  blocos quase pretos com texto limão** (`--eco-action: 7 17 15`). O dono achou feio. Agora a ação usa o verde do
+  destaque do próprio tema (`35 110 94`), com texto cor de papel (`248 247 242`): 5,65:1, medido no navegador.
+- Só mudam os tokens `--eco-action`/`--eco-on-action` de `:root[data-tema="claro"]` em `index.css`. O Cristal tem
+  tokens próprios em `cristal-tokens.css` e não muda; o tema escuro do Verde também não.
+- Para testar o Verde no navegador, trocar `data-look` à mão não basta: o app reaplica a aparência. É preciso gravar
+  `ecograd.aparencia.v1` no localStorage e recarregar (depois, devolver o valor original).
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

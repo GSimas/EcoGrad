@@ -152,11 +152,17 @@ export function barrasHorizontais(
   const ordenado = ordenarRanking(dados);
   return {
     title: { text: titulo, left: 'center', textStyle: { fontSize: 13, color: TEMA_GRAFICO.texto } },
-    grid: { left: 8, right: 48, top: 40, bottom: 8, containLabel: true },
+    // O nome do eixo vai centrado sob os números: na ponta (padrão) ele passava da
+    // margem direita e saía cortado, porque `containLabel` reserva espaço para os
+    // rótulos dos ticks, não para o nome do eixo. O `bottom` é a altura dele.
+    grid: { left: 8, right: 48, top: 40, bottom: 28, containLabel: true },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     xAxis: {
       type: 'value',
       name: unidade,
+      nameLocation: 'middle',
+      nameGap: 26,
+      nameTextStyle: { color: TEMA_GRAFICO.texto, fontSize: 11 },
       minInterval: 1,
       axisLine: { lineStyle: { color: TEMA_GRAFICO.eixo } },
       splitLine: { lineStyle: { color: TEMA_GRAFICO.grade } },
