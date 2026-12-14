@@ -18,3 +18,11 @@ export const indiceConfigurado = () => Boolean(URL_INDICE && CHAVE_INDICE);
  */
 export const configRecorteRemoto = (): ConfigIndice | undefined =>
   import.meta.env.VITE_RECORTE_REMOTO === '1' && indiceConfigurado() ? { url: URL_INDICE, chave: CHAVE_INDICE } : undefined;
+
+/**
+ * Configuração da busca servida pelo índice (ADR 006), para o worker de busca.
+ * Desligada por padrão: só com `VITE_BUSCA_REMOTA=1`. Desligada, a busca espera
+ * o catálogo, como sempre.
+ */
+export const configBuscaRemota = (): ConfigIndice | undefined =>
+  import.meta.env.VITE_BUSCA_REMOTA === '1' && indiceConfigurado() ? { url: URL_INDICE, chave: CHAVE_INDICE } : undefined;

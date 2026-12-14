@@ -175,6 +175,34 @@ try {
     }
   }
 
+  // Busca servida pelo índice (ADR 006, `busca.sql`). O carimbo é do próprio
+  // espelho e precisa ser o desta carga: diferente de `indice_meta`, o
+  // navegador recusaria todas as respostas e a busca nunca sairia do catálogo.
+  const { rows: [{ buscaInstalada }] } = await cliente.query(
+    "select to_regclass('public.busca_item') is not null and to_regclass('public.busca_meta') is not null as \"buscaInstalada\"",
+  );
+  if (!buscaInstalada) {
+    console.log('  busca pelo índice    não instalada (indice/busca.sql não aplicado)');
+  } else {
+    const { rows: [b] } = await cliente.query(`
+      select
+        (select count(*) from busca_item) as itens,
+        (select count(*) from busca_colecao) as colecoes,
+        (select itens from busca_meta) as itens_meta,
+        (select sha256_pos = i.sha256_pos and sha256_tcc = i.sha256_tcc and sha256_lotes is not distinct from i.sha256_lotes
+           from busca_meta, indice_meta i) as carimbo_confere
+    `);
+    console.log(`  itens da busca       ${Number(b.itens).toLocaleString('pt-BR')}`);
+    if (!Number(b.itens)) problemas.push('busca_item vazia: a busca pelo índice não acharia nada');
+    if (Number(b.itens) !== Number(b.itens_meta)) problemas.push(`busca_item tem ${b.itens} itens e busca_meta diz ${b.itens_meta}: carga da busca incompleta`);
+    if (!Number(b.colecoes)) problemas.push('busca_colecao vazia');
+    if (b.carimbo_confere !== true) problemas.push('busca_meta tem carimbo diferente de indice_meta: o navegador recusaria a busca pelo índice');
+    const t = Date.now();
+    const { rows: [{ resposta }] } = await cliente.query(`select busca_no_acervo(array['educacao'], 50) as resposta`);
+    console.log(`  busca_no_acervo      ${resposta?.itens?.length ?? 0} itens para "educacao" em ${Date.now() - t} ms`);
+    if (!resposta?.itens?.length) problemas.push('busca_no_acervo não achou nada para "educacao"');
+  }
+
   // Contar não basta: as funções que a tela chama precisam responder.
   const t = Date.now();
   const { rows: [{ panorama }] } = await cliente.query(

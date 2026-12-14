@@ -35,6 +35,7 @@
     "afericao:amostra-cega": "node --max-old-space-size=4096 scripts/afericao-amostra-cega.mjs",
     "indice:enriquecer": "esbuild scripts/indice-enriquecer.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/indice-enriquecer.mjs && node --max-old-space-size=8192 node_modules/.cache/indice-enriquecer.mjs",
     "indice:recorte": "esbuild scripts/indice-recorte.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/indice-recorte.mjs && node --max-old-space-size=4096 node_modules/.cache/indice-recorte.mjs",
+    "indice:busca": "esbuild scripts/indice-busca.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/indice-busca.mjs && node --max-old-space-size=4096 node_modules/.cache/indice-busca.mjs",
     "afericao:consultar": "node scripts/afericao-consultar.mjs",
     "indice:embeddings": "node --max-old-space-size=4096 scripts/indice-embeddings.mjs",
     "afericao:vetor": "node scripts/afericao-vetor.mjs",
@@ -77,6 +78,7 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
     "@netlify/functions": "^3.0.0",
     "@types/node": "^22.13.1",
     "@types/pako": "^2.0.3",

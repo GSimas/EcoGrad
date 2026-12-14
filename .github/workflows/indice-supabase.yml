@@ -106,6 +106,12 @@ jobs:
         working-directory: ecograd-web
         run: npm run indice:recorte
 
+      # Busca servida pelo índice (ADR 006): o espelho do catálogo de busca. Mesma
+      # regra do recorte: a carga só o usa se `indice/busca.sql` estiver aplicado.
+      - name: Derivar a busca servida pelo índice
+        working-directory: ecograd-web
+        run: npm run indice:busca
+
       - name: Carregar no Supabase
         working-directory: ecograd-web
         env:

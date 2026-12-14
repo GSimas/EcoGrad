@@ -69,6 +69,23 @@ export function correspondeBusca(texto: string, consulta: string | readonly stri
 }
 
 const SEPARADOR_PALAVRA = /[\s,.;:()/-]/;
+const SEPARADORES_PALAVRA = new RegExp(SEPARADOR_PALAVRA.source, 'g');
+
+/**
+ * A chave com cada separador de palavra trocado por um espaço, e um espaço em
+ * cada ponta. A troca é caractere a caractere, então as posições não mudam: um
+ * termo sem separador dentro ocorre em início de palavra exatamente quando
+ * `' ' + termo` ocorre aqui. É o que a busca servida pelo índice compara com
+ * `like` (indice/busca.sql), em vez de refazer `ocorreComoPalavra` no banco.
+ */
+export function palavrasBusca(chave: string): string {
+  return ` ${chave.replace(SEPARADORES_PALAVRA, ' ')} `;
+}
+
+/** A chave com espaços, vírgulas e ponto e vírgula reduzidos a um espaço, sem pontas: a frase de `nivelBusca`. */
+export function compactaBusca(chave: string): string {
+  return chave.replace(/[\s,;]+/g, ' ').trim();
+}
 
 function ocorreComoPalavra(chave: string, termo: string, inteira: boolean): boolean {
   for (let p = chave.indexOf(termo); p >= 0; p = chave.indexOf(termo, p + 1)) {
@@ -88,7 +105,7 @@ function ocorreComoPalavra(chave: string, termo: string, inteira: boolean): bool
 export function nivelBusca(chave: string, termos: readonly string[]): number {
   if (!termos.length || !termos.every((t) => chave.includes(t))) return -1;
   const frase = termos.join(' ');
-  const compacta = chave.replace(/[\s,;]+/g, ' ').trim();
+  const compacta = compactaBusca(chave);
   if (compacta === frase) return 0;
   if (termos.every((t) => ocorreComoPalavra(chave, t, true))) return 1;
   if (compacta.startsWith(frase)) return 2;
