@@ -34,11 +34,11 @@
   "license": "GPL-3.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GSimas/EcoGrad.git",
+    "url": "git+https://github.com/GSimas/Sabemos.git",
     "directory": "ecograd-mcp"
   },
-  "homepage": "https://github.com/GSimas/EcoGrad/tree/main/ecograd-mcp#readme",
+  "homepage": "https://github.com/GSimas/Sabemos/tree/main/ecograd-mcp#readme",
   "bugs": {
-    "url": "https://github.com/GSimas/EcoGrad/issues"
+    "url": "https://github.com/GSimas/Sabemos/issues"
   }
 }

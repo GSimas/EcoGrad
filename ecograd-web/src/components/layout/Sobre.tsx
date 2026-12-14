@@ -64,8 +64,8 @@ export function ConteudoSobre() {
         <p className="text-sm leading-relaxed text-slate-300">
           Desenvolvido por <a href="https://gustavosimas.com" target="_blank" rel="noopener noreferrer" className="text-eco-accent underline">Gustavo Simas</a>.
         </p>
-        <a href="https://github.com/GSimas/EcoGrad/tree/main" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-eco-accent underline">
-          <Github size={14} className="shrink-0" aria-hidden /> github.com/GSimas/EcoGrad
+        <a href="https://github.com/GSimas/Sabemos/tree/main" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-eco-accent underline">
+          <Github size={14} className="shrink-0" aria-hidden /> github.com/GSimas/Sabemos
         </a>
       </section>
     </div>
