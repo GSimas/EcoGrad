@@ -669,3 +669,15 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Lição: um corte que resolve uma colisão deve ficar na largura em que a colisão acontece, e não herdar o corte de
   outra regra só porque as duas foram pedidas juntas.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Contraste do aviso de IA na Home
+
+- **O aviso "O Sabemos usa inteligência artificial" ficava ilegível sobre o brilho claro do fundo do Cristal**
+  (relato do dono). Era texto em `text-eco-accent` (lilás claro), em mono de .7rem e sem fundo, então o contraste
+  variava com o que passava atrás e caía perto de 1:1 nas manchas claras.
+- Agora vai numa pílula com o fundo do painel (`bg-eco-panel/85`, borda, `backdrop-blur-md`) e texto
+  `text-slate-100`; só o ícone mantém a cor de destaque. Medido contra o fundo da pílula: 14,05:1 no tema escuro e
+  13,72:1 no claro (o mínimo do WCAG AA é 4,5:1). No celular o texto quebra em duas linhas sem estourar a largura.
+- Lição: texto pequeno sobre fundo com gradiente ou brilho precisa de um fundo próprio. A cor de destaque sozinha
+  não garante contraste, porque o fundo muda de ponto a ponto.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
