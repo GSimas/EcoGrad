@@ -1,6 +1,7 @@
 import { evictedSessions } from './session-codec';
 export interface StoredAnalysis { id: string; updated: number; bytes: number; text: string }
 const open = () => new Promise<IDBDatabase>((resolve, reject) => {
+  // Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
   const request = indexedDB.open('ecograd-recovery', 1);
   request.onupgradeneeded = () => request.result.createObjectStore('sessions', { keyPath: 'id' });
   request.onsuccess = () => resolve(request.result);

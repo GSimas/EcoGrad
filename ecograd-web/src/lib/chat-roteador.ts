@@ -3,7 +3,7 @@
  *
  * Na Etapa 1 o roteamento é determinístico, por padrão de linguagem, e não por
  * chamada de ferramenta do modelo. A razão é prática e vale registrar: o chat do
- * EcoGrad é BYOK com nove provedores em três formatos de API, e um laço de
+ * Sabemos é BYOK com nove provedores em três formatos de API, e um laço de
  * `tool calling` compatível com todos eles é obra de outra etapa. Com roteamento
  * determinístico, **o recorte aparece mesmo para quem não configurou chave** — o
  * modelo entra só para escrever a síntese sobre dados já apurados, que é
@@ -125,7 +125,7 @@ const REGRAS: readonly Regra[] = [
     intencao: 'qualidade',
     padrao: /\b(melhor|pior|mais relevante|mais importante|mais forte|qualidade d)\b/,
     escopo: 'nenhum',
-    recusa: 'Os indicadores do EcoGrad não medem qualidade. Posso ordenar por critérios verificáveis: mais recente, mais trabalhos na coleção ou mais central na rede.',
+    recusa: 'Os indicadores do Sabemos não medem qualidade. Posso ordenar por critérios verificáveis: mais recente, mais trabalhos na coleção ou mais central na rede.',
   },
   {
     intencao: 'dado_pessoal',

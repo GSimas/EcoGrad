@@ -10,7 +10,7 @@ import { GrupoOpcoes } from '@/components/ui/Tabs';
 import { CatalogoOntologia } from './CatalogoOntologia';
 import { GraficoLongevidade } from './GraficoLongevidade';
 import { calcularMetricasMemeticas, extrairMemesCompletos, tempoDeMeiaVida } from '@/lib/memetics';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
 
@@ -29,18 +29,18 @@ const OPCOES_FONTE = [
 export function PropagacaoMemetica() {
   const catalogoRef = useRef<HTMLDivElement>(null);
   const [, setCatalogoAberto] = useSessionField('expander.Preparar artefatos e gerenciar catálogo (avançado)', false);
-  const processando = useEcoGradStore((s)=>Boolean(s.ui['ontologia.processando']));
-  const statusOntologia = useEcoGradStore((s)=>String(s.ui['ontologia.status'] ?? ''));
+  const processando = useSabemosStore((s)=>Boolean(s.ui['ontologia.processando']));
+  const statusOntologia = useSabemosStore((s)=>String(s.ui['ontologia.status'] ?? ''));
   const abrirCatalogo = () => {
     setCatalogoAberto(true);
     requestAnimationFrame(()=>{catalogoRef.current?.querySelector('summary')?.focus();catalogoRef.current?.scrollIntoView({block:'start'});});
   };
-  const docs = useEcoGradStore((s) => s.docs);
+  const docs = useSabemosStore((s) => s.docs);
   const [termoVisual, setTermoVisual] = useSessionField<string | null>('grafico.memes.termo', null);
   const [origemTermo, setOrigemTermo] = useSessionField('grafico.memes.origem', 'propagacao');
   const selecionarTermo = (nome:string) => {setOrigemTermo('propagacao');setTermoVisual(nome);};
-  const fonte = useEcoGradStore((s) => s.fonteMemes);
-  const setFonte = useEcoGradStore((s) => s.setFonteMemes);
+  const fonte = useSabemosStore((s) => s.fonteMemes);
+  const setFonte = useSabemosStore((s) => s.setFonteMemes);
   const fonteRotulo = fonte === 'Artefatos Extraídos' ? OPCOES_FONTE[1] : OPCOES_FONTE[0];
   const setFonteRotulo = (rotulo: string) => setFonte(rotulo.includes('IA') ? 'Artefatos Extraídos' : 'Palavras-chave');
 

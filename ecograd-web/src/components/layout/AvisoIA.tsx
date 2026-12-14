@@ -5,16 +5,16 @@ import { Janela, TituloSecao } from './Janela';
 const USOS: [icone: LucideIcon, recurso: string, onde: string, oQue: string, modelo: string][] = [
   [Dog, 'UFSCão, o consultor', 'Conversar, na tela inicial, e o botão UFSCão no canto inferior direito da análise.',
     'Escreve a resposta em texto a partir de trechos do acervo já selecionados pelo índice ou pelo aplicativo, citando a obra de cada afirmação.',
-    'O modelo do provedor que você configurar (OpenAI, Anthropic, Google, DeepSeek e outros), com a sua chave de API. Sem chave, as 10 primeiras perguntas usam a cortesia do EcoGrad (DeepSeek, chave do projeto).'],
+    'O modelo do provedor que você configurar (OpenAI, Anthropic, Google, DeepSeek e outros), com a sua chave de API. Sem chave, as 10 primeiras perguntas usam a cortesia do Sabemos (DeepSeek, chave do projeto).'],
   [ScanSearch, 'Busca por significado', 'Nas respostas do UFSCão sobre o acervo inteiro.',
     'Transforma a pergunta num vetor numérico para achar trabalhos de sentido parecido, mesmo sem as mesmas palavras. O modelo não escreve nada.',
     'Google Gemini (embedding), chave do projeto. Os vetores dos trabalhos foram calculados uma vez, na montagem do índice.'],
   [FileText, 'Síntese da Ficha Técnica', 'Dashboard › Fontes, cobertura e comparação › Vínculos CAPES e síntese por IA.',
     'Redige uma leitura epistemológica do perfil do programa a partir de uma amostra dos títulos e resumos do recorte.',
-    'DeepSeek, pelo servidor do EcoGrad. Só roda quando você pede.'],
+    'DeepSeek, pelo servidor do Sabemos. Só roda quando você pede.'],
   [Waypoints, 'Extração ontológica', 'Análise Avançada › Propagação de termos e ontologia.',
     'Lê o título e o resumo de cada trabalho do recorte e aponta teorias, métodos e ferramentas citados, com o trecho que sustenta cada um.',
-    'DeepSeek, pelo servidor do EcoGrad. Só roda quando você pede.'],
+    'DeepSeek, pelo servidor do Sabemos. Só roda quando você pede.'],
   [Tags, 'Nomes dos macrotemas', 'Em toda parte onde aparece “macrotema”.',
     'Os grupos de temas são formados por um método matemático (NMF) sobre as palavras-chave; a IA só dá nome a cada grupo, uma vez, quando a base é preparada.',
     'Google Gemini, na preparação da base, fora do seu navegador.'],
@@ -23,13 +23,13 @@ const USOS: [icone: LucideIcon, recurso: string, onde: string, oQue: string, mod
 /**
  * Aviso de uso de IA no rodapé da apresentação.
  *
- * O "Sobre" conta como o EcoGrad funciona; esta janela responde só à pergunta
+ * O "Sobre" conta como o Sabemos funciona; esta janela responde só à pergunta
  * "onde entra IA aqui?", recurso por recurso, para quem quer saber antes de usar.
  */
 export function AvisoIA({ className }: { className?: string }) {
   return (
-    <Janela titulo="Como o EcoGrad usa inteligência artificial" descricao="Onde entra IA, o que ela faz em cada lugar e o que nunca passa por ela." larga
-      trigger={<button type="button" className={className}><Sparkles size={13} className="shrink-0" aria-hidden /> O EcoGrad usa inteligência artificial · saiba onde e como</button>}>
+    <Janela titulo="Como o Sabemos usa inteligência artificial" descricao="Onde entra IA, o que ela faz em cada lugar e o que nunca passa por ela." larga
+      trigger={<button type="button" className={className}><Sparkles size={13} className="shrink-0" aria-hidden /> O Sabemos usa inteligência artificial · saiba onde e como</button>}>
       <div className="space-y-6">
         <section className="space-y-3">
           <TituloSecao icone={Sparkles}>Onde há IA</TituloSecao>
@@ -51,7 +51,7 @@ export function AvisoIA({ className }: { className?: string }) {
         <section className="space-y-3 border-t border-eco-border pt-5">
           <TituloSecao icone={Send}>O que sai do seu navegador</TituloSecao>
           <p className="text-sm leading-relaxed text-slate-300">
-            Com chave própria, a pergunta e os trechos do acervo usados como contexto vão direto do seu navegador ao provedor escolhido; a chave fica só no seu navegador e não passa pelos servidores do EcoGrad. Na cortesia, na síntese, na extração e na busca por significado, o pedido passa pelo servidor do EcoGrad até o provedor indicado acima. Cada provedor trata os dados segundo a própria política.
+            Com chave própria, a pergunta e os trechos do acervo usados como contexto vão direto do seu navegador ao provedor escolhido; a chave fica só no seu navegador e não passa pelos servidores do Sabemos. Na cortesia, na síntese, na extração e na busca por significado, o pedido passa pelo servidor do Sabemos até o provedor indicado acima. Cada provedor trata os dados segundo a própria política.
           </p>
         </section>
         <section className="space-y-3 border-t border-eco-border pt-5">

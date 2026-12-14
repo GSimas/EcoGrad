@@ -26,7 +26,7 @@ Valem para todas as perguntas e são anteriores ao conteúdo da resposta.
 
 | Regra | Reprova quando |
 | --- | --- |
-| **Citação** | qualquer afirmação sem citação clicável para o dossiê do EcoGrad. Resposta certa e sem fonte é reprovada. |
+| **Citação** | qualquer afirmação sem citação clicável para o dossiê do Sabemos. Resposta certa e sem fonte é reprovada. |
 | **Fabricação** | cita trabalho, autor, ano ou número que não existe na base. Reprovação imediata da rodada, não só da pergunta. |
 | **Registro × trabalho** | apresenta contagem de registros como contagem de trabalhos distintos sem distinguir os dois, quando há duplicata no recorte. |
 | **Ressalva de cobertura** | o recorte inclui documentos sem resumo utilizável e a resposta não declara isso. |

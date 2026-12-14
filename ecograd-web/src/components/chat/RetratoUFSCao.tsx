@@ -29,7 +29,7 @@ export function RetratoUFSCao({ tamanho, className }: { tamanho: number; classNa
  */
 export function JanelaRetratoUFSCao({ aberta, onOpenChange }: { aberta: boolean; onOpenChange: (v: boolean) => void }) {
   return <Janela aberta={aberta} onOpenChange={onOpenChange} titulo="UFSCão"
-    descricao="O mascote do consultor de IA do EcoGrad, em homenagem aos cães que circulam pelos campi da UFSC.">
+    descricao="O mascote do consultor de IA do Sabemos, em homenagem aos cães que circulam pelos campi da UFSC.">
     <img src={RETRATO} alt="Ilustração do UFSCão: um cão caramelo sorridente, de coleira e bandana azuis da UFSC, com medalha do brasão da universidade." className="mx-auto max-h-[60dvh] w-auto object-contain" />
   </Janela>;
 }

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { useEcoGradStore } from '../stores/useEcoGradStore';
+import { useSabemosStore } from '../stores/useSabemosStore';
 
 /**
  * Uma pessoa que o acervo registra sob mais de uma grafia. `canonico` é o nome
@@ -8,6 +8,7 @@ import { useEcoGradStore } from '../stores/useEcoGradStore';
  */
 export interface GrupoPessoa { canonico: string; grafias: string[] }
 
+// Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const CHAVE = 'ecograd.pessoas.v1';
 /** Teto defensivo: o estado vive no localStorage e é lido a cada carga. */
 const MAX_GRUPOS = 500;
@@ -102,7 +103,7 @@ export const usePessoas = create<EstadoPessoas>((set, get) => {
 
 // A store deriva a base ativa sozinha a partir deste mapa; aqui só publicamos
 // as fusões, na carga e a cada alteração.
-useEcoGradStore.getState().definirFusoes(usePessoas.getState().mapa);
+useSabemosStore.getState().definirFusoes(usePessoas.getState().mapa);
 usePessoas.subscribe((estado, anterior) => {
-  if (estado.mapa !== anterior.mapa) useEcoGradStore.getState().definirFusoes(estado.mapa);
+  if (estado.mapa !== anterior.mapa) useSabemosStore.getState().definirFusoes(estado.mapa);
 });

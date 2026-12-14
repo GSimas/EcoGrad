@@ -10,7 +10,7 @@
 
 @layer base {
   /* Identidade Scientata: tinta verde-quase-preta, papel quente e o sinal
-     limão como único acento. Os nomes dos tokens seguem os do EcoGrad, então
+     limão como único acento. Os nomes dos tokens seguem os do Sabemos, então
      todo componente herda a paleta sem mudar de classe. */
   :root {
     color-scheme: dark;
@@ -367,8 +367,8 @@
     transform: translateY(-2px);
   }
 
-  /* "EcoGrad": o título sobe e se abre um pouco, e um reflexo claro atravessa
-     o "Grad" uma vez. O halo vira filtro porque text-shadow pintaria por cima
+  /* "Sabemos": o título sobe e se abre um pouco, e um reflexo claro atravessa
+     o "mos" uma vez. O halo vira filtro porque text-shadow pintaria por cima
      do texto recortado pelo degradê. */
   .apresentacao .intro-titulo:hover {
     transform: translateY(-3px);
@@ -811,7 +811,7 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
 }
 
 /* Tour guiado: o Driver.js vem com um balão claro, que destoaria do tema e
-   ficaria ilegível no escuro. As cores saem das variáveis do EcoGrad, então o
+   ficaria ilegível no escuro. As cores saem das variáveis do Sabemos, então o
    balão acompanha claro, escuro e alto contraste sem regra extra. A seta é
    pintada por `border-*-color` no arquivo da biblioteca, e por isso cada lado
    precisa ser sobrescrito separadamente. */

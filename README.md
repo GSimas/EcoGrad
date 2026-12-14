@@ -1,4 +1,4 @@
-# 🌌 EcoGrad — Ecologia do Conhecimento
+# 🌌 Sabemos — Ecologia do Conhecimento
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
@@ -13,8 +13,17 @@ produção acadêmica da UFSC — teses, dissertações e trabalhos de conclusã
 estrutura latente do conhecimento: redes de colaboração, genealogia acadêmica, temas emergentes e
 o papel topológico de pesquisadores e conceitos.
 
+O Sabemos se chamava **EcoGrad** até dezembro de 2026; o repositório, o domínio e alguns
+identificadores internos ainda usam o nome anterior. A plataforma faz parte da tese de doutorado em
+andamento de Gustavo Simas da Silva e já foi apresentada, ainda como EcoGrad, na CIKI–ICKM–GFIC
+Triple Conference (2026, Santiago):
+
+> SILVA, Gustavo Simas da; ULBRICHT, Vânia Ribas. EcoGrad: an AI-augmented network framework for
+> the mapping of academic knowledge ecosystems. In: CIKI–ICKM–GFIC TRIPLE CONFERENCE, 2026,
+> Santiago. **Proceedings [...]**. Santiago: Universidad de Santiago de Chile, 2026. No prelo.
+
 **Os dados vêm do [Repositório Institucional da UFSC](http://repositorio.ufsc.br/)**, que roda DSpace.
-O EcoGrad não produz dado novo: coleta, normaliza, indexa e reorganiza o que já está depositado lá,
+O Sabemos não produz dado novo: coleta, normaliza, indexa e reorganiza o que já está depositado lá,
 e todo trabalho preserva o link para a página original. O acervo atual tem **92.331 registros**,
 **85.567 trabalhos distintos** (a mesma obra pode estar catalogada em mais de uma coleção) e
 **254 coleções**; 80.415 registros têm resumo utilizável.
@@ -190,7 +199,7 @@ prompt diz isso ao modelo em vez de misturar os números em silêncio.
 
 **BYOK.** A chave de API é sua, fica no seu navegador e vai direto ao provedor escolhido (OpenAI,
 Anthropic, Google, Groq, OpenRouter ou qualquer serviço compatível com a API de chat da OpenAI).
-O EcoGrad não recebe nem guarda a conversa. Configure em **Configurações** ou dentro do próprio
+O Sabemos não recebe nem guarda a conversa. Configure em **Configurações** ou dentro do próprio
 chat. A única chamada a modelo que o servidor faz é o *embedding* da pergunta, para a busca por
 significado.
 
@@ -261,7 +270,7 @@ recebe ao abrir o site. Não há serviço próprio no meio, nem custo além do b
 - [`docs/API.md`](docs/API.md) — endereço, chave, cada endpoint com argumentos e retorno, as views
   consultáveis por SQL e os limites de uso.
 - [`ecograd-mcp/`](ecograd-mcp/) — os mesmos endpoints como servidor MCP, para usar o acervo dentro
-  de um assistente: `claude mcp add ecograd -- npx -y ecograd-mcp`. Roda na máquina de quem usa, por
+  de um assistente: `claude mcp add sabemos -- npx -y ecograd-mcp`. Roda na máquina de quem usa, por
   stdio, sem nada para hospedar.
 
 ### Atualização automática
@@ -363,9 +372,9 @@ pré-registrada e parâmetros, que viajam como binds do driver. O `embedding-con
 chamada a modelo que o servidor faz por conta própria — o vetor da pergunta, para a busca por
 significado — e é cercada: só aceita a própria origem, texto curto e 30 chamadas por minuto por IP.
 
-**O que o EcoGrad não faz** — não guarda conversa, não recebe a sua chave de API, não registra quem
+**O que o Sabemos não faz** — não guarda conversa, não recebe a sua chave de API, não registra quem
 perguntou o quê. A conversa do UFSCão vai do seu navegador direto ao provedor que você escolheu; o
-que fica no EcoGrad é só o que você vê na sessão, e some ao fechar a aba.
+que fica no Sabemos é só o que você vê na sessão, e some ao fechar a aba.
 
 ### Aproximações em redes grandes
 
@@ -507,7 +516,7 @@ Três diferenças deliberadas em relação ao original, todas declaradas na pró
   temáticos, como em Callon. A interface diz isso onde o mapa aparece.
 
 A **órbita via Neo4j** é a única funcionalidade que não será portada: a função existe no histórico,
-mas o EcoGrad usa o grafo em memória e o JSON como fonte, sem banco de grafos. Ver
+mas o Sabemos usa o grafo em memória e o JSON como fonte, sem banco de grafos. Ver
 [docs/ARMAZENAMENTO-E-VERSIONAMENTO.md](docs/ARMAZENAMENTO-E-VERSIONAMENTO.md).
 
 ---

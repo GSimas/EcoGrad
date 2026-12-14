@@ -66,7 +66,7 @@ test('sem coleção, a capa diz isso em vez de imprimir vazio', () => {
 });
 
 test('nome do arquivo e carimbo saem em formato brasileiro e estável', () => {
-  assert.equal(nomeDoArquivo(new Date(2026, 0, 5)), 'ecograd-relatorio-2026-01-05.pdf');
+  assert.equal(nomeDoArquivo(new Date(2026, 0, 5)), 'sabemos-relatorio-2026-01-05.pdf');
   assert.match(carimboDeData(new Date(2026, 8, 18, 9, 7)), /^18\/09\/2026 às 09:07$/);
 });
 

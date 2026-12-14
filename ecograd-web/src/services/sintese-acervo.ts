@@ -6,7 +6,7 @@ const MAX_CARACTERES = 20000;
 /**
  * Envia a síntese citada ao provedor do usuário (BYOK, decisão D10 do ADR 001):
  * a requisição sai do navegador direto para o provedor, como no UFSCão, e
- * não passa pelos servidores do EcoGrad. `onTexto` recebe o texto acumulado.
+ * não passa pelos servidores do Sabemos. `onTexto` recebe o texto acumulado.
  *
  * A exceção é a cortesia, que passa pela função do site com a chave do projeto;
  * `etapa` é o que ela confere para só aceitar prompts do UFSCão.

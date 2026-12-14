@@ -8,7 +8,7 @@ import {promptConsultor, type DossieConsultor} from '../src/lib/consultor-prompt
 import {promptPlanejamento, promptResposta} from '../src/lib/ufscao-acervo';
 import type {Panorama} from '../src/lib/ufscao-acervo';
 
-const PLANEJAR='Você planeja como responder perguntas sobre o acervo do EcoGrad: teses e TCCs.';
+const PLANEJAR='Você planeja como responder perguntas sobre o acervo do Sabemos: teses e TCCs.';
 // A resposta do UFSCao comeca pela persona: a fixture usa a de verdade, nao uma parecida.
 const RESPONDER=`${PERSONA_UFSCAO}\n\nREGRAS DA RESPOSTA`;
 const ctx=(ip:string)=>({ip} as Context);
@@ -83,7 +83,7 @@ test('o teto do projeto fecha a cortesia para todo mundo, inclusive para IP que 
    assert.equal((await cortesia(post({etapa:'responder',sistema:RESPONDER,mensagens:[{role:'user',content:'b'}]}),ctx('5.5.5.2'))).status,200);
    const fechado=await cortesia(post({etapa:'planejar',sistema:PLANEJAR,mensagens:[{role:'user',content:'c'}]}),ctx('5.5.5.3'));
    assert.equal(fechado.status,503);
-   assert.match((await fechado.json()).error,/cota de cortesia do EcoGrad se esgotou/);
+   assert.match((await fechado.json()).error,/cota de cortesia do Sabemos se esgotou/);
    assert.equal((await (await cortesia(get(),ctx('5.5.5.3'))).json()).disponivel,false);
   });
  }finally{if(teto===undefined)delete process.env.CORTESIA_TETO_PERGUNTAS;else process.env.CORTESIA_TETO_PERGUNTAS=teto;}

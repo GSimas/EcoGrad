@@ -11,7 +11,7 @@ import { OrbitaGrafo } from './OrbitaGrafo';
 import { evolucaoAnual, fontesValidas, obterFrequenciasTexto, FONTES_NUVEM, type FonteNuvem } from '@/lib/lexicon';
 import { gerarTabelaQLCruzado } from '@/lib/ql';
 import { calcularSimilaresRede } from '@/lib/similarity';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { usePerfisSimilaridade } from '@/hooks/useDadosDerivados';
 import { VisaoEntidade } from './VisaoEntidade';
 import { AbrirTermoDaNuvem, useTermoDaNuvem } from '@/components/ui/AbrirTermoDaNuvem';
@@ -92,7 +92,7 @@ function GraficosDossie({
           rotulo: <><TrendingUp size={15} aria-hidden /> Evolução Histórica</>,
           conteudo: (
             <div className="space-y-3">
-              {/* `min-h-11`: mesmo alvo de 44px dos demais controles do EcoGrad. */}
+              {/* `min-h-11`: mesmo alvo de 44px dos demais controles do Sabemos. */}
               <label className="flex min-h-11 items-center gap-2 text-sm text-slate-300">
                 <input
                   type="checkbox"
@@ -260,7 +260,7 @@ function GraficosDossie({
 
 /** Só monta com a aba ativa, então a rede de proximidade não é calculada à toa. */
 function OrbitaAba({ termo, tipo, dadosCompletos }: Pick<Props, 'termo' | 'tipo' | 'dadosCompletos'>) {
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
   return (
             <OrbitaGrafo
               docs={dadosCompletos}
@@ -285,7 +285,7 @@ function OrbitaAba({ termo, tipo, dadosCompletos }: Pick<Props, 'termo' | 'tipo'
 /** Só monta com a aba ativa, então os perfis de similaridade não são calculados à toa. */
 function ItensSemelhantes({ termo, tipo, dadosCompletos }: Pick<Props, 'termo' | 'tipo' | 'dadosCompletos'>) {
   const perfis = usePerfisSimilaridade(dadosCompletos);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
   const similares = useMemo(() => calcularSimilaresRede(termo, tipo, perfis), [termo, tipo, perfis]);
   return (
             <div className="space-y-4">

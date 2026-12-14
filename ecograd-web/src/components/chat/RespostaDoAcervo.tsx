@@ -18,7 +18,7 @@ import {
 } from '@/lib/ufscao-acervo';
 import { abrirEscolhaDoAcervo, buscarNaApresentacao } from '@/services/abrir-item';
 import { Expander, Progresso } from '@/components/ui/primitives';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { PAPEIS_PESSOA, type TipoBusca } from '@/types';
 
 /** Qual item da conversa disparou um download, para a tela poder dizer isso. */
@@ -76,7 +76,7 @@ export function abrirNoMotor(indice: IndiceBusca | undefined, tipo: TipoBusca, n
     const r = abrirEscolhaDoAcervo({ itens, colecoes: [] });
     // Abrir um item pode exigir baixar as coleções dele, o que leva segundos.
     // Sem marcar isso, o clique na citação não produz nada visível e parece quebrado.
-    if (r.carregando) useEcoGradStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_ABRINDO]: { nome, colecoes: r.colecoes } } }));
+    if (r.carregando) useSabemosStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_ABRINDO]: { nome, colecoes: r.colecoes } } }));
     return r;
   }
   if (url) window.open(url, '_blank', 'noopener,noreferrer');
@@ -103,12 +103,12 @@ export function abrirMencao(indice: IndiceBusca | undefined, tipo: string, nome:
  * uma por turno — o carregamento é do aplicativo inteiro, não da resposta.
  */
 export function AberturaEmCurso() {
-  const abrindo = useEcoGradStore((s) => s.ui[CHAVE_ABRINDO]) as { nome: string; colecoes: number } | undefined;
-  const carregando = useEcoGradStore((s) => s.carregando);
-  const progresso = useEcoGradStore((s) => s.progressoCarregamento);
-  const mensagem = useEcoGradStore((s) => s.mensagemCarregamento);
+  const abrindo = useSabemosStore((s) => s.ui[CHAVE_ABRINDO]) as { nome: string; colecoes: number } | undefined;
+  const carregando = useSabemosStore((s) => s.carregando);
+  const progresso = useSabemosStore((s) => s.progressoCarregamento);
+  const mensagem = useSabemosStore((s) => s.mensagemCarregamento);
   useEffect(() => {
-    if (!carregando && abrindo) useEcoGradStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_ABRINDO]: undefined } }));
+    if (!carregando && abrindo) useSabemosStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_ABRINDO]: undefined } }));
   }, [carregando, abrindo]);
   if (!abrindo) return null;
   const quantas = `${abrindo.colecoes} ${abrindo.colecoes === 1 ? 'coleção' : 'coleções'}`;
@@ -180,7 +180,7 @@ interface RespostaHerdada extends RespostaRenderizavel {
  * carregadas. Vem recolhida porque o assunto do painel é a análise atual.
  */
 export function ConversaHerdada({ indice }: { indice: IndiceBusca | undefined }) {
-  const conversa = useEcoGradStore((s) => s.ui[CHAVE_CONVERSA_ACERVO]) as RespostaHerdada[] | undefined;
+  const conversa = useSabemosStore((s) => s.ui[CHAVE_CONVERSA_ACERVO]) as RespostaHerdada[] | undefined;
   if (!conversa?.length) return null;
   const levados = Math.min(conversa.length, TURNOS_HERDADOS);
   return <Expander titulo={`Conversa da tela inicial (${conversa.length} ${conversa.length === 1 ? 'pergunta' : 'perguntas'})`} persistir={false}>

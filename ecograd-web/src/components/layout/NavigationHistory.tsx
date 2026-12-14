@@ -16,7 +16,7 @@ export function NavigationHistory() {
 export function UnknownPage() {
   return <section className="space-y-3 p-6">
     <h1 className="text-2xl font-bold">Página não encontrada</h1>
-    <p>Este endereço não corresponde a uma página do EcoGrad. Sua sessão permanece disponível.</p>
+    <p>Este endereço não corresponde a uma página do Sabemos. Sua sessão permanece disponível.</p>
     <button type="button" className="btn" onClick={() => navigatePage('dashboard')}>Abrir Dashboard</button>
     <button type="button" className="btn" onClick={() => navigatePage('inicio')}>Ir para o início</button>
   </section>;

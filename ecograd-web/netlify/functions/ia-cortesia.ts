@@ -40,7 +40,7 @@ const MAX_TOKENS = 900;
 const MAX_CARACTERES = 45000;
 
 /** Abertura de `promptPlanejamento`. Copiada, e `ia-cortesia.test.ts` monta o prompt real e confere. */
-const ABERTURA_PLANEJAMENTO = 'Você planeja como responder perguntas sobre o acervo do EcoGrad';
+const ABERTURA_PLANEJAMENTO = 'Você planeja como responder perguntas sobre o acervo do Sabemos';
 
 /**
  * Só as etapas da pergunta padrão, e cada uma tem de começar pelo prompt do
@@ -64,7 +64,7 @@ const ETAPAS: Record<string, string> = {
 const COBRAM = new Set(['responder', 'conversar']);
 
 const ESGOTADA = `Suas ${PERGUNTAS_POR_IP} perguntas de cortesia acabaram. Configure seu provedor de IA para continuar conversando com o UFSCão.`;
-const SEM_TETO = 'A cota de cortesia do EcoGrad se esgotou. Configure seu provedor de IA para conversar com o UFSCão.';
+const SEM_TETO = 'A cota de cortesia do Sabemos se esgotou. Configure seu provedor de IA para conversar com o UFSCão.';
 
 const lerChave = () => {
   const runtime = globalThis as typeof globalThis & { Netlify?: { env: { get: (n: string) => string | undefined } } };

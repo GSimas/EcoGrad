@@ -6,7 +6,7 @@
 
 ## Contexto
 
-O ADR 001 foi escrito antes de existir qualquer medida. Ele apostou que a lacuna temática do EcoGrad era **semântica** — que o acervo escreve "mulheres empreendedoras" onde o usuário pergunta "empreendedorismo feminino", e que resolver isso exigiria busca vetorial. Sobre essa aposta foram desenhadas cinco etapas, com o pgvector da Etapa 4 como o instrumento que fecharia a lacuna.
+O ADR 001 foi escrito antes de existir qualquer medida. Ele apostou que a lacuna temática do Sabemos era **semântica** — que o acervo escreve "mulheres empreendedoras" onde o usuário pergunta "empreendedorismo feminino", e que resolver isso exigiria busca vetorial. Sobre essa aposta foram desenhadas cinco etapas, com o pgvector da Etapa 4 como o instrumento que fecharia a lacuna.
 
 As Etapas 0, 1 e 2 foram executadas. Existe agora um conjunto de aferição de 25 perguntas, um gabarito temático assinado por uma pessoa para Q10 e Q11, e um índice Postgres que reproduz os gabaritos contáveis sem aproximação. Três coisas que o ADR 001 afirmava não sobreviveram a isso.
 
@@ -49,17 +49,17 @@ A causa é estrutural: **o tesauro é iniciado pelo próprio casamento léxico q
 
 **R2 — A régua sobe.** O ADR 001 mandava manter o pgvector "se melhorar o resultado das 25 perguntas em relação às etapas 2 e 3". O ponto de comparação passa a ser **79% de revocação e 76% de precisão em k=25**, não os 46% da busca por rótulo. Vetor que não superar isso é custo sem ganho, e a decisão é descartá-lo.
 
-**R3 — O FTS com tesauro é o padrão até que algo o supere.** Está construído, custa zero por pergunta e não depende de serviço de modelo. As funções `tesauro`, `consulta_expandida` e `buscar_texto` são a recuperação corrente do EcoGrad, e qualquer alternativa é medida contra elas.
+**R3 — O FTS com tesauro é o padrão até que algo o supere.** Está construído, custa zero por pergunta e não depende de serviço de modelo. As funções `tesauro`, `consulta_expandida` e `buscar_texto` são a recuperação corrente do Sabemos, e qualquer alternativa é medida contra elas.
 
 **R4 — Sem apoio léxico, o sistema declara em vez de inventar.** Quando a consulta não produz semente, `consulta_expandida` cai na forma literal e não fabrica vocabulário. Uma resposta pobre e declarada é preferível a um recorte amplo que parece completo — é a mesma razão pela qual o catálogo passou a declarar o que não sabe em vez de responder com busca por texto.
 
-**R5 — Teto de custo corrigido para US$ 35/mês.** Os US$ 25 do ADR 001 supunham o plano Pro dedicado ao EcoGrad; a organização já rodava outro projeto e o crédito de computação estava tomado. O projeto dedicado `ecograd-indice` custa US$ 10/mês além do Pro. A alternativa gratuita — um schema dentro do projeto existente — foi descartada porque a chave anônima é do projeto e não do schema: publicá-la num app estático exporia dois acervos ao mesmo tráfego anônimo.
+**R5 — Teto de custo corrigido para US$ 35/mês.** Os US$ 25 do ADR 001 supunham o plano Pro dedicado ao Sabemos; a organização já rodava outro projeto e o crédito de computação estava tomado. O projeto dedicado `ecograd-indice` custa US$ 10/mês além do Pro. A alternativa gratuita — um schema dentro do projeto existente — foi descartada porque a chave anônima é do projeto e não do schema: publicá-la num app estático exporia dois acervos ao mesmo tráfego anônimo.
 
 **R6 — A generalização não está medida, e isso é limite declarado.** Há um único tema com gabarito humano assinado. Todo número deste documento vale para empreendedorismo feminino, e o risco de ajustar o sistema a ele é real — a primeira versão da consulta de Q10 foi escrita por quem já sabia a resposta. Antes de decidir a Etapa 4, a aferição precisa de uma amostra cega de temas sorteados, medindo **apenas precisão**, que não exige denominador completo e portanto não exige triagem por tema.
 
 ## Consequências
 
-**A favor.** O EcoGrad já responde panorama temático com precisão aceitável e custo zero por pergunta, sem depender de provedor de modelo para recuperar — só para redigir. A Etapa 3, que o ADR 001 tratava como opcional para a classe de pergunta de Q15, continua sendo a única saída para atributo transversal, e isso não mudou.
+**A favor.** O Sabemos já responde panorama temático com precisão aceitável e custo zero por pergunta, sem depender de provedor de modelo para recuperar — só para redigir. A Etapa 3, que o ADR 001 tratava como opcional para a classe de pergunta de Q15, continua sendo a única saída para atributo transversal, e isso não mudou.
 
 **Contra, e assumido.** Paráfrase continua produzindo recortes diferentes. Quem pergunta com o vocabulário do acervo recebe uma resposta melhor do que quem não o conhece — exatamente o usuário que o chat deveria servir. A Etapa 4 existe para isso, e se o vetor não resolver, o defeito permanece declarado em vez de resolvido.
 

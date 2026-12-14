@@ -7,7 +7,7 @@ import { buscarNoIndice, completarIndiceDeBusca, prepararIndiceDeBusca } from '@
 import { configBuscaRemota } from '@/lib/config-indice';
 import { carregarCobertura, type ColecaoCobertura } from '@/lib/colecoes';
 import { abrirEscolhaDoAcervo, CHAVE_BUSCA_PENDENTE, colecoesDaEscolha, recorteRemotoAtivo } from '@/services/abrir-item';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { useNavigation } from '@/services/navigation';
 import { Progresso } from '@/components/ui/primitives';
 import { Janela } from './Janela';
@@ -59,19 +59,19 @@ export function BuscaGlobal() {
   const listaId = useId();
   const statusId = useId();
 
-  const carregada = useEcoGradStore((s) => s.dadosCarregados);
-  const carregando = useEcoGradStore((s) => s.carregando);
-  const mensagem = useEcoGradStore((s) => s.mensagemCarregamento);
-  const progresso = useEcoGradStore((s) => s.progressoCarregamento);
-  const erro = useEcoGradStore((s) => s.erroCarregamento);
+  const carregada = useSabemosStore((s) => s.dadosCarregados);
+  const carregando = useSabemosStore((s) => s.carregando);
+  const mensagem = useSabemosStore((s) => s.mensagemCarregamento);
+  const progresso = useSabemosStore((s) => s.progressoCarregamento);
+  const erro = useSabemosStore((s) => s.erroCarregamento);
   // A apresentação não tem o painel de histórico; o aviso de link direto
   // ("carregue as coleções para abrir a página pedida") apareceria em lugar nenhum.
   const aviso = useNavigation((n) => n.notice);
   // Termo mandado de fora (um nome citado pelo UFSCão): entra no campo, com a lista aberta.
-  const pendente = useEcoGradStore((s) => s.ui[CHAVE_BUSCA_PENDENTE]) as string | undefined;
+  const pendente = useSabemosStore((s) => s.ui[CHAVE_BUSCA_PENDENTE]) as string | undefined;
   useEffect(() => {
     if (!pendente) return;
-    useEcoGradStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_BUSCA_PENDENTE]: undefined } }));
+    useSabemosStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_BUSCA_PENDENTE]: undefined } }));
     setTexto(pendente); setAtivada(true); setAberta(true); setAtivo(-1);
     document.getElementById(campoId)?.focus();
   }, [pendente, campoId]);

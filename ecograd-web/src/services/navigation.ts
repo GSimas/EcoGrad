@@ -1,6 +1,6 @@
 import { identidadeDocumento } from '../lib/navigation';
 import { create } from 'zustand';
-import { useEcoGradStore } from '../stores/useEcoGradStore';
+import { useSabemosStore } from '../stores/useSabemosStore';
 import { abaDoEndereco, analysisPage, applyContext, captureContext, CHAVE_ABA_AVANCADA, compatible, HISTORY_KEY, HISTORY_LIMIT, pageUrl, paginaCanonica, parsePage, readHistory, statePage, trimHistory, type AbaAvancada, type Page, type Position, type Visit } from '../lib/navigation';
 
 export interface NavigationPort {
@@ -63,7 +63,7 @@ export function initializeNavigation(port?: NavigationPort) {
   let current = '';
   let applying = false;
   let pending: Page | null = null;
-  const makeVisit = (page: Page, state = useEcoGradStore.getState()): Visit => ({ id: crypto.randomUUID(), page, analysisId: state.analysisId, baseVersion: state.baseVersion, context: captureContext(state), position: { top: 0 } });
+  const makeVisit = (page: Page, state = useSabemosStore.getState()): Visit => ({ id: crypto.randomUUID(), page, analysisId: state.analysisId, baseVersion: state.baseVersion, context: captureContext(state), position: { top: 0 } });
   function persist() {
     visits = trimHistory(visits, current);
     try {
@@ -85,7 +85,7 @@ export function initializeNavigation(port?: NavigationPort) {
    * por `updateCurrent`, que torna a gravação pendente desnecessária).
    */
   let pendente: ReturnType<typeof setTimeout> | undefined;
-  function updateCurrent(state = useEcoGradStore.getState(), position = readPosition()) {
+  function updateCurrent(state = useSabemosStore.getState(), position = readPosition()) {
     clearTimeout(pendente);
     pendente = undefined;
     visits = visits.map((v) => v.id === current ? { ...v, context: captureContext(state), position } : v);
@@ -93,20 +93,20 @@ export function initializeNavigation(port?: NavigationPort) {
   function activate(visit: Visit, restored: boolean, notice = '') {
     current = visit.id;
     const page = visit.page;
-    const s = useEcoGradStore.getState();
+    const s = useSabemosStore.getState();
     // Sem base, a aba de análise abre com o convite para escolher coleções (`ConviteColecao`),
     // e é para ela que se volta quando o carregamento terminar.
     pending = analysisPage(page) && !s.dadosCarregados ? page : null;
     applying = true;
     try {
       const context = restored && compatible(visit, s) ? applyContext(s, visit.context) : {};
-      useEcoGradStore.setState({ ...context, apresentacaoVista: page !== 'inicio', ...(analysisPage(page) ? { rota: page } : {}) });
+      useSabemosStore.setState({ ...context, apresentacaoVista: page !== 'inicio', ...(analysisPage(page) ? { rota: page } : {}) });
     } finally { applying = false; }
     // `restore: null` é visita nova: na mesma aba a rolagem volta ao topo; em outra, a aba fica onde estava.
     useNavigation.setState((n) => ({ page, restore: restored ? visit.position : null, revision: n.revision + 1, notice }));
     persist();
   }
-  function push(page: Page, state = useEcoGradStore.getState()) {
+  function push(page: Page, state = useSabemosStore.getState()) {
     const previous = visits.find((v) => v.id === current);
     // Repeated clicks on the active page/identity do not fill the Back stack.
     if (previous?.page === page && previous.context.buscaTipo === state.buscaTipo && previous.context.buscaTermo === state.buscaTermo && identidadeDocumento(previous.context) === identidadeDocumento(state)) return;
@@ -124,7 +124,7 @@ export function initializeNavigation(port?: NavigationPort) {
    */
   function aplicarAbaDoEndereco(pagina: Page | null): AbaAvancada | null {
     const aba = pagina ? abaDoEndereco(pagina) : null;
-    if (aba) useEcoGradStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_ABA_AVANCADA]: aba } }));
+    if (aba) useSabemosStore.setState((s) => ({ ui: { ...s.ui, [CHAVE_ABA_AVANCADA]: aba } }));
     return aba;
   }
 
@@ -132,12 +132,12 @@ export function initializeNavigation(port?: NavigationPort) {
   const abaInicial = aplicarAbaDoEndereco(enderecoInicial);
   const initialPage = enderecoInicial === null ? null : paginaCanonica(enderecoInicial);
   const initial = visits.find((v) => v.id === browser.key() && v.page === initialPage);
-  if (initial && compatible(initial, useEcoGradStore.getState())) {
+  if (initial && compatible(initial, useSabemosStore.getState())) {
     // O percurso segue o mesmo; só a URL passa a ser a do endereço atual.
     if (abaInicial) browser.replace(initial.id, pageUrl(initial.page));
     activate(initial, true);
   } else {
-    const fresh = makeVisit(initialPage ?? statePage(useEcoGradStore.getState()));
+    const fresh = makeVisit(initialPage ?? statePage(useSabemosStore.getState()));
     visits = [fresh];
     browser.replace(fresh.id, pageUrl(fresh.page));
     activate(fresh, false, initial ? 'O percurso anterior pertence a outra análise ou versão da base. A análise atual foi mantida.' : '');
@@ -148,7 +148,7 @@ export function initializeNavigation(port?: NavigationPort) {
     if (delta && index >= 0 && visits[index + delta]) { updateCurrent(); persist(); browser.go(delta); }
   };
   checkpoint = () => { updateCurrent(); persist(); };
-  const unsubscribe = useEcoGradStore.subscribe((s, before) => {
+  const unsubscribe = useSabemosStore.subscribe((s, before) => {
     if (applying) return;
     if (s.analysisId !== before.analysisId) {
       // Old browser entries may remain, but can never restore a previous collection or result.
@@ -177,9 +177,9 @@ export function initializeNavigation(port?: NavigationPort) {
     if (!aba && browser.key() === current && visits.find((v) => v.id === current)?.page === page) return;
     updateCurrent();
     const visit = visits.find((v) => v.id === browser.key() && v.page === page);
-    if (visit && compatible(visit, useEcoGradStore.getState())) activate(visit, true);
+    if (visit && compatible(visit, useSabemosStore.getState())) activate(visit, true);
     else {
-      const s = useEcoGradStore.getState();
+      const s = useSabemosStore.getState();
       const fresh = makeVisit(page, s);
       // An unavailable entity context must not masquerade as the currently selected entity.
       if (page === 'busca') fresh.context.buscaTermo = null;

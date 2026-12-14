@@ -1,6 +1,6 @@
 # Aprendizados
 
-Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python do Repositório Institucional da UFSC, app web em `ecograd-web/`, funções Netlify, índice no Supabase e servidor MCP em `ecograd-mcp/`): erros, falhas e pontos de atenção. Entradas curtas, datadas pela data do commit: o que aconteceu, a causa e como resolvemos (ou o que ficou em aberto). As mais antigas ficam no começo. Escrito de forma retroativa a partir do `git log` e de `docs/`; a fase Streamlit (março a maio de 2026) quase não tem corpo de commit e por isso aparece pouco.
+Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python do Repositório Institucional da UFSC, app web em `ecograd-web/`, funções Netlify, índice no Supabase e servidor MCP em `ecograd-mcp/`): erros, falhas e pontos de atenção. Entradas curtas, datadas pela data do commit: o que aconteceu, a causa e como resolvemos (ou o que ficou em aberto). As mais antigas ficam no começo. Escrito de forma retroativa a partir do `git log` e de `docs/`; a fase Streamlit (março a maio de 2026) quase não tem corpo de commit e por isso aparece pouco.
 
 ## 2026-04-23 · Backend Python (Streamlit)
 
@@ -176,7 +176,7 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
 - **O tour tem que ser o do App.** A Home tinha uma instância própria, e o trilho descarta as abas quando outra análise carrega (um passo do tour): o tour morreria no meio.
 - **Configurações em três cartões que abrem janelas;** o de Exportações é o próprio gatilho da janela do relatório (prop `gatilho`), sem janela dentro de janela. O tour acha o cartão pelo nome acessível (`[aria-label^="Exportações"]`): `tests/tour.test.ts` exige alvo por rótulo, nunca por id.
 
-## 2026-12-13 · Barras de rolagem no tom do EcoGrad
+## 2026-12-13 · Barras de rolagem no tom do Sabemos
 
 - **A barra visível usa `--eco-accent` a 60% e, sob o mouse, a cor cheia** (`estilos/barras.css`): azul no Cristal, verde no Verde Luminoso. No alto contraste segue cinza sólido. Para conferir numa aba em segundo plano, leia o fim da transição em `getAnimations()`: o valor calculado fica parado no início.
 
@@ -214,6 +214,7 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
 - **Regra única.** Identidade de obra, cobertura de resumo, stopwords e persona do UFSCão são importadas de um lugar só. Trava ou teste que depende de um texto de outro módulo importa a constante e é testado contra o prompt real.
 - **Identidade e curadoria.** Identidade de documento (`doc-v1-`, SHA-256) é exata, sem busca alternativa por título; vínculo CAPES só com fonte documental; extração de IA só é aplicada depois de decisão humana salva.
 - **Interface.** Tipo de gráfico novo vai em `echarts-nucleo.ts`. Alvo novo do tour é papel ou nome de acessibilidade visível nos dois layouts. Rota renomeada mantém o endereço antigo redirecionando. Nada de `git add .`.
+- **Nome anterior (EcoGrad).** A plataforma se chama Sabemos desde 2026-12-14. O prefixo `ecograd` continua de propósito em chaves de navegador (`ecograd.aparencia.v1`, `ecograd-session-v1`, `ecograd-recovery`…), formatos de arquivo (`ecograd-ontologia-v1`, `ecograd-relatorio`…), no `id` da cortesia, no sal da cota, nas variáveis `ECOGRAD_INDICE_*` e na infraestrutura (pasta `ecograd-web`, domínio, repositório, Netlify, projeto `ecograd-indice`). Trocar qualquer um exige migração ou mexer fora do código.
 - **Estilo Cristal.** `backdrop-filter` só em `src/estilos/cristal.css` (e o `.eco-vidro` legado); `data-glass` só nas peças aprovadas em `tests/cristal.test.ts`, nunca dentro de um `.map(`. Hex só em `cristal-tokens.css`.
 
 ## 2026-12-13 · Etapa 3 da barra inferior: medição
@@ -530,3 +531,26 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   `manifest.json`, e o `rename` do `.tmp` é recusado. Parar o servidor, sincronizar, subir de novo.
 - `node --test <caminho>` não acha arquivo dentro de `node_modules/.cache`; rodar com `node <arquivo>`,
   como o `test-all.mjs` faz.
+
+## 2026-12-14 · EcoGrad virou Sabemos
+
+- **Troca feita por script com lista de protegidos**, não por busca e troca cega: primeiro se guardam pastas,
+  infraestrutura, chaves de persistência e identificadores de formato; depois `EcoGrad`/`Ecograd`/`ECOGRAD`/`ecograd`
+  viram `Sabemos`/`SABEMOS`/`sabemos`. `useEcoGradStore` virou `useSabemosStore` (arquivo renomeado) e os logotipos
+  viraram `public/sabemos-logo*.svg`. Nomes de arquivos baixados passaram a `sabemos-*`; o `formato` dentro deles não.
+- **Ficaram com o nome antigo, de propósito:** chaves de `localStorage`/`sessionStorage`/IndexedDB e do estado do
+  histórico (`ecogradVisit`, `$ecogradNumber`), porque trocar faria quem já usa o site perder sessão, seleção,
+  aparência, tour e chave de IA; o `id: 'ecograd'` da cortesia, gravado nas preferências de IA; o sal padrão da cota,
+  que zeraria as contagens; os formatos `ecograd-ontologia-v1`, `ecograd-revisao-ia-v1/v2`,
+  `ecograd-visualizacao-v1` e `ecograd-relatorio`, para arquivos já exportados continuarem válidos. Cada um tem um
+  comentário no código dizendo isso.
+- **`docs/evidencias/` não foi tocada:** são registros com hash de rodadas passadas; reescrever o nome lá falsearia o
+  registro. Pelo mesmo motivo ficaram os nomes de pacotes `/tmp/EcoGrad-*.tar` e o componente removido
+  `AtalhosEcoGrad` citados em docs antigas.
+- **O logotipo dividido** "Eco" + "Grad" virou "Sabe" + "mos" (destaque no "mos") na Home e na capa do PDF
+  (`relatorio-pdf.ts` procura o sufixo `mos`).
+- O Sobre ganhou a seção **Pesquisa**: tese de doutorado em andamento e a apresentação na CIKI–ICKM–GFIC Triple
+  Conference (2026, Santiago), com a referência no título original "EcoGrad".
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+- Lição: renomear marca num app com estado no navegador é duas listas — o que o usuário lê muda; o que o navegador
+  ou um arquivo exportado guarda fica, ou ganha migração.

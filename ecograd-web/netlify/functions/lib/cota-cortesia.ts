@@ -33,6 +33,7 @@ const ZERO: Cota = { p: 0, c: 0 };
 
 /** O IP não é guardado: só o hash com sal, que serve para contar e não para identificar. */
 export const idDoIp = (ip: string) =>
+  // O sal padrão `ecograd` vem do nome anterior: trocá-lo zeraria as cotas já contadas.
   `ip-${createHash('sha256').update(`${process.env.CORTESIA_SAL ?? 'ecograd'}:${ip}`).digest('hex').slice(0, 32)}`;
 
 interface Loja { get(k: string, o: { type: 'json' }): Promise<Cota | null>; setJSON(k: string, v: Cota): Promise<void> }

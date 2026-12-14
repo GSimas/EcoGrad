@@ -48,7 +48,7 @@ CACHE_REST = PASTA_COLETAS / 'arquivos-rest.json.gz'
 OAI = 'https://repositorio.ufsc.br/oai/request'
 REST = 'https://repositorio.ufsc.br/rest'
 OASISBR = 'https://oasisbr.ibict.br/vufind/api/v1/search'
-AGENTE = {'User-Agent': 'EcoGrad-coleta/1.0 (+https://github.com/GSimas/Ecology-Graph)'}
+AGENTE = {'User-Agent': 'Sabemos-coleta/1.0 (+https://github.com/GSimas/Ecology-Graph)'}
 
 TESE, DISSERTACAO = 'Tese (Doutorado)', 'Dissertação (Mestrado)'
 TCC_GRADUACAO, TCC_ESPECIALIZACAO = 'TCC (Graduação)', 'TCC (Especialização)'

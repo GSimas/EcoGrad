@@ -41,7 +41,7 @@ export const STOPWORDS_NORMALIZADAS: ReadonlySet<string> = new Set(
  * leem do mesmo lugar.
  *
  * Divergiu de `STOPWORDS_ACADEMICAS` de propósito: aquela é transcrição fiel do
- * `backend.py` e tem paridade verificada; esta é do EcoGrad e pode crescer.
+ * `backend.py` e tem paridade verificada; esta é do Sabemos e pode crescer.
  */
 export const STOPWORDS_NUVEM: ReadonlySet<string> = new Set([
   ...listas.pt, ...listas.en, ...listas.es, ...listas.academicas,

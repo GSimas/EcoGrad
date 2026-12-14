@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { classeDoTipo } from '@/lib/tipos-cor';
 import { relacionados } from '@/lib/resultados';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { ChevronRight, FileText, GraduationCap, Handshake, Layers3, Tag, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import type { Documento, TipoBusca } from '@/types';
 const ICONE: Record<TipoBusca, LucideIcon> = {
@@ -19,7 +19,7 @@ type Parte = { colecao: string; n: number };
  * relativo. Com `partes` (mais de uma coleção), uma barra por coleção na mesma escala.
  */
 function CartaoNome({ tipo, nome, n, max, posicao, partes }: { tipo: TipoBusca; nome: string; n: number; max?: number; posicao?: number; partes?: readonly Parte[] }) {
-  const navegar = useEcoGradStore((s) => s.navegarPara);
+  const navegar = useSabemosStore((s) => s.navegarPara);
   const Icone = ICONE[tipo];
   return <button type="button" className={`eco-entity-link group flex h-full min-h-14 w-full items-center gap-2.5 rounded-lg border border-eco-border bg-eco-bg/40 px-3 py-2.5 text-left ${classeDoTipo(tipo)}`} onClick={() => navegar(tipo, nome)}>
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-eco-accent/10 font-mono text-[.68rem] tabular-nums text-eco-accent">

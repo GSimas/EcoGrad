@@ -2,7 +2,7 @@
  * Chamada vinda do próprio site.
  *
  * As funções que gastam a chave do projeto (`embedding-consulta`,
- * `ia-cortesia`) não são API pública: só respondem a quem abriu o EcoGrad. Não
+ * `ia-cortesia`) não são API pública: só respondem a quem abriu o Sabemos. Não
  * é autenticação — cabeçalho `Origin` se forja fora do navegador — mas corta o
  * uso casual do endpoint por outro site, que é o caso comum.
  */

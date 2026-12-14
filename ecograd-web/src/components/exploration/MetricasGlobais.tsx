@@ -3,7 +3,7 @@ import { Aviso, Card, Kpi } from '@/components/ui/primitives';
 import { Atividade } from '@/components/ui/Atividade';
 import { emExecucao, useAtividade, useSnaWorker } from '@/hooks/useSnaWorker';
 import { formatarNumero } from '@/lib/utils';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
 
@@ -18,9 +18,9 @@ import { Carrossel } from '@/components/ui/Carrossel';
  * termos entre si — os números não são comparáveis entre as duas telas.
  */
 export function MetricasGlobais() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const maturidade = useEcoGradStore((s) => s.maturidade);
-  const statusSNA = useEcoGradStore((s) => s.statusSNA);
+  const docs = useSabemosStore((s) => s.docs);
+  const maturidade = useSabemosStore((s) => s.maturidade);
+  const statusSNA = useSabemosStore((s) => s.statusSNA);
   const { calcularMetricasComplexas } = useSnaWorker();
   const task = useAtividade('metricas-complexas');
   const calculando = emExecucao(task);

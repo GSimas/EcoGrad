@@ -1,4 +1,4 @@
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { TipoBusca } from '@/types';
 import { BotaoEntidade, Dica, Tabela } from '@/components/ui/primitives';
 import { NOTA_EXPORTACAO, NOTA_FILTROS } from '@/components/ui/Tabela';
@@ -48,7 +48,7 @@ export function TabelaQL({ linhas, titulo, introducao }: { linhas: readonly Linh
               <BotaoEntidade
                 tipo={String(l.Tipo)}
                 nome={String(l.Entidade)}
-                onClick={() => useEcoGradStore.getState().navegarPara(String(l.Tipo) as TipoBusca, String(l.Entidade))}
+                onClick={() => useSabemosStore.getState().navegarPara(String(l.Tipo) as TipoBusca, String(l.Entidade))}
               />
             ),
           },

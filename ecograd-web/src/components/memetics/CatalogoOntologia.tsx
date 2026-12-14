@@ -13,15 +13,15 @@ import { COLUNAS_ONTOLOGIA, CHAVES_ONTOLOGIA, MAX_ARQUIVO, MAX_LINHAS, indexarDo
 import { iniciarExtracao, interromperExtracao } from '@/services/ia';
 import { atividades } from '@/services/calculos';
 import { useAtividades, emExecucao } from '@/hooks/useSnaWorker';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { ItemExtracao } from '@/lib/ia-state';
 import type { OntologiaIA } from '@/types';
 
 export function CatalogoOntologia() {
  const idTamanho=useId();
- const docs=useEcoGradStore(s=>s.docs);const baseVersion=useEcoGradStore(s=>s.baseVersion);
+ const docs=useSabemosStore(s=>s.docs);const baseVersion=useSabemosStore(s=>s.baseVersion);
  const [encerrando,setEncerrando]=useState(false);
- const {lote,importacao}=useEcoGradStore(s=>s.ia);const setIA=useEcoGradStore(s=>s.setIA);
+ const {lote,importacao}=useSabemosStore(s=>s.ia);const setIA=useSabemosStore(s=>s.setIA);
  const [tamanho,setTamanho]=useSessionField('ontologia.tamanho',10);
  const [mensagem,setMensagem]=useSessionField('ontologia.mensagem','');
  const [csvRascunho,setCsvRascunho]=useSessionField('ontologia.csvRascunho','');
@@ -37,28 +37,28 @@ export function CatalogoOntologia() {
  const aguardando=lote?.itens.filter(i=>i.estado==='pendente'||i.estado==='executando').length??0;
  const guard=()=>{if(atividades.getSnapshot().some(emExecucao))throw new Error('Aguarde ou interrompa as atividades de cálculo antes de aplicar dados novos.');};
  const aplicar=async(porId:Map<string,OntologiaIA>,origem:'lote'|'csv')=>{
-  const estado=useEcoGradStore.getState();const id=estado.analysisId;setOcupado(true);setMensagem('');
-  try{guard();const n=origem==='lote'?await aplicarCuradoria(guard):await estado.aplicarOntologia(porId,substituir,guard);if(useEcoGradStore.getState().analysisId!==id)return;
+  const estado=useSabemosStore.getState();const id=estado.analysisId;setOcupado(true);setMensagem('');
+  try{guard();const n=origem==='lote'?await aplicarCuradoria(guard):await estado.aplicarOntologia(porId,substituir,guard);if(useSabemosStore.getState().analysisId!==id)return;
    if(origem==='csv'&&importacao)setIA({importacao:{...importacao,aplicada:true}});
    setMensagem(`${n} ${n===1?'documento atualizado':'documentos atualizados'} por identidade exata. Resultados de cálculo anteriores foram invalidados porque os dados mudaram; execute-os novamente quando desejar.`);
-  }catch(e){if(useEcoGradStore.getState().analysisId===id)setMensagem(e instanceof Error?e.message:'Falha na aplicação.');}finally{setOcupado(false);}
+  }catch(e){if(useSabemosStore.getState().analysisId===id)setMensagem(e instanceof Error?e.message:'Falha na aplicação.');}finally{setOcupado(false);}
  };
  const lerArquivo=async(arquivo:File)=>{
-  const id=useEcoGradStore.getState().analysisId;setOcupado(true);setMensagem('');
+  const id=useSabemosStore.getState().analysisId;setOcupado(true);setMensagem('');
   try{if(arquivo.size>MAX_ARQUIVO)throw new Error('Arquivo excede 2 MiB. Divida o catálogo e importe uma parte por vez.');
    const texto=await arquivo.text();const parsed=Papa.parse<Record<string,string>>(texto,{header:true,skipEmptyLines:'greedy'});
    if(parsed.errors.length || Object.keys((parsed.meta as {renamedHeaders?:object}).renamedHeaders??{}).length)throw new Error('CSV malformado ou cabeçalhos duplicados. Corrija o arquivo antes de importar.');
    const previa=await prepararImportacao(parsed.data,parsed.meta.fields??[],docs,baseVersion,arquivo.name);
-   if(useEcoGradStore.getState().analysisId!==id)return;setSubstituir(false);setIA({importacao:previa});
+   if(useSabemosStore.getState().analysisId!==id)return;setSubstituir(false);setIA({importacao:previa});
    requestAnimationFrame(()=>{previaRef.current?.focus();previaRef.current?.scrollIntoView({block:'start'});});
-  }catch(e){if(useEcoGradStore.getState().analysisId===id){setIA({importacao:null});setMensagem(e instanceof Error?e.message:'Não foi possível ler o CSV.');}}finally{setOcupado(false);if(inputRef.current)inputRef.current.value='';}
+  }catch(e){if(useSabemosStore.getState().analysisId===id){setIA({importacao:null});setMensagem(e instanceof Error?e.message:'Não foi possível ler o CSV.');}}finally{setOcupado(false);if(inputRef.current)inputRef.current.value='';}
  };
  const exportar=async()=>{
   setOcupado(true);try{const dados=await linhasExportacaoOntologia(docs,baseVersion);baixarArquivo(Papa.unparse(dados,{quotes:true}),'catalogo_ontologico_ia.csv');}catch{setMensagem('Não foi possível preparar a exportação.');}finally{setOcupado(false);}
  };
  const encerrarLote=()=>{setIA({lote:null});setMensagem('Lote encerrado. O catálogo já aplicado permanece na análise.');};
  const criarLote=async()=>{
-  const id=useEcoGradStore.getState().analysisId;const indice=await indexarDocumentos(docs);if(useEcoGradStore.getState().analysisId!==id)return;
+  const id=useSabemosStore.getState().analysisId;const indice=await indexarDocumentos(docs);if(useSabemosStore.getState().analysisId!==id)return;
   const ids=indice.map(i=>i.id);const ambiguos=ids.length-new Set(ids).size;
   setMensagem(ambiguos?`${ambiguos} identidades repetidas: esses registros não serão enviados automaticamente.`:'');
   void iniciarExtracao(tamanho);
@@ -66,7 +66,7 @@ export function CatalogoOntologia() {
  return <div className="space-y-4">
   <Card className="space-y-4">
    <h3 className="text-base font-semibold">Extração de artefatos por IA</h3>
-   <p className="text-sm text-slate-300">A IA recebe somente o resumo integral de cada documento do lote. Título e identificador vinculam a resposta ao documento no EcoGrad e não são enviados à DeepSeek nesta extração. {comResumo} de {docs.length} registros têm resumo. A fila segue a ordem da seleção, ignora registros já enriquecidos e identidades ambíguas. Não envia chat nem notas CAPES.</p>
+   <p className="text-sm text-slate-300">A IA recebe somente o resumo integral de cada documento do lote. Título e identificador vinculam a resposta ao documento no Sabemos e não são enviados à DeepSeek nesta extração. {comResumo} de {docs.length} registros têm resumo. A fila segue a ordem da seleção, ignora registros já enriquecidos e identidades ambíguas. Não envia chat nem notas CAPES.</p>
    <p className="text-sm text-slate-300">A IA propõe nomes de teorias, ferramentas e métodos e pode agrupá-los ou omitir conceitos. Revise as extrações e suas fontes. Há uma pausa de quatro segundos entre documentos. Cada resultado fica salvo para revisão; só altera a análise ao aplicar. Interromper impede novas solicitações, mas o provedor pode concluir uma já recebida.</p>
    <div className="flex flex-wrap items-end gap-3">
     <label htmlFor={idTamanho} className="text-sm">Tamanho do Lote<Select id={idTamanho} aria-label="Tamanho do Lote" className="mt-1" valor={String(tamanho)} disabled={processando} onChange={v=>setTamanho(Number(v))} opcoes={[5,10,20,50,100,200,500,1000].map(t=>({valor:String(t),rotulo:String(t)}))} /></label>
@@ -86,7 +86,7 @@ export function CatalogoOntologia() {
       <p className="text-sm text-slate-300">Para conservar uma cópia, cancele e use <strong>Exportar revisão com fontes e evidências</strong> antes. O catálogo já aplicado permanece na análise.</p>
      </Confirmacao>
     </div>
-    <button type="button" className="btn" onClick={()=>baixarArquivo(JSON.stringify({formato:'ecograd-revisao-ia-v2',...lote},null,2),'ecograd-revisao-ia.json')}>Exportar revisão com fontes e evidências</button>
+    <button type="button" className="btn" onClick={()=>baixarArquivo(JSON.stringify({formato:'ecograd-revisao-ia-v2',...lote},null,2),'sabemos-revisao-ia.json')}>Exportar revisão com fontes e evidências</button>
     <p className="text-sm">Trechos literais demonstram a origem da proposta, não garantem que sua categoria esteja correta. Confira o uso descrito no resumo antes de aplicar. Resultados antigos sem evidências são identificados abaixo e não são reprocessados automaticamente. O CSV científico mantém o formato anterior; conserve também o JSON de revisão.</p>
     <p role="status">Curadoria: {resumoCuradoria.aprovados} aprovados · {resumoCuradoria.rejeitados} rejeitados · {resumoCuradoria.pendentes} pendentes.</p>
     {resumoCuradoria.erro&&<p role="alert">{resumoCuradoria.erro}</p>}
@@ -119,7 +119,7 @@ export function CatalogoOntologia() {
    </div>}
   </Card>
   <Expander titulo="Catálogo de artefatos aplicado à análise">
-   {linhas.length?<Tabela titulo="Catálogo ontológico" descricao="Catálogo aplicado. Para reimportação use o CSV com identidade; as exportações desta tabela são para leitura." linhas={linhas} rotuloAbrir={l=>String(l['Título'])} onAbrir={l=>useEcoGradStore.getState().navegarDocumento(Number(l.indice))} colunas={[{chave:'Ano',rotulo:'Ano'},{chave:'Título',rotulo:'Título'},...COLUNAS_ONTOLOGIA.map(c=>({chave:c,rotulo:c}))]} />:<Aviso>Nenhuma ontologia aplicada. Prepare um lote ou escolha um CSV para revisar.</Aviso>}
+   {linhas.length?<Tabela titulo="Catálogo ontológico" descricao="Catálogo aplicado. Para reimportação use o CSV com identidade; as exportações desta tabela são para leitura." linhas={linhas} rotuloAbrir={l=>String(l['Título'])} onAbrir={l=>useSabemosStore.getState().navegarDocumento(Number(l.indice))} colunas={[{chave:'Ano',rotulo:'Ano'},{chave:'Título',rotulo:'Título'},...COLUNAS_ONTOLOGIA.map(c=>({chave:c,rotulo:c}))]} />:<Aviso>Nenhuma ontologia aplicada. Prepare um lote ou escolha um CSV para revisar.</Aviso>}
   </Expander>
  </div>;
 }

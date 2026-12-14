@@ -1,6 +1,6 @@
-# EcoGrad Web
+# Sabemos Web
 
-Migração da plataforma **EcoGrad — Ecologia do Conhecimento (UFSC)** de Python/Streamlit para
+Migração da plataforma **Sabemos — Ecologia do Conhecimento (UFSC)** de Python/Streamlit para
 **React 18 + Vite + TypeScript + Tailwind**, com backend serverless em **Netlify Functions**.
 
 Os motores de redes complexas, foresight e memética foram transcritos do `backend.py`
@@ -116,7 +116,7 @@ ecograd-web/
     ├── workers/
     │   ├── sna.worker.ts       # SNA, maturidade, bootstrap e grid search
     │   └── data.worker.ts      # download + descompressão + filtro das bases
-    ├── stores/useEcoGradStore.ts
+    ├── stores/useSabemosStore.ts
     └── components/
         ├── layout/                 # Apresentação, tutorial em modal, sidebar, seleção
         └── {dashboard,search-engine,foresight,memetics,chat,ui}/
@@ -124,7 +124,7 @@ ecograd-web/
 
 ### Fluxo de telas
 
-1. **Apresentação** — o que é o EcoGrad, como funciona e um tutorial de 5 passos
+1. **Apresentação** — o que é o Sabemos, como funciona e um tutorial de 5 passos
    em modal. Some depois do primeiro "Começar análise" (a sidebar mantém um
    atalho para voltar).
 2. **Seleção de coleções** — escolha dos PPGs e cursos, com o Panorama CAPES
@@ -253,7 +253,7 @@ em revisão até a aplicação explícita à análise.
   somente leitura e nenhuma tabela de escrita alcançável, e o prefixo `VITE_` diz que ela vai ao
   bundle de propósito.
 - A chave de API do modelo é do usuário (BYOK): fica no navegador dele e vai direto ao provedor,
-  sem passar pelo EcoGrad.
+  sem passar pelo Sabemos.
 - **Guardrails do UFSCão** em [`src/lib/guardrails.ts`](src/lib/guardrails.ts), compartilhados
   pelas duas telas: texto vindo do acervo chega cercado por marcadores que ele não consegue
   fechar, e as regras mandam tratá-lo como dado — defesa contra instrução escondida em resumo ou

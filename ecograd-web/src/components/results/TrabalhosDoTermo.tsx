@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { FonteMemes } from '@/lib/memetics';
 import { trabalhosDoTermo } from '@/lib/visualizacao-termos';
 import type { TipoForesight } from '@/types';
@@ -12,7 +12,7 @@ export function TrabalhosDoTermo({ termo, fonteMemes, tipoForesight, redeMemetic
   const heading = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(termo);
   useEffect(()=>{if(termo && anterior.current!==termo) heading.current?.focus(); anterior.current=termo;},[termo]);
-  const docs = useEcoGradStore((s) => s.docs);
+  const docs = useSabemosStore((s) => s.docs);
   const relacionados = useMemo(() => termo ? trabalhosDoTermo(docs,termo,fonteMemes ? {modo:redeMemetica?'rede':'propagacao',fonte:fonteMemes} : {modo:'foresight',tipo:tipoForesight??'Palavra-chave'}) : [], [docs, termo, fonteMemes, tipoForesight, redeMemetica]);
   if (!termo) return null;
   return <section className="card space-y-3" aria-label={`Trabalhos do termo ${termo}`}>

@@ -8,7 +8,7 @@ import { carregarIndiceBusca } from '@/services/indice-busca';
 import { carregarCobertura } from '@/lib/colecoes';
 import { somarAoRecorte } from '@/lib/recorte';
 import { analisarSoAEntidade, somarEntidadeAAnalise } from '@/services/abrir-item';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { PAPEIS_PESSOA, type TipoBusca } from '@/types';
 
 /** Como o botão nomeia a entidade: "Carregar tudo do acervo sobre o orientador “X”". */
@@ -33,12 +33,12 @@ const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('p
 export function CarregarDoAcervo({ tipo, termo, registrosNaAnalise }: { tipo: TipoBusca; termo: string; registrosNaAnalise: number }) {
   const [aberta, setAberta] = useState(false);
   const [pediu, setPediu] = useState(false);
-  const carregando = useEcoGradStore((s) => s.carregando);
-  const mensagem = useEcoGradStore((s) => s.mensagemCarregamento);
-  const erroCarregamento = useEcoGradStore((s) => s.erroCarregamento);
-  const programas = useEcoGradStore((s) => s.programasSelecionados);
-  const cursosTcc = useEcoGradStore((s) => s.cursosTccSelecionados);
-  const recorte = useEcoGradStore((s) => s.recorte);
+  const carregando = useSabemosStore((s) => s.carregando);
+  const mensagem = useSabemosStore((s) => s.mensagemCarregamento);
+  const erroCarregamento = useSabemosStore((s) => s.erroCarregamento);
+  const programas = useSabemosStore((s) => s.programasSelecionados);
+  const cursosTcc = useSabemosStore((s) => s.cursosTccSelecionados);
+  const recorte = useSabemosStore((s) => s.recorte);
 
   const indice = useQuery({ queryKey: ['indice-busca'], queryFn: ({ signal }) => carregarIndiceBusca(signal), enabled: aberta, staleTime: Infinity, gcTime: Infinity, retry: 1 });
   // Mesma chave da busca da apresentação: a prévia das coleções vem uma vez por sessão.

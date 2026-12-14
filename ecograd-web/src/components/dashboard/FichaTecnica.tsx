@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { amostraSintese } from '@/lib/ia-contexto';
 import { gerarSintese, interromperSintese } from '@/services/ia';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { baixarArquivo } from '@/lib/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Sparkles } from 'lucide-react';
@@ -28,11 +28,11 @@ export function FichaTecnica({ docs, programas }: { docs: readonly Documento[]; 
 
   const amostra=useMemo(()=>amostraSintese(docs),[docs]);
   const id=JSON.stringify([programas,amostra.texto]);
-  const sintese=useEcoGradStore(s=>s.ia.sinteses[id]);
+  const sintese=useSabemosStore(s=>s.ia.sinteses[id]);
   const executando=sintese?.estado==='executando';
   const legado=queryClient.getQueryData<string>(['sintese',programas.join('|'),amostra.texto]);
   useEffect(()=>{if(!sintese&&typeof legado==='string'&&legado.trim()&&!legado.startsWith('Não foi possível')){
-    const s=useEcoGradStore.getState();s.setIA({sinteses:{...s.ia.sinteses,[id]:{texto:legado,estado:'concluida',amostra:amostra.texto,programas:[...programas]}}});
+    const s=useSabemosStore.getState();s.setIA({sinteses:{...s.ia.sinteses,[id]:{texto:legado,estado:'concluida',amostra:amostra.texto,programas:[...programas]}}});
   }},[legado,sintese,id,amostra.texto,programas]);
 
   return (
@@ -105,7 +105,7 @@ export function FichaTecnica({ docs, programas }: { docs: readonly Documento[]; 
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" disabled={executando||!docs.length} onClick={()=>void gerarSintese(id,[...programas],amostra.texto,amostra)}>{sintese?'Gerar síntese novamente':'Gerar síntese da amostra'}</button>
           {executando&&<button type="button" className="btn" onClick={()=>interromperSintese(id)}>Interromper síntese</button>}
-          {sintese?.texto&&<button type="button" className="btn" onClick={()=>baixarArquivo(JSON.stringify({...sintese,baseVersion:useEcoGradStore.getState().baseVersion},null,2),'ecograd-sintese.json')}>Exportar síntese com amostra</button>}
+          {sintese?.texto&&<button type="button" className="btn" onClick={()=>baixarArquivo(JSON.stringify({...sintese,baseVersion:useSabemosStore.getState().baseVersion},null,2),'sabemos-sintese.json')}>Exportar síntese com amostra</button>}
         </div>
         {executando&&<p role="status">Gerando síntese. Você pode navegar; a solicitação continua nesta sessão.</p>}
         {sintese?.erro&&<Aviso tipo="aviso"><p role="status">{sintese.erro}</p></Aviso>}

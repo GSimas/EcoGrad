@@ -82,7 +82,7 @@ export function PanoramaAcervo({ aoNavegar }: { aoNavegar: () => void }) {
   const p = data.panorama;
   const periodo = p.inicio !== null && p.fim !== null ? `${p.inicio}–${p.fim}` : 'não informado';
   const contexto = {
-    fonte: 'Repositório Institucional da UFSC (recorte local do EcoGrad)',
+    fonte: 'Repositório Institucional da UFSC (recorte local do Sabemos)',
     baseVersao: data.version, colecoes: p.colecoes, registrosCarregados: p.registros,
     periodoObservado: periodo, entidade: null, pagina: 'Panorama UFSC — acervo', filtros: null,
     limites: 'Todo o acervo coletado, não apenas as coleções carregadas na análise. Um trabalho depositado em duas coleções conta um registro em cada uma; "trabalhos únicos" reúne por link do repositório. Nomes de pessoa são contados como aparecem nos metadados, sem unificação de grafias.',
@@ -218,7 +218,7 @@ function RankingDoAcervo({ dados, ranking, contexto, aoEscolher }: {
     onReady={aoCriar}
     leitura={{
       titulo,
-      descricao: `${ranking.descricao} Clique numa barra — ou use "Explorar" na tabela — para abrir o item no EcoGrad.`,
+      descricao: `${ranking.descricao} Clique numa barra — ou use "Explorar" na tabela — para abrir o item no Sabemos.`,
       linhas: dados.map(([item, total]) => ({ item, total })),
       colunas: [{ chave: 'item', rotulo: ranking.coluna }, { chave: 'total', rotulo: ranking.unidade }],
       contexto,
@@ -235,7 +235,7 @@ function RankingDoAcervo({ dados, ranking, contexto, aoEscolher }: {
  *
  * As unidades não são as mesmas e a escolha muda o que se lê: uma palavra-chave
  * conta a expressão inteira ("engenharia de produção" = 1), e o título conta
- * palavra a palavra. Somar as duas é adição do EcoGrad, e a descrição diz isso.
+ * palavra a palavra. Somar as duas é adição do Sabemos, e a descrição diz isso.
  *
  * Artigos, preposições e verbos de ligação em português, inglês e espanhol ficam
  * de fora, junto com os termos que descrevem o gênero do documento ("estudo",
@@ -259,7 +259,7 @@ function NuvemDoAcervo({ nuvem, fonte, aoTrocar, contexto, aoEscolherTermo }: {
         altura={420}
         leitura={{
           titulo: `Nuvem de palavras · ${fonte}`,
-          descricao: `Clique num termo para abri-lo no EcoGrad: o modal diz antes o que seria carregado, e avisa quando o termo não é uma entidade do acervo. Tamanho da palavra: número de registros em que o termo aparece, nos 100 mais frequentes de todo o acervo. Cor e rotação são decorativas; leia os valores exatos na tabela. Artigos, preposições e termos que descrevem o gênero do trabalho ficam de fora, em português, inglês e espanhol. Nomes de lugar aparecem entre os primeiros porque o acervo é de uma universidade catarinense — frequência descreve o acervo, não a importância do tema.${mistura}`,
+          descricao: `Clique num termo para abri-lo no Sabemos: o modal diz antes o que seria carregado, e avisa quando o termo não é uma entidade do acervo. Tamanho da palavra: número de registros em que o termo aparece, nos 100 mais frequentes de todo o acervo. Cor e rotação são decorativas; leia os valores exatos na tabela. Artigos, preposições e termos que descrevem o gênero do trabalho ficam de fora, em português, inglês e espanhol. Nomes de lugar aparecem entre os primeiros porque o acervo é de uma universidade catarinense — frequência descreve o acervo, não a importância do tema.${mistura}`,
           linhas: dados.map(([name, value]) => ({ name, value })),
           colunas: [{ chave: 'name', rotulo: 'Termo' }, { chave: 'value', rotulo: 'Registros (n)' }],
           contexto: { ...contexto, fonteDaNuvem: fonte },

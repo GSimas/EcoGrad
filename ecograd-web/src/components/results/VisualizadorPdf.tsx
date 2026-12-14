@@ -9,7 +9,7 @@ const combinaMedia = (consulta: string) =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches;
 
 /**
- * Abre o PDF do trabalho sem sair do EcoGrad.
+ * Abre o PDF do trabalho sem sair do Sabemos.
  *
  * O arquivo vem do repositório da UFSC, direto para o navegador de quem lê:
  * nada é baixado, copiado ou reservido aqui. Quando o item tem mais de um PDF,
@@ -54,7 +54,7 @@ export function VerPdf({ doc }: { doc: Documento }) {
                 {doc.titulo || 'Trabalho sem título'}
               </Dialog.Title>
               <Dialog.Description className="text-xs text-slate-400">
-                Arquivo servido pelo Repositório Institucional da UFSC. O EcoGrad não hospeda o documento;
+                Arquivo servido pelo Repositório Institucional da UFSC. O Sabemos não hospeda o documento;
                 o acesso, quando restrito, continua sendo decidido lá.
               </Dialog.Description>
             </div>

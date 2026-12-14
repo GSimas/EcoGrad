@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { adaptarGrafico } from '../src/lib/aparencia-graficos';
 import { useAparencia, validarAparencia, resolverAparencia } from '../src/services/aparencia';
-import { useEcoGradStore } from '../src/stores/useEcoGradStore';
+import { useSabemosStore } from '../src/stores/useSabemosStore';
 
 test('chart theme and reduced motion preserve data, categories, functions and original options', () => {
   const formatter = (x: unknown) => String(x);
@@ -26,9 +26,9 @@ test('invalid or old appearance preferences fall back without admitting arbitrar
   assert.deepEqual(validarAparencia({fonte:'gotica',tamanho:'gigante',contraste:'medio'}), padrao);
 });
 test('changing appearance never changes documents, drafts, IA, history UI or worker states, including storage failure', () => {
-  const previous=useEcoGradStore.getState();
+  const previous=useSabemosStore.getState();
   useAparencia.getState().definir({tema:'claro',fonte:'serifada',tamanho:'grande',contraste:'alto',movimento:'reduzido'});
-  assert.equal(useEcoGradStore.getState(),previous);assert.equal(useAparencia.getState().claro,true);assert.equal(useAparencia.getState().reduzir,true);
+  assert.equal(useSabemosStore.getState(),previous);assert.equal(useAparencia.getState().claro,true);assert.equal(useAparencia.getState().reduzir,true);
   assert.equal(useAparencia.getState().fonte,'serifada');assert.equal(useAparencia.getState().tamanho,'grande');assert.equal(useAparencia.getState().contraste,'alto');
   assert.equal(useAparencia.getState().erro,true); // No browser localStorage in this test; preferences still apply.
 });

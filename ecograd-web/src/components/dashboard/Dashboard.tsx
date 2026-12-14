@@ -8,7 +8,7 @@ import type { AnaliseOculta } from '@/lib/relevancia';
 import { Destaques } from './Destaques';
 import { FichaTecnica } from './FichaTecnica';
 import { useDadosDerivados } from '@/hooks/useDadosDerivados';
-import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
+import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
 import { Trabalhos } from '@/components/results/Trabalhos';
 import { CoberturaAnalise } from '@/components/results/CoberturaAnalise';
 import { CoberturaTemporal } from '@/components/results/CoberturaTemporal';
@@ -21,13 +21,13 @@ import { RecorteAtivo } from '@/components/layout/RecorteAtivo';
 /** Indicadores e temas à vista; destaques, trabalhos e fontes abrem em janelas a partir de três botões. */
 export function Dashboard() {
   const { docs, conjuntos, contagens, niveis } = useDadosDerivados();
-  const snaGlobal = useEcoGradStore((s) => s.snaGlobal);
-  const statusSNA = useEcoGradStore((s) => s.statusSNA);
-  const rotulo = useEcoGradStore(rotuloAnaliseAtiva);
+  const snaGlobal = useSabemosStore((s) => s.snaGlobal);
+  const statusSNA = useSabemosStore((s) => s.statusSNA);
+  const rotulo = useSabemosStore(rotuloAnaliseAtiva);
 
-  const recortada = useEcoGradStore((s) => s.recorte.some((i) => i.tipo !== 'Coleção'));
-  const ppg = useEcoGradStore((s) => s.programasSelecionados);
-  const tcc = useEcoGradStore((s) => s.cursosTccSelecionados);
+  const recortada = useSabemosStore((s) => s.recorte.some((i) => i.tipo !== 'Coleção'));
+  const ppg = useSabemosStore((s) => s.programasSelecionados);
+  const tcc = useSabemosStore((s) => s.cursosTccSelecionados);
   const nomes = useMemo(() => [...new Set([...ppg, ...tcc, ...docs.map((d) => d.programa_origem)])].sort(), [docs, ppg, tcc]);
   const cobertura = useMemo(() => resumoRegistros(docs), [docs]);
   const docsPpg = useMemo(() => docs.filter((d) => ppg.includes(d.programa_origem) && !tcc.includes(d.programa_origem)), [docs, ppg, tcc]);

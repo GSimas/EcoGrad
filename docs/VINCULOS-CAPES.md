@@ -23,7 +23,7 @@ Evidências e cadeia de identificação:
 3. O [catálogo oficial CAPES da IES 4362](https://apigw-proxy.capes.gov.br/observatorio/data/observatorio/ppg?query=id-ies%3A%284362%29&size=100), consultado pelo proxy local com TLS validado em `2026-09-12T00:04:58.323Z` (11/09 às 21:04 em Brasília), confirmou nome ODONTOLOGIA, código e modalidade ACADÊMICO. O campo `Código` identifica programa, não o identificador de curso/nível.
 4. O arquivo local `programas_ufsc.json` relaciona esse setSpec à chave com sufixo **(ID: 74720)**. O nome sem sufixo aponta para **outra coleção** (`214138`), portanto não recebe este vínculo.
 
-O catálogo local contém quatro acervos com o nome-base Odontologia. Na versão `6c9b93b97aa1…`, têm 35 registros (`214138`), 771 (`74720`), 1 (`7843`) e 1 (`7844`). Apenas `74720` está documentado acima. Os registros não foram fundidos ou deduplicados pelo EcoGrad.
+O catálogo local contém quatro acervos com o nome-base Odontologia. Na versão `6c9b93b97aa1…`, têm 35 registros (`214138`), 771 (`74720`), 1 (`7843`) e 1 (`7844`). Apenas `74720` está documentado acima. Os registros não foram fundidos ou deduplicados pelo Sabemos.
 
 ## Pendências explícitas
 

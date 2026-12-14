@@ -1,5 +1,5 @@
 import { WorkerTasks } from '../lib/worker-tasks';
-import { useEcoGradStore } from '../stores/useEcoGradStore';
+import { useSabemosStore } from '../stores/useSabemosStore';
 import type { SnaWorkerRequest, SnaWorkerResponse, Documento, TipoForesight } from '../types';
 import type { DataWorkerRequest, DataWorkerResponse, SelecaoCarregada } from '../workers/data.worker';
 import { recorteIncompleto } from '../lib/recorte-remoto';
@@ -17,9 +17,9 @@ export const atividades = new WorkerTasks<Pedido, Resultado>((pedido) => pedido.
 export function calcularSna(docs: Documento[]) {
   atividades.start('sna-global', 'Rede global', { type: 'sna-global', docs }, (r) => {
     if (r.type !== 'sna-global') return;
-    useEcoGradStore.getState().setSnaGlobal(r.result);
+    useSabemosStore.getState().setSnaGlobal(r.result);
     atividades.start('maturidade', 'Maturidade da rede', { type: 'maturidade', docs, sna: r.result }, (mat) => {
-      if (mat.type === 'maturidade') useEcoGradStore.getState().setMaturidade(mat.result);
+      if (mat.type === 'maturidade') useSabemosStore.getState().setMaturidade(mat.result);
     });
   });
 }
@@ -54,7 +54,7 @@ export function carregarDados(programas: string[], cursosTcc: string[], objetivo
   };
   atividades.start('dados', 'Carregamento das coleções', pedido, (r) => {
     if (r.type !== 'pronto') return;
-    useEcoGradStore.getState().concluirCarregamento(r.docs, r.selecao, r.baseVersion, objetivo, recorte, r.origem, recorteIncompleto(pedido, r));
+    useSabemosStore.getState().concluirCarregamento(r.docs, r.selecao, r.baseVersion, objetivo, recorte, r.origem, recorteIncompleto(pedido, r));
     aoConcluir?.();
   });
 }
@@ -63,7 +63,7 @@ export function carregarDados(programas: string[], cursosTcc: string[], objetivo
 const desligarAtividades = atividades.subscribe(() => {
   const rede = atividades.get('sna-global');
   const dados = atividades.get('dados');
-  useEcoGradStore.setState({
+  useSabemosStore.setState({
     statusSNA: !rede ? 'ocioso' : rede.status === 'concluida' ? 'pronto' : rede.status === 'cancelada' ? 'cancelado' : rede.status === 'erro' ? 'erro' : 'calculando',
     carregando: dados?.status === 'executando' || dados?.status === 'fila',
     mensagemCarregamento: dados?.texto ?? '',
@@ -71,10 +71,10 @@ const desligarAtividades = atividades.subscribe(() => {
     erroCarregamento: dados?.erro ?? null,
   });
 });
-const desligarBase = useEcoGradStore.subscribe((state, anterior) => {
+const desligarBase = useSabemosStore.subscribe((state, anterior) => {
   if (state.docs !== anterior.docs) {
     atividades.clear((task) => task.id !== 'dados');
-    useEcoGradStore.setState({ snaGlobal: null, maturidade: null, bootstrap: null, statusSNA: 'ocioso' });
+    useSabemosStore.setState({ snaGlobal: null, maturidade: null, bootstrap: null, statusSNA: 'ocioso' });
   }
   if (state.programasSelecionados !== anterior.programasSelecionados || state.cursosTccSelecionados !== anterior.cursosTccSelecionados) {
     atividades.clear((task) => task.id === 'dados');
@@ -84,18 +84,18 @@ if (import.meta.hot) import.meta.hot.dispose(() => {
   desligarBase();
   desligarAtividades();
   atividades.clear();
-  useEcoGradStore.setState({ statusSNA: 'ocioso', carregando: false, snaGlobal: null, maturidade: null });
+  useSabemosStore.setState({ statusSNA: 'ocioso', carregando: false, snaGlobal: null, maturidade: null });
 });
 
 export function restaurarAtividades(tasks: import('../lib/worker-tasks').Task<Pedido, Resultado>[]) {
   atividades.restore(tasks, (task) => (r) => {
-    const s = useEcoGradStore.getState();
+    const s = useSabemosStore.getState();
     if (r.type === 'pronto' && task.pedido.type === 'carregar') s.concluirCarregamento(r.docs, r.selecao ?? task.pedido, r.baseVersion, task.pedido.objetivo, task.pedido.recorte, r.origem, recorteIncompleto(task.pedido, r));
     if (r.type === 'maturidade') s.setMaturidade(r.result);
     if (r.type === 'sna-global') {
       s.setSnaGlobal(r.result);
       atividades.start('maturidade', 'Maturidade da rede', { type: 'maturidade', docs: s.docs, sna: r.result }, (m) => {
-        if (m.type === 'maturidade') useEcoGradStore.getState().setMaturidade(m.result);
+        if (m.type === 'maturidade') useSabemosStore.getState().setMaturidade(m.result);
       });
     }
   });

@@ -12,7 +12,7 @@ import { Apresentacao } from '@/components/layout/Apresentacao';
 import { FundoDinamico, VeuDoFundo } from '@/components/layout/FundoDinamico';
 import { PapelDeParede } from '@/components/layout/PapelDeParede';
 import { useAparencia } from '@/services/aparencia';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { AtividadesIA } from '@/components/ui/AtividadesIA';
 import { PainelAtividades } from '@/components/ui/Atividade';
 import { LimiteDeErro } from '@/components/ui/LimiteDeErro';
@@ -20,7 +20,7 @@ import { calcularSna } from '@/services/calculos';
 import { preguicoso } from '@/lib/preguicoso';
 import type { Rota } from '@/types';
 
-// Cada página de análise é um pedaço próprio do bundle: quem abre o EcoGrad e
+// Cada página de análise é um pedaço próprio do bundle: quem abre o Sabemos e
 // só busca na apresentação não baixa nem avalia o código das telas de análise.
 const PAGINAS: Record<Rota, ReturnType<typeof preguicoso<object>>> = {
   dashboard: preguicoso(() => import('@/components/dashboard/Dashboard').then((m) => m.Dashboard)),
@@ -32,7 +32,7 @@ const NOMES_PAGINA: Record<Rota, string> = { dashboard: 'o Dashboard', busca: 'o
 
 export default function App() {
   const paginaPedida = useNavigation((s) => s.page);
-  const dadosCarregados = useEcoGradStore((s) => s.dadosCarregados);
+  const dadosCarregados = useSabemosStore((s) => s.dadosCarregados);
   /**
    * Trocar de página (ou sair da apresentação para a análise) monta árvores
    * pesadas: o Dashboard de uma coleção grande levava quase um segundo numa
@@ -42,9 +42,9 @@ export default function App() {
    */
   const page = useDeferredValue(paginaPedida);
   const dadosNaTela = useDeferredValue(dadosCarregados);
-  const docs = useEcoGradStore((s) => s.docs);
-  const statusSNA = useEcoGradStore((s) => s.statusSNA);
-  const carregando = useEcoGradStore((s) => s.carregando);
+  const docs = useSabemosStore((s) => s.docs);
+  const statusSNA = useSabemosStore((s) => s.statusSNA);
+  const carregando = useSabemosStore((s) => s.carregando);
   useEffect(() => {
     if (docs.length && statusSNA === 'ocioso') calcularSna(docs);
   }, [docs, statusSNA]);
@@ -61,7 +61,7 @@ export default function App() {
     const depoisDaCarga = () => {
       PAGINAS.avancada.precarregar();
       void Promise.all([import('@/hooks/useDadosDerivados'), import('@/lib/busca-categorias')])
-        .then(([{ derivadosDe }, { aquecerCatalogo }]) => aquecerCatalogo(derivadosDe(useEcoGradStore.getState().docs).indices))
+        .then(([{ derivadosDe }, { aquecerCatalogo }]) => aquecerCatalogo(derivadosDe(useSabemosStore.getState().docs).indices))
         .catch(() => { /* o Motor de Busca monta o catálogo quando abrir */ });
     };
     if (typeof window.requestIdleCallback !== 'function') {
@@ -85,7 +85,7 @@ export default function App() {
   const aba = abaDaPagina(paginaPedida);
   const papel = cristal ? <PapelDeParede repouso={aba !== 'inicio'} /> : null;
   const fundo = cristal ? null : <FundoDinamico className="fixed inset-0" veu={false} />;
-  const analysisId = useEcoGradStore((s) => s.analysisId);
+  const analysisId = useSabemosStore((s) => s.analysisId);
 
   const conteudo = (a: Aba) => {
     if (a === 'inicio') return page === 'nao-encontrada'

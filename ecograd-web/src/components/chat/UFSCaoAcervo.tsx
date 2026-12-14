@@ -95,7 +95,7 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
   };
 
   const provedor = !config ? ''
-    : cortesia ? `Cortesia do EcoGrad${cota.data ? ` · restam ${cota.data.restantes} de ${cota.data.total} perguntas` : ''}`
+    : cortesia ? `Cortesia do Sabemos${cota.data ? ` · restam ${cota.data.restantes} de ${cota.data.total} perguntas` : ''}`
     : `${provedorPorId(config.provedor).nome} · ${config.modelo}`;
 
   return <div className="mt-6 space-y-4 text-left">
@@ -125,8 +125,8 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
       {conversa.length === 0 && <Aviso tipo="aviso">
         <p><strong>O UFSCão é uma inteligência artificial</strong> e pode errar. Ele consulta o índice do acervo inteiro, escreve com o modelo do provedor que você configurou e cita as obras em que se baseou. Confira as fontes antes de usar a resposta.</p>
         <p className="mt-2">{cortesia
-          ? `Estas ${cota.data?.total ?? 10} perguntas são por conta do EcoGrad, que paga o modelo e conta quantas você usou. Depois delas, é só configurar seu provedor. O EcoGrad não guarda a conversa.`
-          : 'A pergunta e os dados apurados vão direto do seu navegador para o provedor, com a sua chave; o EcoGrad não guarda a conversa.'}</p>
+          ? `Estas ${cota.data?.total ?? 10} perguntas são por conta do Sabemos, que paga o modelo e conta quantas você usou. Depois delas, é só configurar seu provedor. O Sabemos não guarda a conversa.`
+          : 'A pergunta e os dados apurados vão direto do seu navegador para o provedor, com a sua chave; o Sabemos não guarda a conversa.'}</p>
       </Aviso>}
 
       {conversa.map((r, i) => <Turno key={r.id} resposta={r} indice={catalogo.data} config={config}
@@ -163,7 +163,7 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
           ? <button type="button" className="btn h-11 w-11 shrink-0 px-0" onClick={() => controle.current?.abort()} aria-label="Interromper resposta" title="Interromper resposta"><Square size={16} /></button>
           : <button type="submit" className="btn btn-primary h-11 w-11 shrink-0 px-0" aria-label="Enviar" title="Enviar" disabled={!entrada.trim()}><Send size={16} /></button>}
       </form>
-      {conversa.length > 0 && !etapa && <button type="button" className="btn text-xs" onClick={() => baixarArquivo(JSON.stringify(conversa, null, 2), 'ecograd-ufscao-acervo.json')}>Exportar conversa</button>}
+      {conversa.length > 0 && !etapa && <button type="button" className="btn text-xs" onClick={() => baixarArquivo(JSON.stringify(conversa, null, 2), 'sabemos-ufscao-acervo.json')}>Exportar conversa</button>}
     </>}
     {/* Fora do ramo acima: o retrato do cabeçalho abre mesmo com o formulário
         de chave aberto, como no painel flutuante. */}

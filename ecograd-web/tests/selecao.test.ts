@@ -17,7 +17,7 @@ test('mesmas coleções em outra ordem não exigem novo cálculo', () => {
 });
 
 test('aplicar seleção substitui nomes e documentos atomicamente; navegação preserva a base', async () => {
-  const { useEcoGradStore: store } = await import('../src/stores/useEcoGradStore');
+  const { useSabemosStore: store } = await import('../src/stores/useSabemosStore');
   store.getState().novaConsulta();
   const anterior = [{ titulo: 'Trabalho A' } as Documento];
   store.getState().concluirCarregamento(anterior, { programas: ['A'], cursosTcc: [] });
@@ -36,7 +36,7 @@ test('aplicar seleção substitui nomes e documentos atomicamente; navegação p
 });
 
 test('nova análise limpa coleções e resultados, enquanto trocar de página os preserva', async () => {
-  const { useEcoGradStore: store } = await import('../src/stores/useEcoGradStore');
+  const { useSabemosStore: store } = await import('../src/stores/useSabemosStore');
   const docs = [{ titulo: 'Trabalho A' } as Documento];
   store.getState().concluirCarregamento(docs, { programas: ['A'], cursosTcc: ['TCC B'] });
   store.getState().setSnaGlobal({});

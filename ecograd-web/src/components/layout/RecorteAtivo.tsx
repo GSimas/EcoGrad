@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Layers, Scissors } from 'lucide-react';
 import { ampliarParaColecoesInteiras } from '@/services/abrir-item';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { carregarCobertura } from '@/lib/colecoes';
 import { ORCAMENTO_DOWNLOAD_BYTES } from '@/lib/busca-global';
 import { Confirmacao } from './Janela';
@@ -16,13 +16,13 @@ const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('p
  * volta explícito.
  */
 export function RecorteAtivo({ compacto = false }: { compacto?: boolean }) {
-  const recorte = useEcoGradStore((s) => s.recorte);
-  const docs = useEcoGradStore((s) => s.docs.length);
-  const carregando = useEcoGradStore((s) => s.carregando);
-  const programas = useEcoGradStore((s) => s.programasSelecionados);
-  const cursosTcc = useEcoGradStore((s) => s.cursosTccSelecionados);
-  const origem = useEcoGradStore((s) => s.origemRecorte);
-  const incompleto = useEcoGradStore((s) => s.recorteIncompleto);
+  const recorte = useSabemosStore((s) => s.recorte);
+  const docs = useSabemosStore((s) => s.docs.length);
+  const carregando = useSabemosStore((s) => s.carregando);
+  const programas = useSabemosStore((s) => s.programasSelecionados);
+  const cursosTcc = useSabemosStore((s) => s.cursosTccSelecionados);
+  const origem = useSabemosStore((s) => s.origemRecorte);
+  const incompleto = useSabemosStore((s) => s.recorteIncompleto);
   const colecoes = programas.length + cursosTcc.length;
   const itens = recorte.filter((i) => i.tipo !== 'Coleção');
   // Mesma chave das outras telas: a prévia das coleções vem uma vez por sessão.
@@ -50,7 +50,7 @@ export function RecorteAtivo({ compacto = false }: { compacto?: boolean }) {
       </button>
       <Confirmacao aberta={confirmando} onOpenChange={setConfirmando} titulo="Baixar as coleções inteiras?"
         rotulo={`Baixar ~${mib?.toFixed(1) ?? ''} MiB`} onConfirmar={ampliarParaColecoesInteiras}
-        descricao={`São ${plural(colecoes, 'coleção', 'coleções')}, ~${mib?.toFixed(1) ?? ''} MiB comprimidos: mais que os ${ORCAMENTO_DOWNLOAD_BYTES / 1024 / 1024} MiB que o EcoGrad baixa sem perguntar. Em celulares, o carregamento e a análise podem ficar lentos.`} />
+        descricao={`São ${plural(colecoes, 'coleção', 'coleções')}, ~${mib?.toFixed(1) ?? ''} MiB comprimidos: mais que os ${ORCAMENTO_DOWNLOAD_BYTES / 1024 / 1024} MiB que o Sabemos baixa sem perguntar. Em celulares, o carregamento e a análise podem ficar lentos.`} />
     </>
   );
   // O índice devia ter servido o recorte e não serviu: a análise é menor que a busca, sem que alguém tenha escolhido isso.

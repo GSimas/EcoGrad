@@ -4,7 +4,7 @@
 
 **Revisado por** [ADR 003](ADR-003-O-QUE-A-MEDICAO-MUDOU.md), que corrige o que a medição das Etapas 1 e 2 desmentiu deste documento, e pelo [ADR 004](ADR-004-UFSCAO-SOBRE-O-ACERVO.md), que redefine o objetivo e a ordem das etapas. Onde divergirem, vale o mais recente.
 
-**Data:** 15/09/2026 · **Decisor:** Gustavo Simas (produto e operação) · Primeiro registro da série ADR do EcoGrad.
+**Data:** 15/09/2026 · **Decisor:** Gustavo Simas (produto e operação) · Primeiro registro da série ADR do Sabemos.
 
 ## Contexto
 
@@ -27,9 +27,9 @@ Números apurados diretamente nas bases publicadas (`base_consolidada_ufsc.json.
 
 ### A arquitetura atual
 
-O EcoGrad é estático por decisão. `scripts/sync-data.mjs` deriva das bases os fragmentos por coleção, o índice global de busca (254.867 itens em 5,3 MB) e o índice de orientações; os nomes carregam hash de conteúdo e são servidos com `Cache-Control: immutable`. Todo o resto — índices invertidos, métricas, SNA, redes — é derivado no navegador a partir de `construirIndicesInvertidos(docs)`.
+O Sabemos é estático por decisão. `scripts/sync-data.mjs` deriva das bases os fragmentos por coleção, o índice global de busca (254.867 itens em 5,3 MB) e o índice de orientações; os nomes carregam hash de conteúdo e são servidos com `Cache-Control: immutable`. Todo o resto — índices invertidos, métricas, SNA, redes — é derivado no navegador a partir de `construirIndicesInvertidos(docs)`.
 
-Existem duas funções Netlify com `GEMINI_API_KEY` no servidor (síntese e extração de ontologia) e o UFSCão (consultor de IA) em **BYOK**: a chave é do usuário e a requisição sai do navegador direto para um dos nove provedores configuráveis, sem passar pelos servidores do EcoGrad.
+Existem duas funções Netlify com `GEMINI_API_KEY` no servidor (síntese e extração de ontologia) e o UFSCão (consultor de IA) em **BYOK**: a chave é do usuário e a requisição sai do navegador direto para um dos nove provedores configuráveis, sem passar pelos servidores do Sabemos.
 
 `netlify/functions/neo4j-query.ts` está desativado, com a justificativa registrada no próprio arquivo: "a aplicação atual usa arquivos JSON por coleção". Um backend sempre ligado já foi tentado e revertido neste projeto — precedente que pesa nesta decisão.
 
@@ -48,7 +48,7 @@ Adotar **Supabase (Postgres + pgvector) como índice derivado e reconstruível**
 
 As regras abaixo são a decisão; cada uma responde a um risco concreto.
 
-**D1 — O Postgres é índice, nunca fonte.** Os `.json.gz` na raiz continuam canônicos. O índice é reconstruível por um comando a partir das mesmas bases, e o banco carrega a `base_version` que o gerou. Se o banco cair, pausar ou divergir, o EcoGrad continua inteiro: apenas o chat fica indisponível, com aviso explícito, e a interface mostra a data e a versão do índice.
+**D1 — O Postgres é índice, nunca fonte.** Os `.json.gz` na raiz continuam canônicos. O índice é reconstruível por um comando a partir das mesmas bases, e o banco carrega a `base_version` que o gerou. Se o banco cair, pausar ou divergir, o Sabemos continua inteiro: apenas o chat fica indisponível, com aviso explícito, e a interface mostra a data e a versão do índice.
 
 **D2 — Recuperação híbrida em três ferramentas, não busca vetorial isolada.** O agente escolhe entre `consultar_estruturado` (SQL parametrizado: contagens, agregados por ano, coleção e pessoa), `buscar_texto` (FTS do Postgres com dicionário português, que resolve nome próprio e termo exato) e `buscar_semantico` (pgvector). Texto e semântica são fundidos por RRF. **O vetor nunca responde "quantos"** — busca por similaridade devolve os k mais parecidos e jamais um total; deixar contagem por conta dele produz número errado com aparência de certeza, que é a pior falha possível num aplicativo cuja credibilidade vem de rastreabilidade.
 
@@ -60,13 +60,13 @@ As regras abaixo são a decisão; cada uma responde a um risco concreto.
 
 **D6 — Macrotema do NMF é faceta legítima de recorte**, por decisão de quem responde pelo modelo, sempre apresentado como classificação automática da base e nunca como categoria oficial do programa.
 
-**D7 — Forma da resposta: recorte antes, síntese depois.** Primeiro o que é verificável — quantos trabalhos, em quais coleções, em que faixa de anos, quais macrotemas concentram o tema, lista clicável. Depois a síntese. Toda afirmação carrega citação clicável para o dossiê do próprio EcoGrad; sem fonte, o agente não escreve. "Não encontrei base suficiente para afirmar isso" é resposta aceitável e esperada.
+**D7 — Forma da resposta: recorte antes, síntese depois.** Primeiro o que é verificável — quantos trabalhos, em quais coleções, em que faixa de anos, quais macrotemas concentram o tema, lista clicável. Depois a síntese. Toda afirmação carrega citação clicável para o dossiê do próprio Sabemos; sem fonte, o agente não escreve. "Não encontrei base suficiente para afirmar isso" é resposta aceitável e esperada.
 
 **D8 — Profundidade em dois níveis.** O padrão lê de 15 a 25 resumos. Um botão "aprofundar" varre todos os documentos do recorte em map-reduce, anunciando antes o custo e o tempo. A quantidade de resumos lidos é a variável que domina o custo por pergunta — deixá-la implícita seria esconder do usuário o que ele está gastando.
 
 **D9 — O agente age dentro do app:** carregar as coleções do recorte, abrir o dossiê de uma pessoa, mandar o resultado para o Motor de Busca. Sem isso, o chat viraria um aplicativo paralelo e não verificável ao lado do rigoroso.
 
-**D10 — Custeio: BYOK permanece o padrão.** A chave continua sendo do usuário e não passa pelos servidores do EcoGrad. Sem login, sem histórico salvo. Teto de **US$ 25/mês** para infraestrutura. *Corrigido para US$ 35/mês pelo ADR 003: o teto supunha o plano Pro dedicado ao EcoGrad, e a organização já hospedava outro projeto.* Um eventual modo de demonstração com chave do projeto **não está autorizado por esta decisão** e, se vier, exige trava de orçamento, limite por origem e uma decisão própria — o teto de US$ 25 não acomoda infraestrutura e consumo de modelo ao mesmo tempo.
+**D10 — Custeio: BYOK permanece o padrão.** A chave continua sendo do usuário e não passa pelos servidores do Sabemos. Sem login, sem histórico salvo. Teto de **US$ 25/mês** para infraestrutura. *Corrigido para US$ 35/mês pelo ADR 003: o teto supunha o plano Pro dedicado ao Sabemos, e a organização já hospedava outro projeto.* Um eventual modo de demonstração com chave do projeto **não está autorizado por esta decisão** e, se vier, exige trava de orçamento, limite por origem e uma decisão própria — o teto de US$ 25 não acomoda infraestrutura e consumo de modelo ao mesmo tempo.
 
 **D11 — A unificação de pessoas sobe para o servidor.** Deixa de ser preferência por navegador e passa a ser curadoria versionada no repositório, aplicada tanto na geração dos JSON estáticos quanto na do índice — com justificativa registrada, como já se faz na curadoria por termo. A fusão local continua existindo como camada pessoal por cima da canônica. Sem isso, o agente contaria "Patricia de Sa" e "Patricia de Sá Freire" como duas pessoas, contradizendo o que o usuário vê na tela.
 
@@ -106,13 +106,13 @@ Recorrente:
 
 Dimensionamento do armazenamento: 92.331 vetores de 1.536 dimensões em `float32` ocupariam 567 MB só de vetores; em `halfvec(512)` caem para **95 MB**, e com índice HNSW e os textos o banco fica na casa de 300 a 400 MB. O plano gratuito do Supabase tem 500 MB e caberia, mas **pausa após sete dias sem uso** — inviável para um aplicativo público, daí o plano pago.
 
-Total para o projeto: **US$ 35/mês mais US$ 16 a 81 de partida** — os US$ 25 do Pro mais US$ 10 do projeto dedicado, confirmados na API do Supabase em 16/09/2026. O teto original de US$ 25 supunha o plano inteiro para o EcoGrad; como a organização já rodava outro projeto, o crédito de computação do Pro estava tomado. A alternativa sem custo adicional — um schema dentro do projeto existente — foi descartada porque a chave anônima é do projeto, não do schema: publicá-la num app estático exporia os dois acervos ao mesmo tráfego.
+Total para o projeto: **US$ 35/mês mais US$ 16 a 81 de partida** — os US$ 25 do Pro mais US$ 10 do projeto dedicado, confirmados na API do Supabase em 16/09/2026. O teto original de US$ 25 supunha o plano inteiro para o Sabemos; como a organização já rodava outro projeto, o crédito de computação do Pro estava tomado. A alternativa sem custo adicional — um schema dentro do projeto existente — foi descartada porque a chave anônima é do projeto, não do schema: publicá-la num app estático exporia os dois acervos ao mesmo tráfego.
 
 O custo relevante não é o financeiro. É operacional: um serviço sempre ligado, um pipeline de sincronização, uma segunda representação do acervo que pode divergir, e o trabalho de avaliar se a recuperação está boa.
 
 ## Alternativas descartadas
 
-**Só pgvector, sem ferramentas estruturadas.** Descartada por D2: responderia contagem errada com confiança. A maioria das perguntas que o EcoGrad recebe é estruturada, não semântica.
+**Só pgvector, sem ferramentas estruturadas.** Descartada por D2: responderia contagem errada com confiança. A maioria das perguntas que o Sabemos recebe é estruturada, não semântica.
 
 **Permanecer inteiramente estático, com índice vetorial quantizado baixável.** 92.331 vetores de 256 dimensões em `int8` somam ~24 MB, comparável aos arquivos que o app já baixa, e a busca rodaria num Web Worker — zero custo e zero operação. Descartada como solução principal porque exige o download antes da primeira pergunta e não oferece agregação SQL sobre o acervo inteiro. **Guardada como plano B** caso o Supabase seja abandonado; D1 mantém essa saída aberta.
 

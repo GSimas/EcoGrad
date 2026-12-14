@@ -5,7 +5,7 @@ import { useAbaAtiva } from './TrilhoDeAbas';
 import { CabecalhoDaJanela } from '@/components/ui/contexto-janela';
 
 /**
- * Confirmação de ação destrutiva na estética do EcoGrad.
+ * Confirmação de ação destrutiva na estética do Sabemos.
  *
  * Existe para que nenhuma decisão do app dependa de `window.confirm`: o diálogo
  * nativo ignora o tema, a tipografia e o foco da aplicação, muda de aparência a

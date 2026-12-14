@@ -1,23 +1,23 @@
 # ecograd-mcp
 
-O acervo acadêmico da UFSC indexado pelo [EcoGrad](https://ecograd.netlify.app) — **92.331
+O acervo acadêmico da UFSC indexado pelo [Sabemos](https://ecograd.netlify.app) — **92.331
 registros** de teses, dissertações e TCCs, **85.567 trabalhos distintos** em **254 coleções** — como
 ferramentas de um assistente.
 
-Os dados vêm do [Repositório Institucional da UFSC](http://repositorio.ufsc.br/). O EcoGrad não
+Os dados vêm do [Repositório Institucional da UFSC](http://repositorio.ufsc.br/). O Sabemos não
 produz dado novo: coleta, normaliza e indexa o que já está depositado lá, e toda obra devolvida
 preserva o link para a página original.
 
 ## Instalar
 
 ```bash
-claude mcp add ecograd -- npx -y ecograd-mcp
+claude mcp add sabemos -- npx -y ecograd-mcp
 ```
 
 Em qualquer outro cliente MCP, o mesmo comando:
 
 ```json
-{ "mcpServers": { "ecograd": { "command": "npx", "args": ["-y", "ecograd-mcp"] } } }
+{ "mcpServers": { "sabemos": { "command": "npx", "args": ["-y", "ecograd-mcp"] } } }
 ```
 
 Não há conta, chave nem configuração: o servidor roda na sua máquina, por stdio, e fala com o índice

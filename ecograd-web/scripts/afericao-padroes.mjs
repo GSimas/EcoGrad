@@ -19,7 +19,7 @@ export const chave = (s) => String(s ?? '').normalize('NFD').replace(/\p{Mn}/gu,
 /** Título, resumo, palavras-chave e macrotema — tudo em que o tema pode aparecer. */
 export const textoDoDoc = (d) => chave([d.titulo, d.resumo, (d.palavras_chave || []).join(' '), d.macrotema].join(SENTINELA));
 
-/** Só os rótulos: o que a busca atual do EcoGrad consegue alcançar hoje. */
+/** Só os rótulos: o que a busca atual do Sabemos consegue alcançar hoje. */
 export const rotulosDoDoc = (d) => chave([d.titulo, (d.palavras_chave || []).join(' '), d.macrotema].join(SENTINELA));
 
 export const PADROES = {

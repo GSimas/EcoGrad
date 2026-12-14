@@ -5,7 +5,7 @@ import { Grafico, TEMA_GRAFICO } from '@/components/ui/Chart';
 import { GrupoOpcoes } from '@/components/ui/Tabs';
 import { SelectBusca } from '@/components/ui/MultiSelect';
 import { useSessionField } from '@/hooks/useSessionField';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { construirRedeRadial, opcaoRedeRadial, PAPEL_COORIENTADOR, type ModoRadial } from '@/lib/rede-radial';
 import { correspondeBusca, termosBusca } from '@/lib/utils';
 import type { Documento, TipoBusca } from '@/types';
@@ -34,7 +34,7 @@ interface Props {
  * coorientadores do mesmo trabalho) e coocorrência de palavras-chave.
  */
 export function RedeRadial({ docs }: Props) {
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
   const [opcao, setOpcao] = useSessionField<Opcao>('destaques.radial.modo', OPCOES[0]);
   const escolha: Opcao = OPCOES.includes(opcao) ? opcao : OPCOES[0];
   const modo = MODO_DA_OPCAO[escolha];

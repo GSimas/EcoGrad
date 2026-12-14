@@ -1,4 +1,4 @@
-// Mede o EcoGrad num Chrome real, nos fluxos que um usuário percorre.
+// Mede o Sabemos num Chrome real, nos fluxos que um usuário percorre.
 //
 // Serve o `dist/` como a Netlify serve (Brotli/gzip nos textos, `.json.gz` sem
 // recodificar, fallback de SPA) e dirige o Chrome instalado pelo

@@ -9,7 +9,7 @@ export interface OpcaoSelect { valor: string; rotulo: string; desabilitada?: boo
 const VAZIO = '__vazio__';
 const interno = (v: string) => (v === '' ? VAZIO : v);
 
-/** Seleção única com a estética do EcoGrad, no lugar do `<select>` nativo do sistema. */
+/** Seleção única com a estética do Sabemos, no lugar do `<select>` nativo do sistema. */
 export function Select({ valor, onChange, opcoes, id, className, disabled, 'aria-label': ariaLabel, 'aria-describedby': describedBy }: {
   valor: string;
   onChange: (v: string) => void;

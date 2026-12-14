@@ -4,7 +4,7 @@ import { FlaskConical, Microscope } from 'lucide-react';
 import { Aviso, Card, Tabela } from '@/components/ui/primitives';
 import { Atividade } from '@/components/ui/Atividade';
 import { useSnaWorker, useAtividade, emExecucao } from '@/hooks/useSnaWorker';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { Dica } from '@/components/ui/Dica';
 
 /**
@@ -13,8 +13,8 @@ import { Dica } from '@/components/ui/Dica';
  * percentil) e ranqueia por MCC. Transcrição de backend.py:248 e 328.
  */
 export function GridSearch({ mostrarAtividade = true }: { mostrarAtividade?: boolean }) {
-  const docs = useEcoGradStore((s) => s.docs);
-  const tipo = useEcoGradStore((s) => s.tipoForesight);
+  const docs = useSabemosStore((s) => s.docs);
+  const tipo = useSabemosStore((s) => s.tipoForesight);
 
   const id = `grid-search:${tipo}`;
   const task = useAtividade(id);

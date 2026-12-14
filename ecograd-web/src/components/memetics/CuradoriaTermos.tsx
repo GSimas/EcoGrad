@@ -5,7 +5,7 @@ import { propostas, decisaoAtual, ROTULOS_CATEGORIA, type CategoriaTermo } from 
 import { CATEGORIAS_EVIDENCIA } from '@/lib/ia-evidencias';
 import type { ItemExtracao } from '@/lib/ia-state';
 import { decidirTermo } from '@/services/curadoria';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { indexarDocumentos } from '@/lib/ontologia-importacao';
 
 export function CuradoriaTermos({item,bloqueado,revisaoId}:{item:ItemExtracao;bloqueado:boolean;revisaoId:string}) {
@@ -18,7 +18,7 @@ export function CuradoriaTermos({item,bloqueado,revisaoId}:{item:ItemExtracao;bl
   </details>;
 }
 function FonteLegada({id}:{id:string}) {
-  const docs=useEcoGradStore(s=>s.docs),[fonte,setFonte]=useState<{resumo:string;url:string}|null>(null),[erro,setErro]=useState('');
+  const docs=useSabemosStore(s=>s.docs),[fonte,setFonte]=useState<{resumo:string;url:string}|null>(null),[erro,setErro]=useState('');
   useEffect(()=>{let ativo=true;setFonte(null);setErro('');void indexarDocumentos(docs).then(index=>{
     if(!ativo)return;const matches=index.filter(x=>x.id===id);
     if(matches.length!==1){setErro('Não há uma fonte de identidade única para este resultado.');return;}

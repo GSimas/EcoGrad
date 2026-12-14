@@ -6,7 +6,7 @@ import { useSessionField } from '@/hooks/useSessionField';
 import { FaixaDupla } from '@/components/ui/FaixaDupla';
 import { formatarNumero } from '@/lib/utils';
 import { periodosPadrao, prepararSankeyTemporal, type PeriodoSankey } from '@/lib/sankey-temporal';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { EChartsOption } from 'echarts';
 import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 
@@ -19,8 +19,8 @@ const ROTULOS = ['Período 1', 'Período 2', 'Período 3'] as const;
  * dividiam a aba "Fluxos": são as duas leituras temporais da ferramenta.
  */
 export function SankeyTemporal() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const navegarPara = useEcoGradStore((s) => s.navegarPara);
+  const docs = useSabemosStore((s) => s.docs);
+  const navegarPara = useSabemosStore((s) => s.navegarPara);
 
   const padrao = useMemo(() => periodosPadrao(docs), [docs]);
   const limites = useMemo(() => {

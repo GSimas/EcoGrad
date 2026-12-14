@@ -114,7 +114,7 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# Segurança básica em todas as respostas. `DENY`: nenhuma página do EcoGrad é
+# Segurança básica em todas as respostas. `DENY`: nenhuma página do Sabemos é
 # exibida dentro de frame, nem da própria origem — o app não se emoldura (o
 # visualizador de PDF emoldura o repositório da UFSC, não o contrário).
 [[headers]]

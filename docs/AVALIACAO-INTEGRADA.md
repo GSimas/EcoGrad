@@ -1,4 +1,4 @@
-# EcoGrad — avaliação integrada e entrega das partes 1–12
+# Sabemos — avaliação integrada e entrega das partes 1–12
 
 Data: 12/09/2026. Estado: implementação e avaliação técnica concluídas; homologação com pessoas, provedor de IA real e dispositivos físicos pendente. Não houve publicação, commit ou push nesta etapa.
 
@@ -126,7 +126,7 @@ Registrar perfil e experiência sem dados pessoais desnecessários; dispositivo,
 
 ### Próximo prompt sugerido
 
-> Prepare a homologação do EcoGrad a partir de docs/AVALIACAO-INTEGRADA.md: organize o roteiro para participantes, a auditoria com teclado e leitores de tela, o teste controlado da IA real e as medições em celular e conexão lenta. Execute as verificações disponíveis, registre as que dependem de mim e corrija bloqueios preservando algoritmos, identidades exatas e recuperação. Prepare a publicação para revisão, sem publicar ainda.
+> Prepare a homologação do Sabemos a partir de docs/AVALIACAO-INTEGRADA.md: organize o roteiro para participantes, a auditoria com teclado e leitores de tela, o teste controlado da IA real e as medições em celular e conexão lenta. Execute as verificações disponíveis, registre as que dependem de mim e corrija bloqueios preservando algoritmos, identidades exatas e recuperação. Prepare a publicação para revisão, sem publicar ainda.
 
 ## Preparação da homologação — continuidade em 12/09/2026
 

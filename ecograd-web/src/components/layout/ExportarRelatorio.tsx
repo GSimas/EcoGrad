@@ -4,7 +4,7 @@ import { Janela } from './Janela';
 import { Aviso } from '@/components/ui/primitives';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useNavigation } from '@/services/navigation';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { estimarTamanho, montarRelatorioJson, tamanhoLegivel } from '@/lib/relatorio-json';
 import type { ProgressoRelatorio } from '@/services/relatorio';
 import {
@@ -18,7 +18,7 @@ const montador = () => import('@/services/relatorio');
 const geradorPdf = () => import('@/lib/relatorio-pdf');
 import { cn } from '@/lib/utils';
 
-/** Caixa de marcação com a mesma aparência das listas do EcoGrad. */
+/** Caixa de marcação com a mesma aparência das listas do Sabemos. */
 function Item({ marcado, onToggle, titulo, descricao }: { marcado: boolean; onToggle: () => void; titulo: string; descricao: string }) {
   return (
     <button type="button" role="checkbox" aria-checked={marcado} onClick={onToggle}
@@ -59,10 +59,10 @@ export function ExportarRelatorio({ compacto = false, gatilho }: { compacto?: bo
   const controle = useRef<AbortController | null>(null);
 
   const visits = useNavigation((s) => s.visits);
-  const buscaTipo = useEcoGradStore((s) => s.buscaTipo);
-  const buscaTermo = useEcoGradStore((s) => s.buscaTermo);
-  const docs = useEcoGradStore((s) => s.docs);
-  const recorte = useEcoGradStore((s) => s.recorte);
+  const buscaTipo = useSabemosStore((s) => s.buscaTipo);
+  const buscaTermo = useSabemosStore((s) => s.buscaTermo);
+  const docs = useSabemosStore((s) => s.docs);
+  const recorte = useSabemosStore((s) => s.recorte);
 
   const dossies = useMemo(
     () => dossiesVisitados(visits, { tipo: buscaTipo, termo: buscaTermo }),

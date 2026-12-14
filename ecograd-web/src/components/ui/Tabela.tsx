@@ -2,7 +2,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Download, FileJson, FileSpreadsheet, FileText, RotateCcw } from 'lucide-react';
 import { Janela } from '@/components/layout/Janela';
 import { useSessionField } from '@/hooks/useSessionField';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { baixarArquivo, cn } from '@/lib/utils';
 import { CHIP } from '@/components/layout/atalhos';
 import { FiltroCabecalho } from './FiltroCabecalho';
@@ -72,10 +72,10 @@ export function Tabela<T extends Record<string, unknown>>({
   const ordenar = (chave: string, direcao: 'asc' | 'desc') => alterar({ coluna: chave, direcao });
   const [baixando, setBaixando] = useState(false);
   const exportar = (formato: Formato) => {
-    const s = useEcoGradStore.getState();
+    const s = useSabemosStore.getState();
     const meta = { ...contextoPublicavel(s), ...contexto, titulo, descricao: descricao ?? '', exportadoEm: new Date().toISOString(), consulta, linhasDisponiveis: linhas.length, linhasExportadas: filtradas.length, escopo: 'Todas as linhas filtradas e ordenadas, não apenas a página visível' };
     const pacote = pacoteExportacao(filtradas, colunas, meta);
-    const nome = 'ecograd-' + titulo.normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    const nome = 'sabemos-' + titulo.normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     const conteudo = formato === 'csv' ? csvComContexto(pacote) : formato === 'xlsx' ? xlsxComContexto(pacote) : JSON.stringify(pacote, (_, v) => typeof v === 'number' && !Number.isFinite(v) ? String(v) : v, 2);
     baixarArquivo(conteudo, nome + '.' + formato, FORMATOS[formato].mime);
     setBaixando(false);

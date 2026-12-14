@@ -12,7 +12,7 @@ import { GrupoOpcoes } from '@/components/ui/Tabs';
 import { prepararRadarForesight, segmentarPorKMeans, segmentarPorPercentil } from '@/lib/foresight-math';
 import { Atividade } from '@/components/ui/Atividade';
 import { useSnaWorker, useAtividade, emExecucao } from '@/hooks/useSnaWorker';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import type { ForesightRow, Quadrante, TipoForesight } from '@/types';
 import { CabecalhoBloco, chaveJanela } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
@@ -27,16 +27,16 @@ const QUADRANTES: Quadrante[] = ['↗ Tendência', '↖ Sinal Fraco', '↘ Mains
  * Transcrição de pages/1_Avançado.py:935-1160.
  */
 export function RadarForesight() {
-  const docs = useEcoGradStore((s) => s.docs);
-  const snaGlobal = useEcoGradStore((s) => s.snaGlobal);
-  const tipo = useEcoGradStore((s) => s.tipoForesight);
-  const setTipo = useEcoGradStore((s) => s.setTipoForesight);
-  const janelaRecente = useEcoGradStore((s) => s.janelaRecente);
-  const setJanelaRecente = useEcoGradStore((s) => s.setJanelaRecente);
-  const metodoCorte = useEcoGradStore((s) => s.metodoCorte);
-  const setMetodoCorte = useEcoGradStore((s) => s.setMetodoCorte);
-  const percentilCorte = useEcoGradStore((s) => s.percentilCorte);
-  const setPercentilCorte = useEcoGradStore((s) => s.setPercentilCorte);
+  const docs = useSabemosStore((s) => s.docs);
+  const snaGlobal = useSabemosStore((s) => s.snaGlobal);
+  const tipo = useSabemosStore((s) => s.tipoForesight);
+  const setTipo = useSabemosStore((s) => s.setTipoForesight);
+  const janelaRecente = useSabemosStore((s) => s.janelaRecente);
+  const setJanelaRecente = useSabemosStore((s) => s.setJanelaRecente);
+  const metodoCorte = useSabemosStore((s) => s.metodoCorte);
+  const setMetodoCorte = useSabemosStore((s) => s.setMetodoCorte);
+  const percentilCorte = useSabemosStore((s) => s.percentilCorte);
+  const setPercentilCorte = useSabemosStore((s) => s.setPercentilCorte);
   const idBootstrap = `bootstrap:${tipo}`;
   const task = useAtividade(idBootstrap);
   const bootstrap = task?.resultado?.type === 'bootstrap' ? task.resultado.result : null;
@@ -58,7 +58,7 @@ export function RadarForesight() {
   const [termoVisual, setTermoVisual] = useSessionField<string | null>('grafico.radar.termo', null);
   const abrirTermo = (nome: string) => {
     if (tipo === 'Artefatos (Ontologia IA)') setTermoVisual(nome);
-    else useEcoGradStore.getState().navegarPara(tipo, nome);
+    else useSabemosStore.getState().navegarPara(tipo, nome);
   };
   const cobertura = useMemo(() => coberturaRadar(docs, janelaRecente, tipo), [docs, janelaRecente, tipo]);
   const efetivo = corteEfetivo(metodoCorte !== 'Percentil fixo', base.length, percentilCorte);
@@ -71,7 +71,7 @@ export function RadarForesight() {
    * procurando: troca a aba e abre a seção já expandida.
    */
   const abrirCatalogoOntologia = () => {
-    useEcoGradStore.setState((s) => ({ ui: {
+    useSabemosStore.setState((s) => ({ ui: {
       ...s.ui,
       [CHAVE_ABA_AVANCADA]: 'temas',
       [chaveJanela('radar')]: false,

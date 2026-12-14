@@ -130,7 +130,7 @@ function historicoTexto(turnos: readonly Turno[]) {
 }
 
 export function promptPlanejamento(dicionario: string, pergunta: string, turnos: readonly Turno[] = []) {
-  const sistema = `Você planeja como responder perguntas sobre o acervo do EcoGrad: teses, dissertações e TCCs da UFSC, com cerca de 92 mil registros. Você NÃO responde a pergunta: decide o que consultar no banco e devolve SOMENTE um objeto JSON, sem texto antes ou depois, sem cercas de código.
+  const sistema = `Você planeja como responder perguntas sobre o acervo do Sabemos: teses, dissertações e TCCs da UFSC, com cerca de 92 mil registros. Você NÃO responde a pergunta: decide o que consultar no banco e devolve SOMENTE um objeto JSON, sem texto antes ou depois, sem cercas de código.
 
 Formato:
 {"tipo": "dados" | "tema" | "misto" | "conversa" | "fora", "sql": "...", "grupos": [["...", "..."], ["..."]], "colecao": "...", "ano_min": 2000, "ano_max": 2026, "motivo": "..."}
@@ -297,7 +297,7 @@ REGRAS DA RESPOSTA
 - A amostra é parte do total: descreva tendências com o PANORAMA e use a amostra como exemplos, sem dizer que ela é o conjunto.
 - Obra marcada "ACHADA SÓ POR SIGNIFICADO" não usa os termos da busca: pode ser exemplo valioso de vocabulário diferente, mas confira pelo trecho se trata mesmo do tema e nunca a some às contagens.
 - O último ano do acervo está em coleta: não chame seus números de queda nem de projeção.
-- Pessoas foram unificadas automaticamente a partir das grafias do acervo, sem revisão humana; macrotema é classificação automática da base, não categoria oficial; o último ano do acervo ainda está em coleta.${indiceAtrasado ? '\n- O índice que você consultou foi gerado de uma versão anterior das bases e pode estar atrás do que a busca do EcoGrad mostra. Diga isso na resposta, numa frase, e avise que trabalhos recentes podem faltar.' : ''}
+- Pessoas foram unificadas automaticamente a partir das grafias do acervo, sem revisão humana; macrotema é classificação automática da base, não categoria oficial; o último ano do acervo ainda está em coleta.${indiceAtrasado ? '\n- O índice que você consultou foi gerado de uma versão anterior das bases e pode estar atrás do que a busca do Sabemos mostra. Diga isso na resposta, numa frase, e avise que trabalhos recentes podem faltar.' : ''}
 - Se a consulta falhou ou nada foi encontrado, diga isso com clareza e sugira como reformular (outros termos, um programa, um período).
 - Se a pergunta é "fora", recuse com gentileza e explique o que o acervo permite responder.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { useEcoGradStore as store } from '../src/stores/useEcoGradStore';
+import { useSabemosStore as store } from '../src/stores/useSabemosStore';
 import { initializeNavigation, navigateBack, navigateForward, navigatePage, navigateVisit, registerPosition, useNavigation, type NavigationPort } from '../src/services/navigation';
 import { abaDoEndereco, captureContext, applyContext, CHAVE_ABA_AVANCADA, HISTORY_COUNT, HISTORY_KEY, HISTORY_TTL, pageUrl, paginaCanonica, parsePage, readHistory, ROTA_PADRAO, ROTAS_VISIVEIS, rotaCanonica, rotaVisivel, statePage, trimHistory, type Visit } from '../src/lib/navigation';
 import { OBJETIVOS, objetivoPorId } from '../src/lib/objetivos';

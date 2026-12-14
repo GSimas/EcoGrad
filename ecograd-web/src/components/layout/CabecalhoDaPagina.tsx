@@ -4,7 +4,7 @@ import { abaDaPagina, PAGE_LABELS, type Page } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useAparencia } from '@/services/aparencia';
-import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
+import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
 import { cn } from '@/lib/utils';
 import { TutorialModal } from './TutorialModal';
 import { BotaoPanoramaUfsc } from './BotaoPanoramaUfsc';
@@ -31,23 +31,23 @@ const botao = (rotulo: string, Icone: LucideIcon) => (
  * altura entre elas.
  */
 export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTour: () => void }) {
-  const logo = useAparencia((s) => s.estilo === 'cristal') ? '/ecograd-logo-cristal.svg' : '/ecograd-logo.svg';
-  const dadosCarregados = useEcoGradStore((s) => s.dadosCarregados);
+  const logo = useAparencia((s) => s.estilo === 'cristal') ? '/sabemos-logo-cristal.svg' : '/sabemos-logo.svg';
+  const dadosCarregados = useSabemosStore((s) => s.dadosCarregados);
   const aba = abaDaPagina(page);
   return <div className="mb-4 space-y-3 lg:mb-6">
     <header className="flex items-center gap-3">
-      <button type="button" onClick={() => navigatePage('inicio')} aria-label="Voltar à apresentação do EcoGrad" title="Voltar à apresentação do EcoGrad"
+      <button type="button" onClick={() => navigatePage('inicio')} aria-label="Voltar à apresentação do Sabemos" title="Voltar à apresentação do Sabemos"
         className="eco-brand-home flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 text-left">
         <img src={logo} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain" />
         <span className="min-w-0 leading-tight">
-          <span className="block font-semibold tracking-tight text-slate-100">EcoGrad</span>
+          <span className="block font-semibold tracking-tight text-slate-100">Sabemos</span>
           <span className="block truncate text-xs text-slate-400">{PAGE_LABELS[aba]}</span>
         </span>
       </button>
       {/* Na ordem pedida: Panorama, Sobre, ajuda, exportações e configurações. */}
       <div className="ml-auto flex shrink-0 gap-1 sm:gap-2">
         <BotaoPanoramaUfsc compacto />
-        <Janela larga titulo="Sobre o EcoGrad" trigger={botao('Sobre o EcoGrad', Info)}><ConteudoSobre /></Janela>
+        <Janela larga titulo="Sobre o Sabemos" trigger={botao('Sobre o Sabemos', Info)}><ConteudoSobre /></Janela>
         <TutorialModal aoFazerTour={aoFazerTour}>{botao('Ajuda e tutorial', CircleHelp)}</TutorialModal>
         {dadosCarregados
           ? <ExportarRelatorio gatilho={botao('Exportações', Download)} />
@@ -63,13 +63,13 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
 
 /** Coleções carregadas, contagem e recorte; recolhida, cabe numa linha. */
 function AnaliseAtiva() {
-  const programas = useEcoGradStore((s) => s.programasSelecionados);
-  const cursosTcc = useEcoGradStore((s) => s.cursosTccSelecionados);
-  const totalDocs = useEcoGradStore((s) => s.docs.length);
-  const rotulo = useEcoGradStore(rotuloAnaliseAtiva);
+  const programas = useSabemosStore((s) => s.programasSelecionados);
+  const cursosTcc = useSabemosStore((s) => s.cursosTccSelecionados);
+  const totalDocs = useSabemosStore((s) => s.docs.length);
+  const rotulo = useSabemosStore(rotuloAnaliseAtiva);
   // Pelo índice, as coleções listadas são as que o recorte cobre, não arquivos baixados.
-  const peloIndice = useEcoGradStore((s) => s.origemRecorte === 'indice' && s.recorte.length > 0);
-  const incompleto = useEcoGradStore((s) => !!s.recorteIncompleto);
+  const peloIndice = useSabemosStore((s) => s.origemRecorte === 'indice' && s.recorte.length > 0);
+  const incompleto = useSabemosStore((s) => !!s.recorteIncompleto);
   const colecoes = useMemo(() => [...programas, ...cursosTcc], [programas, cursosTcc]);
   const [aberta, setAberta] = useSessionField('cabecalho.analiseAtiva.aberta', false);
   const id = useId();
@@ -105,7 +105,7 @@ const ICONES: Record<Rota, LucideIcon> = { dashboard: LayoutDashboard, busca: Se
 
 /** Aba de análise sem coleção carregada: o convite para escolher na Home. */
 export function ConviteColecao({ rota }: { rota: Rota }) {
-  const carregando = useEcoGradStore((s) => s.carregando);
+  const carregando = useSabemosStore((s) => s.carregando);
   const Icone = ICONES[rota];
   // Há um convite por aba de análise no trilho: o id não pode se repetir.
   const id = useId();

@@ -34,7 +34,7 @@ export interface Conversa {
 }
 export const conversaVazia = (): Conversa => ({ mensagens: [], entrada: '', parcial: '', streaming: false, erro: null, contexto: '' });
 
-export interface EcoGradState {
+export interface SabemosState {
   ia: EstadoIA;
   setIA: (valor: Partial<EstadoIA>) => void;
   analysisId: string;
@@ -93,7 +93,7 @@ export interface EcoGradState {
 
   fonteMemes: 'Palavras-chave' | 'Artefatos Extraídos';
   minCoocorrencia: number;
-  setFonteMemes: (fonte: EcoGradState['fonteMemes']) => void;
+  setFonteMemes: (fonte: SabemosState['fonteMemes']) => void;
   setMinCoocorrencia: (valor: number) => void;
 
   // --- Motor de busca (persistido) ---
@@ -121,7 +121,7 @@ export interface EcoGradState {
 
   setTipoForesight: (t: TipoForesight) => void;
   setJanelaRecente: (n: number) => void;
-  setMetodoCorte: (m: EcoGradState['metodoCorte']) => void;
+  setMetodoCorte: (m: SabemosState['metodoCorte']) => void;
   setPercentilCorte: (p: number) => void;
   setUsarBootstrap: (v: boolean) => void;
   setBootstrap: (b: BootstrapMap | null) => void;
@@ -138,11 +138,11 @@ export interface EcoGradState {
  * publicada direto em `docs` — como fazem os testes e qualquer código que não
  * passe por `concluirCarregamento` — é ela mesma a original.
  */
-export const baseOriginal = (s: Pick<EcoGradState, 'docsOriginais' | 'docs'>) =>
+export const baseOriginal = (s: Pick<SabemosState, 'docsOriginais' | 'docs'>) =>
   (s.docsOriginais.length ? s.docsOriginais : s.docs);
 
 /** Rótulo da badge "Análise Ativa" na Sidebar. */
-export function rotuloAnaliseAtiva(state: Pick<EcoGradState, 'programasSelecionados' | 'cursosTccSelecionados' | 'recorte'>): string {
+export function rotuloAnaliseAtiva(state: Pick<SabemosState, 'programasSelecionados' | 'cursosTccSelecionados' | 'recorte'>): string {
   const recorte = resumoRecorte(state.recorte ?? []);
   if (recorte) return recorte;
   const nomes = [...state.programasSelecionados, ...state.cursosTccSelecionados];
@@ -151,7 +151,7 @@ export function rotuloAnaliseAtiva(state: Pick<EcoGradState, 'programasSeleciona
   return `${nomes.length} Origem(ns) Selecionada(s)`;
 }
 
-export const useEcoGradStore = create<EcoGradState>()((set, get) => ({
+export const useSabemosStore = create<SabemosState>()((set, get) => ({
       analysisId: crypto.randomUUID(),
       baseVersion: '',
       ui: {},

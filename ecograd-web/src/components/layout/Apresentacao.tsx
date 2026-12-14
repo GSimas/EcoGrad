@@ -6,7 +6,7 @@ import { Confirmacao } from './Janela';
 import { AvisoIA } from './AvisoIA';
 import { ConviteDoTour, type useTourGuiado } from './TourGuiado';
 import { BuscaGlobal } from './BuscaGlobal';
-import { useEcoGradStore } from '@/stores/useEcoGradStore';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 import { navigatePage } from '@/services/navigation';
 import { useAparencia } from '@/services/aparencia';
 
@@ -15,12 +15,12 @@ import { useAparencia } from '@/services/aparencia';
  * é carregada (um passo do próprio tour), e um tour dela morreria junto.
  */
 export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> }) {
-  const logo = useAparencia((s) => s.estilo === 'cristal') ? '/ecograd-logo-cristal.svg' : '/ecograd-logo.svg';
-  const carregada = useEcoGradStore((s) => s.dadosCarregados);
-  const rota = useEcoGradStore((s) => s.rota);
+  const logo = useAparencia((s) => s.estilo === 'cristal') ? '/sabemos-logo-cristal.svg' : '/sabemos-logo.svg';
+  const carregada = useSabemosStore((s) => s.dadosCarregados);
+  const rota = useSabemosStore((s) => s.rota);
   // Enquanto uma coleção é carregada, a tela inteira fica inerte: sair daqui no
   // meio do download deixaria o usuário numa página sem a base que ele pediu.
-  const carregando = useEcoGradStore((s) => s.carregando);
+  const carregando = useSabemosStore((s) => s.carregando);
   const queryClient = useQueryClient();
   const [confirmarNova, setConfirmarNova] = useState(false);
   // Confirmada, o botão que abriu a janela some: sem isto o foco cairia num lugar qualquer.
@@ -33,7 +33,7 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
     queryClient.removeQueries({ queryKey: ['sintese'] });
     // Zera base, seleção, recorte, IA e conversa. Trocar a base e a seleção limpa as
     // atividades em segundo plano (`services/calculos`), e o checkpoint vazio é gravado.
-    useEcoGradStore.getState().novaConsulta();
+    useSabemosStore.getState().novaConsulta();
     setGeracao((g) => g + 1);
     reiniciada.current = true;
   };
@@ -49,7 +49,7 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
           {/* Ajuda: botão redondo de vidro no alto, à direita do título. Absoluto, para o
               título continuar centrado no celular. */}
           <div className="relative mt-4">
-            <h1 className="text-6xl leading-[.95] lg:text-7xl"><span className="intro-titulo">Eco<span className="eco-destaque eco-brilho">Grad</span></span></h1>
+            <h1 className="text-6xl leading-[.95] lg:text-7xl"><span className="intro-titulo">Sabe<span className="eco-destaque eco-brilho">mos</span></span></h1>
             <TutorialModal aoFazerTour={tour.comecar}>
               <button type="button" data-glass disabled={carregando} aria-label="Ajuda e tutorial" title="Ajuda e tutorial"
                 className="absolute left-full top-0 ml-1 flex h-8 w-8 items-center justify-center rounded-full border border-eco-border text-slate-300 transition hover:text-eco-accent disabled:opacity-50">
