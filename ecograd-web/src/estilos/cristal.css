@@ -145,8 +145,18 @@
 
 /* ── Papel de parede ── */
 .cristal-papel { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* Desfoque do papel (pedido do dono, 2026-12-14): as bordas nítidas das esferas, da vela e
+   do anel cruzavam o título, a busca e as dicas e derrubavam a legibilidade. O SVG sangra
+   o dobro do raio para fora da tela: sem isso o desfoque puxa transparência das bordas
+   e a janela ganha uma moldura clara. */
+.cristal-papel {
+  --glass-wall-blur: 22px;
+}
 .cristal-papel .wallpaper {
-  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; position: absolute;
+  inset: calc(-2 * var(--glass-wall-blur));
+  width: calc(100% + 4 * var(--glass-wall-blur)); height: calc(100% + 4 * var(--glass-wall-blur));
+  filter: blur(var(--glass-wall-blur));
   transition: opacity var(--motion-slow) var(--ease-standard);
 }
 /* Páginas que escrevem direto no fundo: o papel esmaece. */
