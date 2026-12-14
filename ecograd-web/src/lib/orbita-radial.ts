@@ -5,8 +5,8 @@
  * Posições fixas, calculadas aqui: nada se mexe sozinho, e o mesmo foco desenha igual.
  */
 import type { EChartsOption } from 'echarts';
-import { TEMA_GRAFICO } from '@/lib/tema-grafico';
-import type { RedeProximidade } from '@/lib/orbit';
+import { TEMA_GRAFICO } from './tema-grafico';
+import type { RedeProximidade } from './orbit';
 
 const RAIO = 100;
 const SIMBOLO: Record<string, string> = {
