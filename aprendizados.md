@@ -462,3 +462,14 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   testes (CommonJS); regra que precisa de teste vai para um módulo puro, mesmo que só a página a use.
 - Verificado no navegador: índice desligado → "educação" com 18 coleções, aviso de 91 de fora e "incompleto";
   índice ligado → 3.462 documentos de 109 coleções, sem aviso, e ampliar pede confirmação de ~45,2 MiB.
+
+## 2026-12-14 · recorte.sql aplicado no Supabase; a carga espera o main
+
+- **A migração foi pelo MCP; os dados não podem ir por ele.** São 286 MB de CSV (242 MB de registros, 44 MB
+  de chaves), e o `execute_sql` aceita ~2 MB por chamada: ~145 chamadas passando o conteúdo pela conversa.
+  Esquema e função vão pelo MCP; dados vão pelo `indice:carregar` (5432) ou `indice:carregar:https`.
+- **Ponto de atenção: o workflow do índice faz checkout do `main`, não do `dev`.** Código do recorte só no
+  `dev` não carrega nada pela rotina, e uma carga manual feita antes de o `main` conhecer as tabelas viraria
+  espelho velho sob carimbo novo na próxima recarga semanal. Ordem certa: `dev` → `main`, depois a rotina.
+- `has_table_privilege('anon', …, 'insert')` dá `true` no Supabase (concessão padrão); quem bloqueia é a
+  RLS sem política de escrita. Para conferir, tente o insert como `anon` num bloco que desfaz tudo.

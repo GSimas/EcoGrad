@@ -48,7 +48,17 @@ correção.
 
 ## Ficou para depois
 
+- **Carregar as tabelas só depois de o `dev` chegar ao `main`.** A rotina semanal roda o código do `main`;
+  enquanto ele não conhece as tabelas do recorte, uma recarga troca a base e o carimbo e deixa o espelho
+  como estava. Vazias, elas não fazem mal: a função devolve zero e o site baixa as coleções.
 - Medir no Supabase real: latência com cache frio, tamanho comprimido na rede, espaço ocupado pelas tabelas.
+- Ligar `VITE_RECORTE_REMOTO=1` no Netlify só depois da carga e do `indice-conferir` passarem.
+
+## Aplicado no Supabase (14/12/2026)
+
+- `indice/recorte.sql` aplicado no projeto `ecograd-indice` como a migração `adr005_recorte_pelo_indice`:
+  tabelas vazias, leitura pública por RLS (escrita bloqueada para `anon`, conferido) e a função, que
+  responde como `anon` com o carimbo da base e zero registros. O banco tinha 1.577 MB antes.
 
 ## Feito depois do protótipo (14/12/2026)
 
