@@ -45,18 +45,20 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
       <div className="mx-auto grid w-full max-w-6xl flex-1 content-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <header className="mt-6 flex flex-col items-center text-center lg:mt-0 lg:items-start lg:self-center lg:text-left">
           <img src={logo} alt="" aria-hidden="true" className="intro-logo h-16 w-16 border border-eco-border bg-eco-panel/60 object-contain p-1.5" />
-          <p className="eco-sobretitulo mt-8 lg:mt-6">Ecologia do Conhecimento · UFSC</p>
           {/* Ajuda: botão redondo de vidro no alto, à direita do título. Absoluto, para o
-              título continuar centrado no celular. */}
-          <div className="relative mt-4">
+              título continuar centrado no celular. Lá o título cai para 1,25rem
+              (`#conteudo-principal h1`, index.css), e o botão encolhe e centra com ele. */}
+          <div className="relative mt-8 lg:mt-6">
             <h1 className="text-6xl leading-[.95] lg:text-7xl"><span className="intro-titulo">Sabe<span className="eco-destaque eco-brilho">mos</span></span></h1>
             <TutorialModal aoFazerTour={tour.comecar}>
               <button type="button" data-glass disabled={carregando} aria-label="Ajuda e tutorial" title="Ajuda e tutorial"
-                className="absolute left-full top-0 ml-1 flex h-8 w-8 items-center justify-center rounded-full border border-eco-border text-slate-300 transition hover:text-eco-accent disabled:opacity-50">
-                <CircleHelp size={16} aria-hidden />
+                className="absolute left-full top-0 ml-1 flex h-8 w-8 items-center justify-center rounded-full border border-eco-border text-slate-300 transition hover:text-eco-accent disabled:opacity-50 max-sm:top-1/2 max-sm:h-6 max-sm:w-6 max-sm:-translate-y-1/2">
+                <CircleHelp size={16} aria-hidden className="max-sm:h-3.5 max-sm:w-3.5" />
               </button>
             </TutorialModal>
           </div>
+          {/* Abaixo do título. No celular, sem o traço à esquerda, para o texto ficar centrado. */}
+          <p className="eco-sobretitulo mt-4 max-sm:before:hidden">Ecologia do Conhecimento · UFSC</p>
         </header>
 
         <section aria-label="Começar" className="flex flex-col items-center text-center lg:self-center">

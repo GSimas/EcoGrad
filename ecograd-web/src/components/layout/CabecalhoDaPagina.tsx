@@ -1,5 +1,5 @@
-import { useId, useMemo } from 'react';
-import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Microscope, Search, Settings, type LucideIcon } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Menu, Microscope, Search, Settings, X, type LucideIcon } from 'lucide-react';
 import { abaDaPagina, PAGE_LABELS, type Page } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
 import { useSessionField } from '@/hooks/useSessionField';
@@ -16,11 +16,12 @@ import { ExportarRelatorio } from './ExportarRelatorio';
 import type { Rota } from '@/types';
 
 /**
- * Botão quadrado do cabeçalho, só com ícone (o nome no `title` e no leitor de tela).
+ * Botão quadrado do cabeçalho, só com ícone (o nome no `title` e no leitor de tela);
+ * no menu do celular, linha com o nome (`.eco-menu-cabecalho`, navegacao.css).
  * Função que devolve o elemento: o gatilho do Radix (`asChild`) precisa do `<button>` direto.
  */
 const botao = (rotulo: string, Icone: LucideIcon) => (
-  <button type="button" className="btn h-11 w-11 px-0" aria-label={rotulo} title={rotulo}><Icone size={18} aria-hidden /></button>
+  <button type="button" className="btn h-11 w-11 px-0" aria-label={rotulo} title={rotulo}><Icone size={18} aria-hidden /><span className="eco-menu-rotulo">{rotulo}</span></button>
 );
 
 /**
@@ -34,8 +35,26 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
   const logo = useAparencia((s) => s.estilo === 'cristal') ? '/sabemos-logo-cristal.svg' : '/sabemos-logo.svg';
   const dadosCarregados = useSabemosStore((s) => s.dadosCarregados);
   const aba = abaDaPagina(page);
+  // Celular: os cinco botões não cabem ao lado da marca (o nome quebrava letra a letra)
+  // e vão para um menu. Sempre montados, só escondidos: cada um é dono da própria
+  // janela, que fecharia junto se o menu os desmontasse.
+  const [menu, setMenu] = useState(false);
+  const idMenu = useId();
+  const cabecalho = useRef<HTMLElement>(null);
+  const gatilhoMenu = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    // A janela aberta por um item (e o véu dela) não fecha o menu: ao fechar, ela
+    // devolve o foco ao item, que precisa estar visível para recebê-lo.
+    const naJanela = (alvo: EventTarget | null) => alvo instanceof Element && !!alvo.closest('[role="dialog"], .eco-dialog-overlay');
+    const fora = (e: PointerEvent) => { if (!cabecalho.current?.contains(e.target as Node) && !naJanela(e.target)) setMenu(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && !naJanela(e.target)) { setMenu(false); gatilhoMenu.current?.focus(); } };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla); };
+  }, [menu]);
   return <div className="mb-4 space-y-3 lg:mb-6">
-    <header className="flex items-center gap-3">
+    <header ref={cabecalho} className="relative flex items-center gap-3">
       <button type="button" onClick={() => navigatePage('inicio')} aria-label="Voltar à apresentação do Sabemos" title="Voltar à apresentação do Sabemos"
         className="eco-brand-home flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 text-left">
         <img src={logo} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain" />
@@ -44,8 +63,13 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
           <span className="block truncate text-xs text-slate-400">{PAGE_LABELS[aba]}</span>
         </span>
       </button>
+      <button ref={gatilhoMenu} type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls={idMenu}
+        aria-label={menu ? 'Fechar o menu' : 'Abrir o menu'} title="Menu" className="btn ml-auto h-11 w-11 shrink-0 px-0 sm:hidden">
+        {menu ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+      </button>
       {/* Na ordem pedida: Panorama, Sobre, ajuda, exportações e configurações. */}
-      <div className="ml-auto flex shrink-0 gap-1 sm:gap-2">
+      <div id={idMenu} data-aberto={menu || undefined}
+        className="eco-menu-cabecalho ml-auto flex shrink-0 gap-1 sm:gap-2">
         <BotaoPanoramaUfsc compacto />
         <Janela larga titulo="Sobre o Sabemos" trigger={botao('Sobre o Sabemos', Info)}><ConteudoSobre /></Janela>
         <TutorialModal aoFazerTour={aoFazerTour}>{botao('Ajuda e tutorial', CircleHelp)}</TutorialModal>

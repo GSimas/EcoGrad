@@ -348,7 +348,9 @@ export function BuscaGlobal() {
               onKeyDown={teclar}
               disabled={carregando}
               data-glass
-              className="input pl-10 disabled:cursor-not-allowed disabled:opacity-60"
+              // No celular o texto desce para 0,875rem, sem passar de 16 px para baixo (o
+              // iOS amplia a página ao focar campo menor); a dica, menor ainda, termina em "…".
+              className="input text-ellipsis pl-10 disabled:cursor-not-allowed disabled:opacity-60 max-sm:text-[length:max(16px,.875rem)] max-sm:placeholder:text-[.8rem]"
             />
             {/* Anel que confirma a escolha: remontado a cada seleção para reiniciar a animação. */}
             {pulso > 0 && <span key={pulso} aria-hidden="true" className="eco-selecao-pulso pointer-events-none absolute inset-0 rounded-lg border-2 border-eco-accent" />}

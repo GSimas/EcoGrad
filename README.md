@@ -1,22 +1,67 @@
-# 🌌 Sabemos — Ecologia do Conhecimento
+<div align="center">
+
+<img src="ecograd-web/public/sabemos-logo-cristal.svg" alt="Logotipo do Sabemos: uma folha desenhada como rede" width="112" />
+
+# Sabemos
+
+**Ecologia do Conhecimento da UFSC**
+
+*O que a universidade sabe, quem sabe e como esse saber se conecta.*
+
+[**sabemos.gustavosimas.com**](https://sabemos.gustavosimas.com) ·
+[API do acervo](docs/API.md) ·
+[Servidor MCP](ecograd-mcp/) ·
+[Decisões (ADRs)](docs/) ·
+[Aprendizados](aprendizados.md)
+
+[![Coleta semanal](https://github.com/GSimas/Sabemos/actions/workflows/coleta-ufsc.yml/badge.svg)](https://github.com/GSimas/Sabemos/actions/workflows/coleta-ufsc.yml)
+[![Índice do acervo](https://github.com/GSimas/Sabemos/actions/workflows/indice-supabase.yml/badge.svg)](https://github.com/GSimas/Sabemos/actions/workflows/indice-supabase.yml)
+[![Licença GPL-3.0](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue)](LICENSE)
+[![npm ecograd-mcp](https://img.shields.io/npm/v/ecograd-mcp?label=ecograd-mcp&logo=npm)](https://www.npmjs.com/package/ecograd-mcp)
+![Node 24](https://img.shields.io/badge/node-24-339933?logo=nodedotjs&logoColor=white)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
-![Postgres](https://img.shields.io/badge/Postgres_+_pgvector-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python)
-![Google Gemini](https://img.shields.io/badge/Google_Gemini-8E75B2?style=for-the-badge&logo=google&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
+![Supabase](https://img.shields.io/badge/Postgres_+_pgvector-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![MCP](https://img.shields.io/badge/Model_Context_Protocol-000000?style=for-the-badge&logo=anthropic&logoColor=white)
 
-Plataforma de **cientometria, análise de redes sociais (SNA) e mineração de textos** que mapeia a
-produção acadêmica da UFSC — teses, dissertações e trabalhos de conclusão — para revelar a
-estrutura latente do conhecimento: redes de colaboração, genealogia acadêmica, temas emergentes e
-o papel topológico de pesquisadores e conceitos.
+</div>
 
-O Sabemos se chamava **EcoGrad** até dezembro de 2026; o repositório, o domínio e alguns
-identificadores internos ainda usam o nome anterior. A plataforma faz parte da tese de doutorado em
-andamento de Gustavo Simas da Silva e já foi apresentada, ainda como EcoGrad, na CIKI–ICKM–GFIC
-Triple Conference (2026, Santiago):
+---
+
+## 🌱 Visão e propósito
+
+Uma universidade produz conhecimento todos os anos, e quase todo ele fica guardado num repositório que
+só responde a quem já sabe o que procurar. O **Sabemos** lê esse repositório como um **ecossistema**:
+pessoas que orientam e são orientadas, temas que nascem, se espalham e morrem, linhas de pesquisa que
+amadurecem ou se fecham, pesquisadores que ligam áreas que, sem eles, não se falariam.
+
+É uma plataforma de **cientometria, análise de redes sociais (SNA) e mineração de textos** sobre a
+produção acadêmica da UFSC (teses, dissertações e trabalhos de conclusão de curso). Ela serve a quem
+precisa entender o conhecimento de uma instituição, e não só contar publicações:
+
+- **pesquisadores e estudantes**, para achar quem já trabalhou um tema, com quem e quando;
+- **coordenações de programa**, para ver a maturidade, a especialização e a rede da própria área;
+- **gestão universitária**, para enxergar temas emergentes, lacunas e pontes entre programas;
+- **a sociedade**, para perguntar em linguagem comum o que a universidade pública já estudou.
+
+Três compromissos orientam o projeto:
+
+1. **O dado é do repositório, não do Sabemos.** Nada é inventado: coleta, normaliza, indexa e
+   reorganiza, e todo trabalho mantém o link para a página original.
+2. **Número vem de cálculo, não de modelo.** A IA lê e escreve; quem conta é SQL ou o grafo. Cada
+   afirmação do assistente cita a obra que a sustenta.
+3. **Medir antes de acreditar.** Cada decisão de arquitetura tem um ADR com o número que a justificou,
+   e o plano mudou mais de uma vez porque a medição desmentiu a aposta.
+
+O Sabemos se chamava **EcoGrad** até dezembro de 2026; o pacote npm, pastas e alguns identificadores
+internos ainda usam o nome anterior (de propósito, para não quebrar sessões e arquivos já exportados).
+A plataforma faz parte da tese de doutorado em andamento de Gustavo Simas da Silva e já foi
+apresentada, ainda como EcoGrad, na CIKI–ICKM–GFIC Triple Conference (2026, Santiago):
 
 > SILVA, Gustavo Simas da; ULBRICHT, Vânia Ribas. EcoGrad: an AI-augmented network framework for
 > the mapping of academic knowledge ecosystems. In: CIKI–ICKM–GFIC TRIPLE CONFERENCE, 2026,
@@ -28,15 +73,18 @@ e todo trabalho preserva o link para a página original. O acervo atual tem **92
 **85.567 trabalhos distintos** (a mesma obra pode estar catalogada em mais de uma coleção) e
 **254 coleções**; 80.415 registros têm resumo utilizável.
 
-Em produção: **<https://ecograd.netlify.app>**
+Em produção: **<https://sabemos.gustavosimas.com>**, num Cloudflare Worker. O endereço antigo
+`ecograd.gustavosimas.com` redireciona para lá, e `ecograd.netlify.app` segue no ar enquanto o Netlify
+não é desligado.
 
 ---
 
 ## 📦 O que vive na raiz do repositório
 
-A aplicação é a versão web, em [`ecograd-web/`](ecograd-web/) — React 18 + Vite + TypeScript +
-Tailwind, com Netlify Functions. Rode com `cd ecograd-web && npm install && npm run netlify:dev`;
-detalhes no [README da aplicação](ecograd-web/README.md).
+A aplicação é a versão web, em [`ecograd-web/`](ecograd-web/): React 18 + Vite + TypeScript +
+Tailwind, com funções serverless que rodam no Cloudflare Workers (e ainda no Netlify). Rode com
+`cd ecograd-web && npm install && npm run netlify:dev`; detalhes no
+[README da aplicação](ecograd-web/README.md).
 
 A raiz guarda o que alimenta e valida essa aplicação:
 
@@ -57,7 +105,7 @@ histórico do git, até o commit `cad47e3`.
 
 ---
 
-## 🎯 Visão geral
+## 🎯 O que a plataforma responde
 
 O projeto vai além da contagem de publicações. Usando teoria de **sistemas complexos** e **grafos**,
 mapeia a "ecologia do conhecimento" de ecossistemas acadêmicos para:
@@ -74,15 +122,23 @@ mapeia a "ecologia do conhecimento" de ecossistemas acadêmicos para:
 
 ### Fluxo de telas
 
-1. **Tela inicial**, com dois caminhos para o mesmo acervo:
-   - **Buscar** — procura qualquer item do acervo inteiro (documento, pessoa, palavra-chave,
-     macrotema, coleção) e carrega só o que você confirmar. Nada é baixado antes disso.
-   - **Conversar** — o UFSCão respondendo sobre o **acervo inteiro** pelo índice, sem baixar
-     coleção nenhuma.
-2. **Análise** — as quatro seções abaixo, sobre o recorte carregado.
+1. **Home**: uma busca só, sobre o acervo inteiro (documento, pessoa, palavra-chave, macrotema,
+   coleção). Você escolhe o que analisar e confirma; nada é baixado antes disso. Com o índice, o
+   recorte de um item chega pronto do servidor, sem baixar as coleções inteiras
+   ([ADR 005](docs/ADR-005-RECORTE-PELO-INDICE.md)), e a busca responde antes de o catálogo local
+   terminar de chegar ([ADR 006](docs/ADR-006-BUSCA-PELO-INDICE.md)).
+2. **Análise**: Dashboard, Motor de Busca e Análise Avançada, sobre o recorte carregado.
+3. **UFSCão**: o botão flutuante, sempre presente. Sem coleção carregada, conversa sobre o acervo
+   inteiro; com coleção, sobre a análise.
 
-O painel lateral recolhe para uma faixa de ícones, e o estado fica salvo na sessão. O botão
-**Sobre**, na tela inicial, explica a procedência dos dados e como a plataforma funciona por baixo.
+A navegação é uma **barra inferior** de vidro com quatro abas (Home, Dashboard, Motor de Busca e
+Análise avançada). As páginas deslizam lado a lado, como num celular, e também respondem ao arraste
+com o dedo. Fora da Home, o cabeçalho traz Panorama UFSC, Sobre, ajuda, exportações e configurações;
+no celular, esses cinco botões ficam num menu.
+
+A aparência tem dois estilos, **Cristal** (vidro sobre fundo azul, o padrão) e **Verde Luminoso**,
+além de tema claro ou escuro, fonte, tamanho do texto, movimento reduzido e alto contraste. Há um
+tour guiado de dois minutos para a primeira visita.
 
 ### Exportar relatório
 
@@ -188,20 +244,21 @@ cálculos mais pesados têm botão próprio — eles seguem em segundo plano se 
 O UFSCão fala em **duas superfícies**, com a mesma persona, a mesma configuração e os mesmos
 limites:
 
-| Onde | Sobre o quê | Como recupera |
+| Quando | Sobre o quê | Como recupera |
 | --- | --- | --- |
-| **Conversar**, na tela inicial | o acervo inteiro | índice Postgres: SQL para quem/quanto/quando, busca textual e vetorial para tema |
-| **Botão flutuante**, nas páginas | as coleções carregadas | dossiê montado por pergunta a partir do recorte em memória |
+| **Sem coleção carregada** | o acervo inteiro | índice Postgres: SQL para quem/quanto/quando, busca textual e vetorial para tema |
+| **Com coleção carregada** | a análise aberta | dossiê montado por pergunta a partir do recorte em memória |
 
-A conversa iniciada na tela inicial **acompanha você** para o botão flutuante, visível e citada,
-com o recorte de cada resposta declarado — as duas telas respondem sobre corpora diferentes, e o
+Ao carregar uma análise, a conversa sobre o acervo **continua** no consultor da análise, visível e
+citada, com o recorte de cada resposta declarado. As duas respondem sobre corpora diferentes, e o
 prompt diz isso ao modelo em vez de misturar os números em silêncio.
 
-**BYOK.** A chave de API é sua, fica no seu navegador e vai direto ao provedor escolhido (OpenAI,
-Anthropic, Google, Groq, OpenRouter ou qualquer serviço compatível com a API de chat da OpenAI).
-O Sabemos não recebe nem guarda a conversa. Configure em **Configurações** ou dentro do próprio
-chat. A única chamada a modelo que o servidor faz é o *embedding* da pergunta, para a busca por
-significado.
+**Cortesia ou BYOK.** Para experimentar sem chave, o UFSCão oferece uma **cortesia**: 10 perguntas
+por IP, pagas pelo projeto (cerca de US$ 0,001 cada), num modelo DeepSeek chamado pela função
+`ia-cortesia`. A cota é contada pelo IP com sal, num Durable Object do Cloudflare, e um teto global
+segura o orçamento do projeto. Depois disso, ou para usar sem limite, a chave de API é sua: fica no seu navegador e vai direto ao provedor escolhido (OpenAI,
+Anthropic, Google, Groq, OpenRouter ou qualquer serviço compatível com a API de chat da OpenAI). O
+Sabemos não recebe sua chave nem guarda a conversa. Configure em **Configurações** ou no próprio chat.
 
 **O modelo só escreve.** Toda contagem sai de SQL; a busca por similaridade escolhe o que ler, e
 nunca responde "quantos". Cada afirmação sobre um trabalho leva a citação `[n]` da obra que a
@@ -319,6 +376,8 @@ sobre os anteriores:
 | [ADR 002](docs/ADR-002-RECORTE-POR-ITEM.md) | recorte por item, e não por coleção inteira |
 | [ADR 003](docs/ADR-003-O-QUE-A-MEDICAO-MUDOU.md) | **a lacuna era de indexação, não de semântica**: indexar o resumo levou a revocação de 46% para 79%, sem vetor nenhum |
 | [ADR 004](docs/ADR-004-UFSCAO-SOBRE-O-ACERVO.md) | o UFSCão sobre o acervo inteiro, em quatro fases (A0 a C) |
+| [ADR 005](docs/ADR-005-RECORTE-PELO-INDICE.md) | o recorte de um item vem do índice: "educação" em 3,9 MB em vez de ~45 MB de coleções |
+| [ADR 006](docs/ADR-006-BUSCA-PELO-INDICE.md) | a busca da Home responde pelo índice enquanto o catálogo local de 5,5 MB chega |
 | [Aferição](docs/AFERICAO-ETAPA-0.md) | as 25 perguntas, os gabaritos e todo número medido |
 
 Recuperação medida contra a triagem humana assinada, em k = 25 (revocação / precisão):
@@ -344,20 +403,42 @@ npm run afericao:amostra-cega  # sorteia temas para medir generalização
 
 ## 🏗️ Arquitetura
 
+```mermaid
+flowchart LR
+  RI[(Repositório Institucional<br/>UFSC · DSpace)] -->|coleta semanal<br/>GitHub Actions| BASES[bases .json.gz<br/>+ lotes em coletas/]
+  BASES -->|sync:data| CDN[arquivos estáticos<br/>coleções e catálogo]
+  BASES -->|indice:derivar e carregar| PG[(Supabase Postgres<br/>FTS + pgvector)]
+  CDN --> APP[App React<br/>no navegador]
+  PG -->|PostgREST, chave anon<br/>só leitura| APP
+  APP -->|/api/*| W[Cloudflare Worker<br/>funções]
+  W --> DS[DeepSeek<br/>síntese e cortesia]
+  W --> GE[Gemini<br/>embedding da pergunta]
+  W --> CAPES[CAPES<br/>dados abertos]
+  APP -.->|BYOK, direto| LLM[provedor de IA<br/>do usuário]
+  PG --> MCP[ecograd-mcp<br/>assistentes]
+```
+
 ```text
-netlify.toml                  # na raiz, com base = "ecograd-web"
+netlify.toml                  # na raiz, com base = "ecograd-web" (o deploy antigo, ainda no ar)
 docs/                         # ADRs e aferição: o porquê de cada decisão, com os números
+coleta/                       # coletor Python do DSpace da UFSC
+coletas/                      # lotes semanais, aplicados sobre as bases
+ecograd-mcp/                  # servidor MCP do acervo (npm)
 ecograd-web/
-├── indice/schema.sql         # definição canônica do índice Postgres
-├── netlify/functions/        # DeepSeek (síntese, ontologia), Gemini (embedding), proxy CAPES, Neo4j
-├── scripts/                  # derivação e carga do índice, aferição, paridade
+├── wrangler.jsonc            # Worker do Cloudflare: arquivos estáticos + funções + Durable Object
+├── worker/                   # roteia /api/* para as funções; cota da cortesia
+├── netlify/functions/        # funções no padrão web (Request → Response), servidas pelo Worker
+├── indice/                   # schema.sql (canônico), recorte.sql e busca.sql
+├── scripts/                  # sincronização, derivação e carga do índice, aferição, paridade
 ├── src/lib/                  # motores analíticos, prompts e guardrails, em TypeScript puro
-├── src/workers/              # ingestão e redes complexas fora da main thread
+├── src/workers/              # ingestão, busca e redes complexas fora da main thread
+├── src/estilos/              # Cristal, navegação, barras de rolagem
 └── src/components/           # UI React
 ```
 
-**Front-end** — React 18, Vite, Tailwind, Zustand (estado), TanStack Query (cache), Radix UI,
-ECharts (gráficos e nuvem de palavras) e react-force-graph (grafos).
+**Front-end** — React 18, Vite 6, Tailwind, Zustand (estado), TanStack Query (cache), Radix UI,
+ECharts e echarts-gl (gráficos, nuvem de palavras e 3D), react-force-graph (grafos) e jsPDF
+(relatório).
 
 **Motores analíticos** — kernels próprios sobre estrutura CSR: Brandes (BFS e Dijkstra, com
 amostragem de pivôs), closeness com correção Wasserman-Faust, clustering simples e ponderado,
@@ -366,11 +447,22 @@ PageRank, autovetor, constraint de Burt, rich-club, assortatividade e Louvain (g
 **Web Workers** — a ingestão descomprime `.json.gz` de 62 MB e filtra a seleção; o worker de rede
 roda SNA, bootstrap, grid search e a rede memética. Sem isso a página congelaria por minutos.
 
-**Backend serverless** — Netlify Functions em TypeScript. As chaves secretas vivem só no runtime das
-funções, nunca no bundle. O `neo4j-query` não aceita Cypher do cliente: só o nome de uma consulta
-pré-registrada e parâmetros, que viajam como binds do driver. O `embedding-consulta` é a única
-chamada a modelo que o servidor faz por conta própria — o vetor da pergunta, para a busca por
-significado — e é cercada: só aceita a própria origem, texto curto e 30 chamadas por minuto por IP.
+**Backend serverless** — funções em TypeScript em `netlify/functions/`, escritas no padrão web
+(`Request` → `Response`). Em produção, o Worker do Cloudflare (`worker/index.ts`) as recebe em
+`/api/*`; os arquivos estáticos saem direto da CDN. As mesmas funções ainda rodam no Netlify, que segue
+no ar até ser desligado. As chaves secretas vivem só no runtime das funções, nunca no bundle.
+
+| Função | O que faz |
+| --- | --- |
+| `embedding-consulta` | vetor da pergunta (Gemini), para a busca por significado no índice |
+| `ia-cortesia` | o UFSCão sem chave própria: 10 perguntas por IP, teto global |
+| `gemini-synthesize`, `gemini-ontology` | síntese do perfil e extração de teorias, métodos e ferramentas (hoje em DeepSeek; o nome é histórico) |
+| `capes-proxy` | ficha oficial dos programas pelos dados abertos da CAPES |
+| `neo4j-query` | desativada: responde 410, para o caminho antigo não cair no HTML do app |
+
+As duas que gastam a chave do projeto por conta própria, `embedding-consulta` e `ia-cortesia`, só
+aceitam a própria origem e têm teto de tamanho e de frequência. As outras validam o corpo e limitam o
+tamanho do que mandam ao modelo.
 
 **O que o Sabemos não faz** — não guarda conversa, não recebe a sua chave de API, não registra quem
 perguntou o quê. A conversa do UFSCão vai do seu navegador direto ao provedor que você escolheu; o
@@ -430,8 +522,19 @@ Crie `ecograd-web/.env` a partir de `.env.example` e rode tudo (front-end + fun�
 npm run netlify:dev
 ```
 
-Para trabalhar só na interface, sem as funções, use `npm run dev`. As bases da raiz são copiadas
-para `public/data/` automaticamente. Detalhes, comandos e notas de deploy no
+Para trabalhar só na interface, sem as funções, use `npm run dev` (<http://localhost:5173>). As
+bases da raiz são copiadas para `public/data/` automaticamente.
+
+### Cloudflare (produção)
+
+```bash
+npm run cf:dev      # o Worker local, como em produção (segredos em .dev.vars, fora do git)
+npm run cf:deploy   # build + wrangler deploy
+```
+
+O deploy publica `dist/` como arquivos estáticos e o Worker com as funções e o Durable Object da
+cota. As bases completas ficam fora (`public/.assetsignore`), porque o Workers recusa arquivo acima de
+25 MiB e o navegador não as usa. Detalhes, comandos e notas de deploy no
 [README da aplicação](ecograd-web/README.md).
 
 ### Variáveis de ambiente
@@ -439,7 +542,9 @@ para `public/data/` automaticamente. Detalhes, comandos e notas de deploy no
 | Variável | Onde vale | Para quê |
 | --- | --- | --- |
 | `VITE_INDICE_URL`, `VITE_INDICE_CHAVE` | **build** | endereço e chave publicável do índice. O Vite as grava no JS que vai ao navegador |
+| `VITE_RECORTE_REMOTO`, `VITE_BUSCA_REMOTA` | **build** | `1` liga o recorte pelo índice (ADR 005) e a busca pelo índice (ADR 006) |
 | `DEEPSEEK_API_KEY` | runtime das funções | síntese, ontologia e a cortesia do UFSCão |
+| `CORTESIA_TETO_PERGUNTAS`, `CORTESIA_SAL` | runtime das funções | teto global da cortesia (padrão 3.000) e sal do identificador de IP |
 | `GEMINI_API_KEY` | runtime das funções | o *embedding* da pergunta (o índice foi vetorizado com o `gemini-embedding-2`) |
 | `SUPABASE_DB_URL` ou `SUPABASE_SERVICE_ROLE_KEY` | só na carga, na sua máquina | reconstruir o índice. **Nunca** precisam existir no ambiente de build |
 

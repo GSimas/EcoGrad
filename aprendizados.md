@@ -575,3 +575,33 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   processo precisa continuar rodando até a autorização.
 - **Listar variáveis pelo MCP do Netlify devolve os segredos dos contextos `dev` e `dev-server`
   sem máscara.** Não usar `getAllEnvVars` para conferir uma variável só.
+
+## 2026-12-14 · Celular: barra à esquerda, menu no cabeçalho, título e busca da Home
+
+- **No celular a barra encosta à esquerda e o UFSCão fica no canto direito, na mesma linha** (pedido do dono).
+  Antes a barra ficava no centro e o botão subia para cima dela. Os dois ficam centrados na altura um do outro
+  (`navegacao.css`): a barra tem 3,75rem + 2 px de borda e o botão 3rem, por isso o botão fica a
+  `--barra-fundo + .375rem + 1px` do rodapé. Se a altura de um deles mudar, esse deslocamento muda junto.
+- **O nome "Sabemos" do cabeçalho das abas quebrava letra a letra no celular.** Os cinco botões (`shrink-0`)
+  ocupavam toda a largura e o nome ficava com quase nenhum espaço. Abaixo de 640 px eles vão para um menu
+  hambúrguer (`CabecalhoDaPagina`, `.eco-menu-cabecalho`). Os botões continuam montados e só ficam escondidos,
+  porque cada um é dono da própria janela do Radix: desmontar o menu fecharia a janela junto.
+- **A janela aberta pelo menu devolvia o foco ao `body`.** O Radix devolve o foco ao gatilho, e ele estava em
+  `display: none` porque o menu fechava no clique. Agora o menu fica aberto atrás da janela (z 35, abaixo do véu
+  z 40), e cliques e Escape dentro da janela ou do véu não o fecham. Ao fechar a janela, o foco volta ao item; o
+  Escape seguinte fecha o menu e leva o foco ao botão de menu.
+- **`.eco-cabecalho > * { overflow: hidden }` cortava o painel do menu.** Esse corte serve à animação de
+  recolher. Ele só é liberado com o menu aberto e o cabeçalho visível, via `:has(.eco-menu-cabecalho[data-aberto])`.
+- **No celular, `#conteudo-principal h1 { font-size: 1.25rem }` (index.css) também vale para o título da Home**,
+  por isso o `text-6xl` não aparece abaixo de 640 px. O "?" da Home tinha 36 px ao lado de um título de 22 px.
+  Agora tem 1,5rem e fica centrado com o título no celular; no desktop não mudou. Em aberto: se o título da Home
+  deve ser maior no celular, ele precisa sair dessa regra.
+- **O campo de busca da Home no celular** usa `max(16px, .875rem)` e a dica (placeholder) usa .8rem com "…". O
+  campo não desce abaixo de 16 px porque o iOS amplia a página ao focar um campo menor que isso. A dica inteira
+  não cabe em 375 px em nenhum tamanho legível.
+- **Home: o título "Sabemos" passou para cima de "Ecologia do Conhecimento · UFSC"** (pedido do dono), em todas as
+  larguras. No celular o sobretítulo perde o traço à esquerda (`max-sm:before:hidden`), que o empurrava para fora do
+  centro e o quebrava em duas linhas; no desktop o traço continua.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+- Lição: num menu que esconde gatilhos de diálogo, o gatilho precisa continuar visível enquanto o diálogo está
+  aberto, ou a devolução de foco do Radix se perde.
