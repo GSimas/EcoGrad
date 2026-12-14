@@ -66,6 +66,20 @@ const INDICES_RECORTE = [
   ['registro_publicado_chave_idx', 'create index registro_publicado_chave_idx on registro_publicado_chave (campo, chave)'],
 ];
 
+/**
+ * Busca servida pelo índice (ADR 006), de `npm run indice:busca`. Mesma regra
+ * do recorte: só entram se `indice/busca.sql` foi aplicado, e então são
+ * obrigatórias. `busca_meta` é o carimbo do próprio espelho e entra junto.
+ */
+const TABELAS_BUSCA = [
+  ['busca_colecao', 'busca_colecao.csv', '(posicao, nome, catalogo)'],
+  ['busca_item', 'busca_item.csv', '(posicao, nome, tipo, registros, colecoes, chave, palavras, compacta)'],
+  ['busca_meta', 'busca_meta.csv', '(id, sha256_pos, sha256_tcc, sha256_lotes, itens)'],
+];
+const INDICES_BUSCA = [
+  ['busca_item_chave_idx', 'create index busca_item_chave_idx on busca_item using gin (chave gin_trgm_ops)'],
+];
+
 /** Derivados das tabelas carregadas; entram na mesma transação, antes do commit. */
 const AGREGADOS = ['truncate pessoa_perfil, pessoa_termo, pessoa_macrotema, pessoa_colecao, orientacao, colecao_perfil, colecao_ano, termo_perfil'];
 
@@ -104,6 +118,18 @@ try {
     INDICES.push(...INDICES_RECORTE);
   } else {
     console.warn('  recorte servido pelo índice não instalado (indice/recorte.sql): tabelas do recorte puladas.');
+  }
+
+  const { rows: [{ buscaInstalada }] } = await cliente.query(
+    "select to_regclass('public.busca_item') is not null and to_regclass('public.busca_meta') is not null as \"buscaInstalada\"",
+  );
+  if (buscaInstalada) {
+    const faltam = TABELAS_BUSCA.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
+    if (faltam.length) throw new Error(`A busca servida pelo índice está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:busca`);
+    TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_BUSCA);
+    INDICES.push(...INDICES_BUSCA);
+  } else {
+    console.warn('  busca servida pelo índice não instalada (indice/busca.sql): tabelas da busca puladas.');
   }
 
   // 210 MB de COPY mais a reconstrução dos GIN passam de longe do teto padrão.

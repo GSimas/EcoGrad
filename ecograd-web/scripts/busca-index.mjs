@@ -56,10 +56,37 @@ export function indiceBusca(bases) {
   return { schema: BUSCA_SCHEMA, tipos: TIPOS_BUSCA, colecoes, itens };
 }
 
+/** Posição de 'Documento' em `TIPOS_BUSCA`: os títulos são a parte que chega depois. */
+const TITULO = TIPOS_BUSCA.indexOf('Documento');
+
+/**
+ * O catálogo em duas partes, cada uma um catálogo válido por si, com os mesmos
+ * `tipos` e `colecoes`: `nomes` (pessoas, palavras-chave e macrotemas, ~2 MB
+ * comprimidos) e `titulos` (os títulos de documento, ~60% do catálogo). A busca
+ * responde com a primeira enquanto a segunda chega.
+ *
+ * **A numeração do catálogo inteiro é `nomes` seguido de `titulos`.** É ela que
+ * desempata a ordem dos resultados, e o espelho no Supabase (`indice:busca`)
+ * usa a mesma: a busca no servidor e a local devolvem a mesma lista.
+ */
+export function partesBusca(bases) {
+  const { itens, ...resto } = indiceBusca(bases);
+  return {
+    nomes: { ...resto, itens: itens.filter((i) => i[1] !== TITULO) },
+    titulos: { ...resto, itens: itens.filter((i) => i[1] === TITULO) },
+  };
+}
+
 /** Endereçado pelo conteúdo, como os shards de coleção: pode ser cacheado para sempre. */
-export function buscaShard(bases) {
-  const raw = Buffer.from(JSON.stringify(indiceBusca(bases)));
+function shard(prefixo, catalogo) {
+  const raw = Buffer.from(JSON.stringify(catalogo));
   const sha256 = createHash('sha256').update(raw).digest('hex');
   const compressed = gzipSync(raw);
-  return { descriptor: { path: `/data/busca-${sha256}.json.gz`, sha256, bytes: compressed.length }, compressed };
+  return { descriptor: { path: `/data/${prefixo}-${sha256}.json.gz`, sha256, bytes: compressed.length }, compressed };
+}
+
+/** As duas partes publicadas: `busca-<sha>` (nomes) e `busca-titulos-<sha>`. */
+export function buscaShards(bases) {
+  const { nomes, titulos } = partesBusca(bases);
+  return { nomes: shard('busca', nomes), titulos: shard('busca-titulos', titulos) };
 }

@@ -492,3 +492,41 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
 - **A API do Netlify não transforma variável existente em secreta** (422), e o upsert com outro contexto só
   espalha o valor por contexto, sem marcar segredo. Marcar como secreta é pelo painel (ou apagar e recriar).
 - No site publicado, primeira visita: "Barbi, Ivo" em 3,3 s e "educação" em 4,6 s, pelo índice, sem coleção baixada.
+
+## 2026-12-14 · Medição da busca da tela inicial (etapa 2 do plano de backend)
+
+- **O custo está na primeira busca, não na página.** No site publicado, com CPU 4x: página pronta em 1,6–2,5 s,
+  mas do clique na busca à primeira sugestão são 2,8 s (rede rápida), 6,3 s (4G típico, 9 Mbps) e 28,8 s (4G
+  lento do Lighthouse, 1,6 Mbps). É o catálogo de 5,5 MB, baixado pelo worker de busca. Depois dele, digitar
+  fica fluido (INP 80 ms).
+- **O cache não resolve:** o arquivo é imutável por um ano, mas o nome muda a cada coleta semanal (o catálogo é
+  gerado das bases com os lotes), então quem volta baixa tudo de novo uma vez por semana.
+- **Títulos de documento são 60% do catálogo** (3,2 MB de 5,2 MB comprimidos, 87.762 itens). Pessoas, palavras-
+  chave e macrotemas somam ~2,1 MB.
+- **No Supabase, a mesma busca (pessoas, termos, títulos e macrotemas, 8 de cada) leva 1–214 ms** no banco, com
+  os índices de trigrama que já existem; prefixo curto e comum é o pior caso ("bar": 823 ms na primeira vez).
+  Cada chamada custa mais 0,25–0,4 s de ida e volta. A medição cobriu só os rótulos: o catálogo também traz
+  contagens e as coleções de cada item, que a busca no servidor teria de devolver.
+- A conta da medição: `scripts/medir-desempenho.mjs --base <site> --cenarios busca` não limita a rede; para
+  rede móvel, emular `Network.emulateNetworkConditions` e esperar a primeira sugestão aparecer.
+
+## 2026-12-14 · Busca da tela inicial pelo índice (ADR 006)
+
+- **`translate()` em UTF-8 é caro por linha.** No PGlite, cerca de 20 µs por chamada. Com dezenas de
+  milhares de linhas casando um prefixo comum, ele dominava a consulta (2,3 s para "pro"). Forma derivada
+  de texto que o banco compara linha a linha deve ser **gravada como coluna**, calculada no JS pelo mesmo
+  código do navegador. Assim não há segunda regra, e o banco só faz `like`.
+- **Regra reescrita em SQL precisa de teste de paridade, e o teste precisa ser testado.** O
+  `tests/busca-sql.test.ts` compara a lista do banco com a do catálogo local. Para saber se ele pega uma
+  divergência, troquei de propósito dois níveis e tirei um separador do SQL: falhou nas três vezes.
+- **Trigrama não ajuda termo de 1 ou 2 letras**, e o planejador ainda pode escolher o índice GIN e varrer
+  todo ele (260 mil entradas para '%de%'). A busca no servidor exige algum termo de 3 letras ou mais.
+- **Escapes se perdem no caminho até o arquivo.** A ferramenta de escrita converteu `\u00a0` em caractere
+  real (no SQL e nas strings do teste), e o heredoc do Bash reduziu `\` a `\` dentro de scripts Python.
+  Para texto com barras invertidas ou escapes Unicode: escrever o script com a ferramenta de arquivo, sem
+  `\u`, e gerar os escapes por código (`chr(92)`). Conferir depois com `grep` de byte nulo e de
+  caracteres não ASCII.
+- **`sync:data` falha com EPERM no Windows** quando o servidor do Vite está rodando: ele segura o
+  `manifest.json`, e o `rename` do `.tmp` é recusado. Parar o servidor, sincronizar, subir de novo.
+- `node --test <caminho>` não acha arquivo dentro de `node_modules/.cache`; rodar com `node <arquivo>`,
+  como o `test-all.mjs` faz.

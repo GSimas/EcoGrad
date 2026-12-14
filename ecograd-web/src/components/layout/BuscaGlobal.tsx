@@ -3,7 +3,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Check, Info, Rocket, Search, X } from 'lucide-react';
 import { chaveBusca, cn, termosBusca } from '@/lib/utils';
 import { ORCAMENTO_DOWNLOAD_BYTES, type ResultadoBusca } from '@/lib/busca-global';
-import { buscarNoIndice, prepararIndiceDeBusca } from '@/services/indice-busca';
+import { buscarNoIndice, completarIndiceDeBusca, prepararIndiceDeBusca } from '@/services/indice-busca';
+import { configBuscaRemota } from '@/lib/config-indice';
 import { carregarCobertura, type ColecaoCobertura } from '@/lib/colecoes';
 import { abrirEscolhaDoAcervo, CHAVE_BUSCA_PENDENTE, colecoesDaEscolha, recorteRemotoAtivo } from '@/services/abrir-item';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
@@ -15,6 +16,8 @@ import { UnificarPessoas, ehPessoa, type Candidato } from './UnificarPessoas';
 import { grupoDe, usePessoas } from '@/services/pessoas';
 
 const MIB_ORCAMENTO = ORCAMENTO_DOWNLOAD_BYTES / 1024 / 1024;
+/** Com o índice ligado (ADR 006), a busca responde antes de o catálogo chegar. */
+const BUSCA_REMOTA = !!configBuscaRemota();
 
 // Um formatador só: `toLocaleString` monta um a cada chamada, e a lista re-renderiza a cada tecla.
 const NUMERO = new Intl.NumberFormat('pt-BR');
@@ -83,6 +86,16 @@ export function BuscaGlobal() {
     gcTime: Infinity,
     retry: 1,
   });
+  // Os títulos de documento chegam depois do resto do catálogo; quando chegam,
+  // a consulta é refeita no catálogo inteiro.
+  const completo = useQuery({
+    queryKey: ['indice-busca-completo'],
+    queryFn: ({ signal }) => completarIndiceDeBusca(signal),
+    enabled: !!catalogo.data,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: 1,
+  });
   const cobertura = useQuery({
     queryKey: ['colecoes-cobertura', 5],
     queryFn: ({ signal }) => carregarCobertura(signal),
@@ -92,9 +105,11 @@ export function BuscaGlobal() {
   });
   const buscavel = consulta.trim().length >= 2;
   const achados = useQuery({
-    queryKey: ['busca-acervo', consulta],
+    queryKey: ['busca-acervo', consulta, !!completo.data],
     queryFn: ({ signal }) => buscarNoIndice(consulta, 50, signal),
-    enabled: !!catalogo.data && buscavel,
+    // Sem o índice, espera a primeira parte do catálogo; com ele, o worker
+    // pergunta ao Supabase e só espera o catálogo se o índice falhar.
+    enabled: ativada && buscavel && (BUSCA_REMOTA || !!catalogo.data),
     staleTime: Infinity,
     gcTime: 60_000,
     // Enquanto a resposta da nova consulta não chega, a lista anterior fica.
@@ -118,7 +133,7 @@ export function BuscaGlobal() {
       .sort((a, b) => b.total - a.total)
       .slice(0, MAX_COLECOES)
       .map((colecao): Opcao => ({ kind: 'colecao', chave: chaveColecao(colecao), nome: colecao.nome, colecao }));
-    const itens = (achados.data ?? []).map((item): Opcao => ({ kind: 'item', chave: chaveItem(item), nome: item.nome, item }));
+    const itens = (achados.data?.itens ?? []).map((item): Opcao => ({ kind: 'item', chave: chaveItem(item), nome: item.nome, item }));
     return [...colecoes, ...itens];
   }, [buscavel, achados.data, cobertura.data, chavesColecoes, consulta]);
 
@@ -211,16 +226,24 @@ export function BuscaGlobal() {
   };
 
   const visivel = aberta && resultados.length > 0 && !carregando;
-  const preparando = ativada && (!catalogo.data || !cobertura.data) && !catalogo.isError && !cobertura.isError;
+  // Com o índice ligado, nada a preparar antes da primeira consulta: ela já responde.
+  const semResposta = !catalogo.data && !achados.data && (!BUSCA_REMOTA || achados.isFetching);
+  const preparando = ativada && (!cobertura.data || semResposta) && !catalogo.isError && !cobertura.isError;
+  // Resposta só da primeira parte do catálogo: faltam os títulos de documento.
+  const parcial = respondida && !achados.data?.completo;
   const status = carregando
     ? `Carregando ${remoto ? 'o recorte de ' : ''}${plural(envio?.colecoes ?? colecoesAlvo, 'coleção', 'coleções')}. Aguarde o fim do carregamento para continuar.`
     : erro && envio !== null
       ? `Não foi possível carregar a seleção: ${erro}`
-      : catalogo.isError
+      : catalogo.isError && !respondida
         ? 'Não foi possível preparar a busca em todo o acervo. Recarregue a página para tentar de novo.'
         : preparando
           ? 'Preparando a busca em todo o acervo...'
-          : catalogo.data && texto.trim().length >= 2 && consulta === texto && respondida && resultados.length === 0
+          : parcial && escolhidos.length === 0 && texto.trim().length >= 2
+            ? completo.isError
+              ? 'Os títulos dos documentos não puderam ser carregados: a busca mostra pessoas, palavras-chave e macrotemas.'
+              : 'Buscando em pessoas, palavras-chave e macrotemas. Os títulos dos documentos ainda estão chegando...'
+          : texto.trim().length >= 2 && consulta === texto && respondida && resultados.length === 0
             ? 'Nenhum item ou coleção encontrado em todo o acervo.'
             : totalItens > 0
               // A honestidade do recorte começa aqui: o download é por coleção,

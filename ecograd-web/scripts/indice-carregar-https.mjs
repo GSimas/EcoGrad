@@ -144,6 +144,8 @@ function converter(tipo, valor) {
   // O registro publicado vai como objeto: como texto, o PostgREST gravaria uma
   // string JSON, e o recorte devolveria `"{...}"` em vez do registro.
   if (tipo === 'json') return JSON.parse(valor);
+  // `{3,1,4}` do CSV vira lista: o PostgREST grava array JSON em coluna `int[]`.
+  if (tipo === 'ints') return valor === '{}' ? [] : valor.slice(1, -1).split(',').map((v) => converter('int', v));
   if (tipo === 'int' || tipo === 'num') {
     const n = Number(valor);
     // Falhar aqui é melhor do que mandar NaN: o JSON o serializa como null, e o
@@ -206,6 +208,12 @@ const TABELAS_RECORTE = [
   ['registro_publicado', 'registro_publicado.csv', ['catalogo', 'posicao', 'doc'], { posicao: 'int', doc: 'json' }],
   ['registro_publicado_chave', 'registro_publicado_chave.csv', ['campo', 'chave', 'catalogo', 'posicao'], { posicao: 'int' }],
 ];
+// Busca servida pelo índice (ADR 006), pela mesma regra.
+const TABELAS_BUSCA = [
+  ['busca_colecao', 'busca_colecao.csv', ['posicao', 'nome', 'catalogo'], { posicao: 'int' }],
+  ['busca_item', 'busca_item.csv', ['posicao', 'nome', 'tipo', 'registros', 'colecoes', 'chave', 'palavras', 'compacta'], { posicao: 'int', registros: 'int', colecoes: 'ints' }],
+  ['busca_meta', 'busca_meta.csv', ['id', 'sha256_pos', 'sha256_tcc', 'sha256_lotes', 'itens'], { id: 'bool', itens: 'int' }],
+];
 const recorteInstalado = simular
   ? TABELAS_RECORTE.every(([, arquivo]) => existsSync(join(origem, arquivo)))
   : (await fetch(`${base}/rest/v1/registro_publicado?select=posicao&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
@@ -218,6 +226,19 @@ if (recorteInstalado) {
   TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_RECORTE);
 } else {
   console.warn('  recorte servido pelo índice não instalado (indice/recorte.sql): tabelas do recorte puladas.');
+}
+const buscaInstalada = simular
+  ? TABELAS_BUSCA.every(([, arquivo]) => existsSync(join(origem, arquivo)))
+  : (await fetch(`${base}/rest/v1/busca_meta?select=id&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
+if (buscaInstalada) {
+  const faltam = TABELAS_BUSCA.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
+  if (faltam.length) {
+    console.error(`A busca servida pelo índice está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:busca`);
+    process.exit(1);
+  }
+  TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_BUSCA);
+} else {
+  console.warn('  busca servida pelo índice não instalada (indice/busca.sql): tabelas da busca puladas.');
 }
 
 for (const [tabela, arquivo, colunas, tipos] of TABELAS) {

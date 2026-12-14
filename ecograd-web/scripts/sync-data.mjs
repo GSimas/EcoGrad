@@ -3,7 +3,7 @@ import { COVERAGE_SCHEMA, summarizeCollections, catalogEntries, panoramaAcervo }
 import { collectionShards, SHARD_SCHEMA } from './collection-shards.mjs';
 import { aplicarColetas, BATCH_FILE } from './collection-batches.mjs';
 import { orientacoesShard } from './orientacoes-index.mjs';
-import { buscaShard } from './busca-index.mjs';
+import { buscaShards } from './busca-index.mjs';
 import { createHash } from 'node:crypto';
 /**
  * Copia as bases do repositório Python (raiz do projeto) para `public/data/`,
@@ -95,16 +95,19 @@ const publicar = ({ descriptor, compressed }) => {
 // Orientações de todo o acervo, para o perfil de pessoa mostrar quem ela orientou
 // também nas coleções que não foram carregadas.
 const orientacoes = publicar(orientacoesShard([...bases.ppg, ...bases.tcc]));
-// Catálogo só de nomes para a busca da apresentação, sem carregar coleções.
-const busca = publicar(buscaShard(bases));
+// Catálogo só de nomes para a busca da apresentação, sem carregar coleções, em
+// duas partes: a busca começa com pessoas e temas enquanto os títulos chegam.
+const partesDaBusca = buscaShards(bases);
+const busca = publicar(partesDaBusca.nomes);
+const buscaTitulos = publicar(partesDaBusca.titulos);
 // O acervo inteiro em números: o navegador carrega só as coleções escolhidas e
 // nunca teria como contar pessoas ou trabalhos distintos do conjunto todo.
 const panorama = panoramaAcervo(bases);
 writeFileSync(coveragePath, JSON.stringify({ schema: COVERAGE_SCHEMA, version, bytes: { ppg: statSync(join(destino, ARQUIVOS[2])).size, tcc: statSync(join(destino, ARQUIVOS[3])).size }, colecoes, panorama }));
 // Stable scientific version: delivery changes do not invalidate equivalent checkpoints.
-writeFileSync(join(destino, 'manifest.json.tmp'), JSON.stringify({ version, files: hashes, collections, orientacoes, busca }));
+writeFileSync(join(destino, 'manifest.json.tmp'), JSON.stringify({ version, files: hashes, collections, orientacoes, busca, buscaTitulos }));
 renameSync(join(destino, 'manifest.json.tmp'), join(destino, 'manifest.json'));
 for (const filename of readdirSync(destino)) {
-  if (/^(colecao|orientacoes|busca)-[a-f0-9]{64}\.json\.gz$/.test(filename) && !generated.has(filename)) unlinkSync(join(destino, filename));
+  if (/^(colecao|orientacoes|busca|busca-titulos)-[a-f0-9]{64}\.json\.gz$/.test(filename) && !generated.has(filename)) unlinkSync(join(destino, filename));
 }
 console.log(`[sync-data] Prévia de ${colecoes.length} coleções e panorama de ${panorama.registros} registros gerados.`);

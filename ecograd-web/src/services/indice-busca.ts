@@ -15,9 +15,9 @@ import {
   registrarChaves,
   type BuscaPreparada,
   type IndiceBusca,
-  type ResultadoBusca,
 } from '@/lib/busca-global';
-import type { PedidoBusca, RespostaBusca } from '@/workers/busca.worker';
+import { configBuscaRemota } from '@/lib/config-indice';
+import type { AchadosBusca, PedidoBusca, RespostaBusca } from '@/workers/busca.worker';
 
 /** `Omit` que respeita cada membro da união de pedidos. */
 type SemId<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -96,13 +96,27 @@ export async function prepararIndiceDeBusca(signal?: AbortSignal): Promise<true>
   return true;
 }
 
-/** Os mesmos resultados de `buscarNoAcervo`, calculados no worker. */
-export async function buscarNoIndice(consulta: string, limite = 50, signal?: AbortSignal): Promise<ResultadoBusca[]> {
+/** Resolve quando o catálogo está inteiro, com os títulos de documento. */
+export async function completarIndiceDeBusca(signal?: AbortSignal): Promise<true> {
   if (obterWorker()) {
-    const r = await pedir({ tipo: 'buscar', consulta, limite }, signal);
-    return r.tipo === 'achados' ? r.itens : [];
+    await pedir({ tipo: 'completar' }, signal);
+    return true;
   }
-  return buscarNoAcervo(await preparadaLocal(signal), consulta, limite);
+  await preparadaLocal(signal);
+  return true;
+}
+
+/**
+ * Os mesmos resultados de `buscarNoAcervo`, calculados no worker. Enquanto o
+ * catálogo não está inteiro, vêm do índice no Supabase quando ele está ligado,
+ * ou só da parte já baixada (`completo: false`).
+ */
+export async function buscarNoIndice(consulta: string, limite = 50, signal?: AbortSignal): Promise<AchadosBusca> {
+  if (obterWorker()) {
+    const r = await pedir({ tipo: 'buscar', consulta, limite, remoto: configBuscaRemota() }, signal);
+    return r.tipo === 'achados' ? { itens: r.itens, completo: r.completo, origem: r.origem } : { itens: [], completo: true, origem: 'local' };
+  }
+  return { itens: buscarNoAcervo(await preparadaLocal(signal), consulta, limite), completo: true, origem: 'local' };
 }
 
 /** O índice inteiro, para quem o consulta de forma síncrona. Mesma forma de `lib/busca-global`. */

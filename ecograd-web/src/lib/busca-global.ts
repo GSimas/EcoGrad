@@ -98,25 +98,73 @@ export function colecoesDosItens(itens: readonly ResultadoBusca[], orcamento = O
   };
 }
 
-const CAMINHO = /^\/data\/busca-[a-f0-9]{64}\.json\.gz$/;
+/** As duas partes do catálogo no manifesto (`scripts/busca-index.mjs`). */
+export type ParteBusca = 'nomes' | 'titulos';
+const PARTES: Record<ParteBusca, { campo: 'busca' | 'buscaTitulos'; caminho: RegExp }> = {
+  nomes: { campo: 'busca', caminho: /^\/data\/busca-[a-f0-9]{64}\.json\.gz$/ },
+  titulos: { campo: 'buscaTitulos', caminho: /^\/data\/busca-titulos-[a-f0-9]{64}\.json\.gz$/ },
+};
+
+export type ManifestoBusca = Awaited<ReturnType<typeof carregarManifestoColecoes>>
+  & { files?: Record<string, string>; busca?: { path?: unknown }; buscaTitulos?: { path?: unknown } };
+
+export const lerManifestoBusca = (signal?: AbortSignal) => carregarManifestoColecoes(signal) as Promise<ManifestoBusca>;
+
+/** Bytes comprimidos de cada coleção do manifesto, por `catálogo\u0000nome`. */
+export function tamanhosDasColecoes(manifest: ManifestoBusca): Map<string, number> {
+  const tamanhos = new Map<string, number>();
+  for (const catalogo of ['ppg', 'tcc'] as const) for (const c of manifest.collections[catalogo]) tamanhos.set(`${catalogo}\u0000${c.nome}`, c.bytes);
+  return tamanhos;
+}
 
 /**
- * Baixa, descomprime e valida o catálogo. É o trabalho pesado — ~5 MB
- * comprimidos, centenas de milhares de itens —, e por isso quem o chama é o
- * `busca.worker`; a página recebe o resultado por `services/indice-busca`.
+ * Baixa, descomprime e valida uma parte do catálogo. É o trabalho pesado —
+ * centenas de milhares de itens —, e por isso quem o chama é o `busca.worker`;
+ * a página recebe o resultado por `services/indice-busca`.
  */
-export async function carregarIndiceBusca(signal?: AbortSignal): Promise<IndiceBusca> {
-  const manifest = await carregarManifestoColecoes(signal) as Awaited<ReturnType<typeof carregarManifestoColecoes>> & { busca?: { path?: unknown } };
-  const path = manifest.busca?.path;
-  if (typeof path !== 'string' || !CAMINHO.test(path)) throw new Error('A busca em todo o acervo está indisponível nesta versão da base.');
+export async function carregarParteBusca(parte: ParteBusca, manifest: ManifestoBusca, signal?: AbortSignal): Promise<IndiceBusca> {
+  const { campo, caminho } = PARTES[parte];
+  const path = manifest[campo]?.path;
+  if (typeof path !== 'string' || !caminho.test(path)) throw new Error('A busca em todo o acervo está indisponível nesta versão da base.');
   const indice = await carregarJsonGz<IndiceBusca>(path, signal);
   if (indice?.schema !== 1 || !Array.isArray(indice.tipos) || !Array.isArray(indice.colecoes) || !Array.isArray(indice.itens)) {
     throw new Error('Catálogo de busca inválido.');
   }
-  const tamanhos = new Map<string, number>();
-  for (const catalogo of ['ppg', 'tcc'] as const) for (const c of manifest.collections[catalogo]) tamanhos.set(`${catalogo}\u0000${c.nome}`, c.bytes);
+  const tamanhos = tamanhosDasColecoes(manifest);
   indice.bytes = indice.colecoes.map(([nome, catalogo]) => tamanhos.get(`${catalogo}\u0000${nome}`) ?? 0);
   return indice;
+}
+
+/** As duas partes saem do mesmo acervo: mesmos tipos e mesmas coleções, na mesma ordem. */
+function mesmaOrigem(a: IndiceBusca, b: IndiceBusca) {
+  return a.tipos.length === b.tipos.length && a.tipos.every((t, i) => t === b.tipos[i])
+    && a.colecoes.length === b.colecoes.length && a.colecoes.every(([n, c], i) => n === b.colecoes[i][0] && c === b.colecoes[i][1]);
+}
+
+/**
+ * Acrescenta os títulos ao fim de `nomes`, no próprio objeto — a numeração do
+ * catálogo inteiro é essa, e é a mesma do espelho no Supabase —, e estende as
+ * chaves já calculadas, quando há. Devolve onde os títulos começam.
+ */
+export function anexarTitulos(nomes: IndiceBusca, titulos: IndiceBusca, prontas?: ChavesProntas): number {
+  if (!mesmaOrigem(nomes, titulos)) throw new Error('As partes do catálogo de busca são de versões diferentes da base.');
+  const inicio = nomes.itens.length;
+  // Um laço, e não `push(...itens)`: dezenas de milhares de argumentos estouram a pilha.
+  for (const item of titulos.itens) nomes.itens.push(item);
+  if (prontas) {
+    const novas = calcularChaves(titulos);
+    for (const chave of novas.chaves) prontas.chaves.push(chave);
+    for (const [i, chave] of novas.excecoes) prontas.excecoes.set(inicio + i, chave);
+  }
+  return inicio;
+}
+
+/** O catálogo inteiro, para quem não tem worker: as duas partes juntas. */
+export async function carregarIndiceBusca(signal?: AbortSignal): Promise<IndiceBusca> {
+  const manifest = await lerManifestoBusca(signal);
+  const [nomes, titulos] = await Promise.all([carregarParteBusca('nomes', manifest, signal), carregarParteBusca('titulos', manifest, signal)]);
+  anexarTitulos(nomes, titulos);
+  return nomes;
 }
 
 /**
@@ -124,7 +172,7 @@ export async function carregarIndiceBusca(signal?: AbortSignal): Promise<IndiceB
  * `excecoes` guarda, para os poucos nomes com espaço nas pontas, a chave do
  * nome aparado; os demais têm as duas chaves iguais.
  */
-interface ChavesProntas { chaves: string[]; excecoes: ReadonlyMap<number, string> }
+export interface ChavesProntas { chaves: string[]; excecoes: Map<number, string> }
 const chavesProntas = new WeakMap<IndiceBusca, ChavesProntas>();
 
 /** Normaliza cada nome uma vez, com a mesma regra que `termoDoAcervo` e `itensDaEntidade` aplicam. */
