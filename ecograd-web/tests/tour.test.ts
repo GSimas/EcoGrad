@@ -23,10 +23,11 @@ test('com análise aberta o tour pula o recorte, que substituiria o trabalho em 
   assert.equal(comAnalise.some((p) => p.acao === 'abrirTema'), true);
 });
 
-test('no celular o passo do relatório sai, porque o alvo dele mora na gaveta fechada', () => {
+test('no celular o roteiro é o mesmo: o relatório mora no cabeçalho, não numa gaveta fechada', () => {
   const largo = passosDoTour({ temAnalise: true });
   const estreito = passosDoTour({ temAnalise: true, estreito: true });
-  assert.deepEqual(largo.filter((p) => !estreito.includes(p)).map((p) => p.id), ['relatorio']);
+  assert.deepEqual(estreito.map((p) => p.id), largo.map((p) => p.id));
+  assert.equal(rotaDoPasso(largo.find((p) => p.id === 'relatorio')!), null);
 });
 
 test('o roteiro cobre as duas telas de análise, e não só o Dashboard', () => {

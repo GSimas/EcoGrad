@@ -35,7 +35,7 @@ export function Select({ valor, onChange, opcoes, id, className, disabled, 'aria
       <SelectPrimitive.Icon asChild><ChevronDown size={16} className="select-chevron shrink-0 text-slate-400" /></SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Content position="popper" sideOffset={4} className="select-content eco-vidro z-[60] max-h-[min(var(--radix-select-content-available-height),20rem)] min-w-[var(--radix-select-trigger-width)] max-w-[min(36rem,calc(100vw-1rem))] overflow-hidden rounded-lg border border-eco-border shadow-xl">
+      <SelectPrimitive.Content position="popper" sideOffset={4} data-glass="denso" className="select-content eco-vidro z-[60] max-h-[min(var(--radix-select-content-available-height),20rem)] min-w-[var(--radix-select-trigger-width)] max-w-[min(36rem,calc(100vw-1rem))] overflow-hidden rounded-lg border border-eco-border shadow-xl">
         <SelectPrimitive.Viewport className="p-1">
           {itens}
         </SelectPrimitive.Viewport>

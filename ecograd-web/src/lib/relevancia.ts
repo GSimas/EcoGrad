@@ -24,12 +24,12 @@ export function tipoTemQL(tipo: TipoBusca): boolean {
 }
 
 /**
- * O item tem vizinhança no grafo histórico?
+ * O item tem vizinhança na órbita?
  *
- * A órbita monta o grafo só quando a aba abre, então a decisão de exibi-la não
+ * A órbita monta a rede só quando a aba abre, então a decisão de exibi-la não
  * pode depender dele. Este é o mesmo critério por outro caminho:
- * `construirGrafoHistorico` só registra um registro que tenha título, e só cria
- * arestas dele para autoria, orientação e temas. Sem nada disso o item fica
+ * a rede de proximidade (`gerarOrbita`) só usa registros com título, e só liga
+ * o item a outros por autoria, orientação e temas. Sem nada disso o item fica
  * isolado e a órbita sai num canvas vazio, sem sequer uma mensagem.
  */
 export function temVizinhancaNoGrafo(docsAlvo: readonly Documento[]): boolean {
@@ -83,7 +83,7 @@ export function relevanciaDossie({ tipo, docsAlvo, anosNaSerie, linhasQL }: Entr
 
   if (tipoTemQL(tipo) && !umRegistro && linhasQL > 0) mostrar.add('perfil');
   else ocultas.push({
-    nome: 'Frequências e relações (QL)',
+    nome: 'Frequências e relações',
     motivo: !tipoTemQL(tipo)
       ? 'o QL cruzado não se aplica a este tipo de entidade'
       // Com um registro, QL = 1 ÷ (frequência global do termo): é a raridade

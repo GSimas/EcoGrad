@@ -1,6 +1,7 @@
 import { Children, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useAparencia } from '@/services/aparencia';
+import { useAbaAtiva } from '@/components/layout/TrilhoDeAbas';
 
 /** Quanto a roda precisa girar para avançar um cartão. Trackpads mandam deltas pequenos e seguidos. */
 const LIMIAR_RODA = 30;
@@ -110,13 +111,15 @@ export function Carrossel({ rotulo, children, cabecalho }: { rotulo: string; chi
   useEffect(() => () => { cancelAnimationFrame(animacaoRef.current); window.clearTimeout(garantiaRef.current); }, []);
   const moverManual = useCallback((direcao: number) => { mover(direcao); reiniciarRelogio(); }, [mover, reiniciarRelogio]);
 
+  // Numa aba fora da tela (o trilho a mantém montada), a rolagem automática para.
+  const abaAtiva = useAbaAtiva();
   useEffect(() => {
-    if (pausado || suspenso || !infinito) return;
+    if (pausado || suspenso || !infinito || !abaAtiva) return;
     const relogioAtual = window.setInterval(() => {
       if (!document.hidden && !arrasto.current) mover(1);
     }, INTERVALO_AUTOMATICO_MS);
     return () => window.clearInterval(relogioAtual);
-  }, [pausado, suspenso, infinito, mover, relogio]);
+  }, [pausado, suspenso, infinito, mover, relogio, abaAtiva]);
 
   // Começa com o primeiro cartão real no centro — à esquerda dele, o último, pela volta.
   useLayoutEffect(() => {
@@ -255,12 +258,13 @@ export function Carrossel({ rotulo, children, cabecalho }: { rotulo: string; chi
   return <section role="group" aria-label={rotulo} aria-roledescription="carrossel" className="space-y-2"
     onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSuspenso(true); }} onPointerLeave={() => setSuspenso(false)}
     onFocus={() => setSuspenso(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSuspenso(false); }}>
-    <div className="flex items-center justify-between gap-3">
+    {/* Quebra a linha em vez de espremer o rótulo: no celular ele virava uma letra por linha. */}
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 items-center gap-2">
         <span className="eco-sobretitulo">{rotulo}</span>
         {cabecalho}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <span className="font-mono text-xs tabular-nums tracking-[.1em] text-slate-400" aria-hidden="true">{dois(atual + 1)} / {dois(n)}</span>
         <button type="button" className="btn h-11 w-11 px-0" onClick={() => moverManual(-1)} disabled={n < 2} aria-label="Indicador anterior" title="Indicador anterior"><ChevronLeft size={16} aria-hidden="true" /></button>
         <button type="button" className="btn h-11 w-11 px-0" onClick={() => setPausado((p) => !p)} disabled={!infinito} aria-label={rotuloPausa} title={rotuloPausa}>
@@ -272,7 +276,7 @@ export function Carrossel({ rotulo, children, cabecalho }: { rotulo: string; chi
     {/* Região rolável do padrão de carrossel do ARIA APG: recebe foco e responde às
         setas, Home e End; o arrasto do mouse repete o que a rolagem nativa faz. */}
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-    <div ref={trilho} role="region" tabIndex={0} onKeyDown={aoTeclar}
+    <div ref={trilho} role="region" tabIndex={0} onKeyDown={aoTeclar} data-sem-gesto
       onPointerDown={aoApertar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar}
       aria-label={`${rotulo}: role com a roda do mouse, arraste ou use as setas`}
       className="eco-carrossel relative flex gap-3 overflow-x-auto py-3">

@@ -18,9 +18,9 @@ test('registro único esconde tudo que precisa de comparação, e mantém a órb
   const r = relevanciaDossie({ tipo: 'Documento', docsAlvo: [doc()], anosNaSerie: 1, linhasQL: 0 });
   // A órbita usa a base inteira: um documento com autoria e tema ainda tem vizinhança.
   assert.deepEqual([...r.mostrar].sort(), ['orbita', 'similares']);
-  assert.deepEqual(nomes(r), ['Evolução Histórica', 'Frequências e relações (QL)', 'Lexicometria']);
+  assert.deepEqual(nomes(r), ['Evolução Histórica', 'Frequências e relações', 'Lexicometria']);
   assert.match(motivo(r, 'Evolução Histórica'), /único ano/);
-  assert.match(motivo(r, 'Frequências e relações (QL)'), /não se aplica a este tipo/);
+  assert.match(motivo(r, 'Frequências e relações'), /não se aplica a este tipo/);
 });
 
 test('sem ano informado, a evolução some por motivo diferente do ano único', () => {
@@ -36,14 +36,14 @@ test('QL: cada motivo de ocultação é distinto e não se confunde com os outro
   const dois = [doc(), doc({ titulo: 'Outro', ano: 2023 })];
   // Tipo que tem QL, dois registros, mas nenhuma entidade cruzada na base.
   const semLinhas = relevanciaDossie({ tipo: 'Macrotema', docsAlvo: dois, anosNaSerie: 2, linhasQL: 0 });
-  assert.match(motivo(semLinhas, 'Frequências e relações (QL)'), /não trazem as entidades cruzadas/);
+  assert.match(motivo(semLinhas, 'Frequências e relações'), /não trazem as entidades cruzadas/);
   // Tipo que tem QL, com linhas, mas um registro só: a proporção é a raridade global.
   const umSo = relevanciaDossie({ tipo: 'Macrotema', docsAlvo: [doc()], anosNaSerie: 1, linhasQL: 7 });
-  assert.match(motivo(umSo, 'Frequências e relações (QL)'), /um único registro/);
+  assert.match(motivo(umSo, 'Frequências e relações'), /um único registro/);
   // Tipo com QL, dois registros e linhas: aparece.
   const ok = relevanciaDossie({ tipo: 'Palavra-chave', docsAlvo: dois, anosNaSerie: 2, linhasQL: 7 });
   assert.equal(ok.mostrar.has('perfil'), true);
-  assert.equal(nomes(ok).includes('Frequências e relações (QL)'), false);
+  assert.equal(nomes(ok).includes('Frequências e relações'), false);
 });
 
 test('Pessoa nunca mostra semelhantes; os demais papéis mostram', () => {

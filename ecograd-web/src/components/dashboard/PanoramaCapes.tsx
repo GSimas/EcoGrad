@@ -1,7 +1,7 @@
 import { useSessionField } from '@/hooks/useSessionField';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Filter, Landmark } from 'lucide-react';
+import { Award, Filter, GraduationCap, Landmark, Layers, Shapes } from 'lucide-react';
 import { AnalisesOcultas, Aviso, Card, Carregando, Expander, Kpi, Tabela } from '@/components/ui/primitives';
 import type { AnaliseOculta } from '@/lib/relevancia';
 import { Grafico, TEMA_GRAFICO, barrasHorizontais } from '@/components/ui/Chart';
@@ -157,10 +157,10 @@ export function PanoramaCapes() {
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi rotulo="Programas (PPGs)" valor={filtrados.length} />
-        <Kpi rotulo="Excelência (6/7)" valor={excelencia} />
-        <Kpi rotulo="Grandes Áreas" valor={grandesAreas} />
-        <Kpi rotulo="Modalidades" valor={new Set(filtrados.map((p) => p.Modalidade)).size} />
+        <Kpi icone={GraduationCap} rotulo="Programas (PPGs)" valor={filtrados.length} />
+        <Kpi icone={Award} rotulo="Excelência (6/7)" valor={excelencia} />
+        <Kpi icone={Layers} rotulo="Grandes Áreas" valor={grandesAreas} />
+        <Kpi icone={Shapes} rotulo="Modalidades" valor={new Set(filtrados.map((p) => p.Modalidade)).size} />
       </div>
 
       {filtrados.length === 0 ? (

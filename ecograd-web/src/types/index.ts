@@ -216,6 +216,8 @@ export interface SimilarItem {
   'Similaridade (%)': number;
   'Qtd. Traços': number;
   'Traços em Comum': string;
+  /** Os mesmos traços com o tipo de cada um, para abrir o dossiê do traço (null: tipo desconhecido). */
+  tracos: ReadonlyArray<{ nome: string; tipo: TipoBusca | null }>;
   Nível: string | null;
   Tipo: string;
 }
@@ -270,6 +272,10 @@ export interface GraphLink {
   color: string;
   width: number;
   ano?: number;
+  /** Força da ligação (trabalhos ou traços em comum), quando a rede a mede. */
+  peso?: number;
+  /** Texto da dica ao passar o mouse sobre a ligação. */
+  rotulo?: string;
 }
 
 export interface GraphPayload {

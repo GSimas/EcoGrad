@@ -1,6 +1,6 @@
 import { useSessionField } from '@/hooks/useSessionField';
 import { useMemo } from 'react';
-import { Check, Cloud, Link2, Orbit, TrendingUp } from 'lucide-react';
+import { ChartColumnBig, Check, Cloud, Link2, Orbit, TrendingUp } from 'lucide-react';
 import { AnalisesOcultas, Aviso, BotaoEntidade, Card, Dica, Expander, Tabela } from '@/components/ui/primitives';
 import { NOTA_EXPORTACAO, NOTA_FILTROS } from '@/components/ui/Tabela';
 import { relevanciaDossie } from '@/lib/relevancia';
@@ -12,11 +12,11 @@ import { evolucaoAnual, fontesValidas, obterFrequenciasTexto, FONTES_NUVEM, type
 import { gerarTabelaQLCruzado } from '@/lib/ql';
 import { calcularSimilaresRede } from '@/lib/similarity';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
-import { useGrafoHistorico, usePerfisSimilaridade } from '@/hooks/useDadosDerivados';
+import { usePerfisSimilaridade } from '@/hooks/useDadosDerivados';
 import { VisaoEntidade } from './VisaoEntidade';
 import { AbrirTermoDaNuvem, useTermoDaNuvem } from '@/components/ui/AbrirTermoDaNuvem';
 import { MetricasEntidade } from './MetricasEntidade';
-import type { Documento, SnaGlobal, TipoBusca } from '@/types';
+import type { Documento, SimilarItem, SnaGlobal, TipoBusca } from '@/types';
 
 interface Props {
   termo: string;
@@ -49,14 +49,13 @@ function GraficosDossie({
   tipo,
   docsAlvo,
   dadosCompletos,
-  snaGlobal,
 }: Props) {
   const [cumulativo, setCumulativo] = useSessionField('dossie.cumulativo', false);
-  // Chave nova de propósito: a antiga guardava uma fonte só, em string, e
-  // voltaria da sessão como um valor que não é lista. `fontesValidas` ainda
-  // filtra o que chega, porque a sessão restaura `ui` sem validar item a item.
+  // Começa em "Todos". A chave mudou junto com o padrão: com a antiga, quem já
+  // tinha a sessão salva continuaria vendo só as palavras-chave. `fontesValidas`
+  // ainda filtra o que chega, porque a sessão restaura `ui` sem validar item a item.
   const termoDaNuvem = useTermoDaNuvem();
-  const [fontesSalvas, setFontesNuvem] = useSessionField<FonteNuvem[]>('dossie.nuvem.fontes', ['Conceitos (Palavras-chave)']);
+  const [fontesSalvas, setFontesNuvem] = useSessionField<FonteNuvem[]>('dossie.nuvem.fontes.todas', [...FONTES_NUVEM]);
   const fontesNuvem = useMemo(() => fontesValidas(fontesSalvas), [fontesSalvas]);
   // Atualização funcional, e não a lista deste render: dois cliques no mesmo
   // tick (teclado repetido, duplo toque) partiriam os dois da mesma lista
@@ -227,14 +226,14 @@ function GraficosDossie({
     abas.push({
           valor: 'orbita',
           rotulo: <><Orbit size={15} aria-hidden /> Órbita de Relacionamentos</>,
-          conteudo: <OrbitaAba termo={termo} dadosCompletos={dadosCompletos} snaGlobal={snaGlobal} />,
+          conteudo: <OrbitaAba termo={termo} tipo={tipo} dadosCompletos={dadosCompletos} />,
     });
   }
 
   if (mostrar.has('perfil')) {
     abas.push({
           valor: 'perfil',
-          rotulo: 'Frequências e relações (QL)',
+          rotulo: <><ChartColumnBig size={15} aria-hidden /> Frequências e relações</>,
           conteudo: <TabelaQL linhas={tabelaQL} titulo="Frequência e especialização relativa"
             introducao="Frequências dentro do recorte e especialização relativa. TCCs são incluídos em “Outros” pelo algoritmo original. QL não avalia a qualidade nem a disponibilidade de orientação." />,
     });
@@ -259,15 +258,14 @@ function GraficosDossie({
   );
 }
 
-/** Só monta com a aba ativa, então o grafo histórico não é calculado à toa. */
-function OrbitaAba({ termo, dadosCompletos, snaGlobal }: Pick<Props, 'termo' | 'dadosCompletos' | 'snaGlobal'>) {
-  const grafoHistorico = useGrafoHistorico(dadosCompletos);
+/** Só monta com a aba ativa, então a rede de proximidade não é calculada à toa. */
+function OrbitaAba({ termo, tipo, dadosCompletos }: Pick<Props, 'termo' | 'tipo' | 'dadosCompletos'>) {
   const navegarPara = useEcoGradStore((s) => s.navegarPara);
   return (
             <OrbitaGrafo
-              grafo={grafoHistorico}
+              docs={dadosCompletos}
               termoFoco={termo}
-              snaGlobal={snaGlobal}
+              tipoBusca={tipo}
               onSelecionarNo={(id, tipoNo) => {
                 const mapa: Record<string, TipoBusca> = {
                   Documento: 'Documento',
@@ -334,7 +332,20 @@ function ItensSemelhantes({ termo, tipo, dadosCompletos }: Pick<Props, 'termo' |
                         {
                           chave: 'Traços em Comum',
                           rotulo: 'Traços em Comum',
-                          className: 'max-w-md truncate',
+                          className: 'max-w-md',
+                          // Cada traço abre o próprio dossiê; o texto da coluna segue para filtro e exportação.
+                          render: (l) => (
+                            <span className="block max-h-24 overflow-y-auto">
+                              {/* A vírgula vai dentro do botão: botão é sempre inline-block, e um nome
+                                  longo quebrado empurrava a vírgula sozinha para a linha de baixo. */}
+                              {(l.tracos as SimilarItem['tracos']).map((t, i, todos) => {
+                                const sep = i < todos.length - 1 ? ',' : '';
+                                return <span key={t.nome}>{t.tipo
+                                  ? <button type="button" className="text-left text-eco-accent underline-offset-2 hover:underline" onClick={() => navegarPara(t.tipo!, t.nome)}>{t.nome}{sep}</button>
+                                  : <>{t.nome}{sep}</>}{' '}</span>;
+                              })}
+                            </span>
+                          ),
                         },
                       ]}
                     />

@@ -1,0 +1,116 @@
+import { useId, useMemo } from 'react';
+import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Microscope, Search, Settings, type LucideIcon } from 'lucide-react';
+import { abaDaPagina, PAGE_LABELS, type Page } from '@/lib/navigation';
+import { navigatePage } from '@/services/navigation';
+import { useSessionField } from '@/hooks/useSessionField';
+import { useAparencia } from '@/services/aparencia';
+import { rotuloAnaliseAtiva, useEcoGradStore } from '@/stores/useEcoGradStore';
+import { cn } from '@/lib/utils';
+import { TutorialModal } from './TutorialModal';
+import { BotaoPanoramaUfsc } from './BotaoPanoramaUfsc';
+import { RecorteAtivo } from './RecorteAtivo';
+import { Janela } from './Janela';
+import { ConteudoSobre } from './Sobre';
+import { Aparencia } from './Aparencia';
+import { ExportarRelatorio } from './ExportarRelatorio';
+import type { Rota } from '@/types';
+
+/**
+ * Botão quadrado do cabeçalho, só com ícone (o nome no `title` e no leitor de tela).
+ * Função que devolve o elemento: o gatilho do Radix (`asChild`) precisa do `<button>` direto.
+ */
+const botao = (rotulo: string, Icone: LucideIcon) => (
+  <button type="button" className="btn h-11 w-11 px-0" aria-label={rotulo} title={rotulo}><Icone size={18} aria-hidden /></button>
+);
+
+/**
+ * Topo das abas fora da Home: a marca (volta à Home), o nome da aba e os botões de
+ * Panorama UFSC, Sobre, ajuda, exportações e configurações; com coleção carregada, a análise ativa logo abaixo. Um só, acima do
+ * trilho (`TrilhoDeAbas`): fica parado enquanto as páginas deslizam por baixo. A análise
+ * ativa aparece em toda aba, e não só nas de análise, para o cabeçalho não mudar de
+ * altura entre elas.
+ */
+export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTour: () => void }) {
+  const logo = useAparencia((s) => s.estilo === 'cristal') ? '/ecograd-logo-cristal.svg' : '/ecograd-logo.svg';
+  const dadosCarregados = useEcoGradStore((s) => s.dadosCarregados);
+  const aba = abaDaPagina(page);
+  return <div className="mb-4 space-y-3 lg:mb-6">
+    <header className="flex items-center gap-3">
+      <button type="button" onClick={() => navigatePage('inicio')} aria-label="Voltar à apresentação do EcoGrad" title="Voltar à apresentação do EcoGrad"
+        className="eco-brand-home flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 text-left">
+        <img src={logo} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain" />
+        <span className="min-w-0 leading-tight">
+          <span className="block font-semibold tracking-tight text-slate-100">EcoGrad</span>
+          <span className="block truncate text-xs text-slate-400">{PAGE_LABELS[aba]}</span>
+        </span>
+      </button>
+      {/* Na ordem pedida: Panorama, Sobre, ajuda, exportações e configurações. */}
+      <div className="ml-auto flex shrink-0 gap-1 sm:gap-2">
+        <BotaoPanoramaUfsc compacto />
+        <Janela larga titulo="Sobre o EcoGrad" trigger={botao('Sobre o EcoGrad', Info)}><ConteudoSobre /></Janela>
+        <TutorialModal aoFazerTour={aoFazerTour}>{botao('Ajuda e tutorial', CircleHelp)}</TutorialModal>
+        {dadosCarregados
+          ? <ExportarRelatorio gatilho={botao('Exportações', Download)} />
+          : <Janela titulo="Exportações" trigger={botao('Exportações', Download)}>
+            <p className="info">Escolha coleções na Home para exportar o relatório da análise.</p>
+          </Janela>}
+        <Janela titulo="Configurações" trigger={botao('Configurações', Settings)}><Aparencia /></Janela>
+      </div>
+    </header>
+    {dadosCarregados && <AnaliseAtiva />}
+  </div>;
+}
+
+/** Coleções carregadas, contagem e recorte; recolhida, cabe numa linha. */
+function AnaliseAtiva() {
+  const programas = useEcoGradStore((s) => s.programasSelecionados);
+  const cursosTcc = useEcoGradStore((s) => s.cursosTccSelecionados);
+  const totalDocs = useEcoGradStore((s) => s.docs.length);
+  const rotulo = useEcoGradStore(rotuloAnaliseAtiva);
+  const colecoes = useMemo(() => [...programas, ...cursosTcc], [programas, cursosTcc]);
+  const [aberta, setAberta] = useSessionField('cabecalho.analiseAtiva.aberta', false);
+  const id = useId();
+  return <div className="eco-analise-ativa rounded-lg border border-eco-accent/40 bg-eco-accent/10 px-3 py-1 text-sm">
+    <button type="button" onClick={() => setAberta((v) => !v)} aria-expanded={aberta} aria-controls={id}
+      className="flex min-h-11 w-full items-center gap-2 text-left hover:text-eco-accent"
+      title={aberta ? 'Recolher a análise ativa' : 'Expandir a análise ativa'}>
+      <span className="shrink-0 font-mono text-[.68rem] uppercase tracking-[.12em] text-slate-300">Análise ativa</span>
+      <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
+        {colecoes.length > 0 && <>{colecoes.length.toLocaleString('pt-BR')} {colecoes.length === 1 ? 'coleção' : 'coleções'} · </>}
+        {totalDocs.toLocaleString('pt-BR')} documentos
+      </span>
+      <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-slate-400 transition-transform', !aberta && '-rotate-90')} />
+    </button>
+    {/* Sempre montado, para abrir e fechar com transição (`.eco-recolhivel`); fechado, inerte. */}
+    <div id={id} className="eco-recolhivel" data-aberta={aberta || undefined} {...(aberta ? {} : { inert: '' } as Record<string, string>)}>
+      <div className="min-h-0 overflow-hidden"><div className="pb-2">
+        {colecoes.length === 0
+          ? <p className="break-words text-eco-accent">{rotulo}</p>
+          : <ul className="max-h-48 space-y-1 overflow-y-auto overscroll-contain pr-1">
+            {colecoes.map((nome) => <li key={nome} className="break-words text-eco-accent">{nome}</li>)}
+          </ul>}
+        <RecorteAtivo compacto />
+      </div></div>
+    </div>
+  </div>;
+}
+
+const ICONES: Record<Rota, LucideIcon> = { dashboard: LayoutDashboard, busca: Search, avancada: Microscope };
+
+/** Aba de análise sem coleção carregada: o convite para escolher na Home. */
+export function ConviteColecao({ rota }: { rota: Rota }) {
+  const carregando = useEcoGradStore((s) => s.carregando);
+  const Icone = ICONES[rota];
+  // Há um convite por aba de análise no trilho: o id não pode se repetir.
+  const id = useId();
+  return <section aria-labelledby={id} className="card mx-auto mt-6 max-w-xl space-y-4 p-6 text-center sm:mt-12">
+    <Icone size={28} aria-hidden className="mx-auto text-eco-accent" />
+    <h1 id={id} className="text-2xl font-semibold tracking-tight">{PAGE_LABELS[rota]}</h1>
+    {carregando
+      ? <p role="status" className="text-sm text-slate-300">Carregando as coleções escolhidas…</p>
+      : <>
+        <p className="text-sm leading-relaxed text-slate-300">Escolha coleções na Home para explorar trabalhos, pessoas e temas aqui.</p>
+        <button type="button" className="btn btn-primary mx-auto" onClick={() => navigatePage('inicio')}>Escolher coleções <ArrowRight size={16} aria-hidden /></button>
+      </>}
+  </section>;
+}

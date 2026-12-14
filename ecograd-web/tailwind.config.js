@@ -5,15 +5,17 @@ export default {
   theme: {
     // Estética Scientata: cantos retos em tudo o que é superfície. `full` segue
     // redondo para pontos, avatares e interruptores, que são círculos por natureza.
+    // O estilo Cristal arredonda pelos `--raio-*` (src/estilos/cristal-tokens.css);
+    // sem ele as variáveis não existem e o canto volta a 0.
     borderRadius: {
       none: '0',
-      sm: '0',
-      DEFAULT: '0',
-      md: '0',
-      lg: '0',
-      xl: '0',
-      '2xl': '0',
-      '3xl': '0',
+      sm: 'var(--raio-controle, 0)',
+      DEFAULT: 'var(--raio-controle, 0)',
+      md: 'var(--raio-controle, 0)',
+      lg: 'var(--raio-controle, 0)',
+      xl: 'var(--raio-dialogo, 0)',
+      '2xl': 'var(--raio-janela, 0)',
+      '3xl': 'var(--raio-janela, 0)',
       full: '9999px',
     },
     extend: {

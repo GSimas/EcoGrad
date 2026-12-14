@@ -311,7 +311,8 @@ export function opcaoCoberturaTemporal(cobertura: CoberturaTemporal): EChartsOpt
         label: {
           show: true,
           fontSize: 9,
-          color: '#07110F',
+          // Sem cor fixa: o ECharts escolhe claro ou escuro pelo fundo de cada célula, que
+          // muda com o estilo (no Cristal o 100% é azul escuro e o preto sumia nele).
           formatter: (p: unknown) => {
             const v = (p as { data: [number, number, number | null] }).data[2];
             return v === null ? '' : String(v);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eraser, Layers, Send, Settings, Square, User } from 'lucide-react';
+import { Eraser, Layers, Maximize2, Minimize2, Send, Settings, Square, User, X } from 'lucide-react';
 import { ConfiguracaoIA } from '@/components/chat/ConfiguracaoIA';
 import { OfertaDeCortesia } from '@/components/chat/OfertaDeCortesia';
 import { JanelaRetratoUFSCao, RetratoUFSCao } from '@/components/chat/RetratoUFSCao';
@@ -41,7 +41,8 @@ const ETAPAS: Record<Etapa, string> = {
  * citação abre a obra no Motor de Busca. Sem índice no ar, a conversa volta às
  * respostas determinísticas do catálogo, como pede a decisão D1.
  */
-export function UFSCaoAcervo() {
+/** `aoFechar`/`aoAlternarCheia`: no painel flutuante, fechar e tela cheia entram no cabeçalho desta conversa. */
+export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoFechar?: () => void; cheia?: boolean; aoAlternarCheia?: () => void }) {
   const [conversa, setConversa] = useSessionField<RespostaAcervo[]>(CHAVE_CONVERSA_ACERVO, []);
   const [entrada, setEntrada] = useState('');
   const [perguntaAtual, setPerguntaAtual] = useState('');
@@ -108,6 +109,8 @@ export function UFSCaoAcervo() {
       </div>
       {conversa.length > 0 && !etapa && <button type="button" className="btn h-10 w-10 px-0" aria-label="Limpar conversa" title="Limpar conversa" onClick={() => { setConversa([]); setErro(null); }}><Eraser size={16} /></button>}
       {configurado && <button type="button" className="btn h-10 w-10 px-0" aria-pressed={configurando} aria-label="Provedor e chave de API" title="Provedor e chave de API" onClick={() => setConfigurando((v) => !v)}><Settings size={16} /></button>}
+      {aoAlternarCheia && <button type="button" className="btn h-10 w-10 px-0" aria-label={cheia ? 'Restaurar o tamanho do UFSCão' : 'Expandir o UFSCão para a tela cheia'} title={cheia ? 'Restaurar tamanho (Esc)' : 'Tela cheia'} onClick={aoAlternarCheia}>{cheia ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
+      {aoFechar && <button type="button" className="btn h-10 w-10 px-0" aria-label="Fechar o UFSCão" title="Fechar" onClick={aoFechar}><X size={16} /></button>}
     </div>
 
     {(!configurado || configurando) ? <div className="card space-y-3">

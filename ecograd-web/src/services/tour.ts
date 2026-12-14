@@ -68,7 +68,9 @@ function garantirVisivel(elemento: Element | undefined) {
  * tamanho zero. Nenhum visível devolve nada, e o passo é pulado.
  */
 const alvoVisivel = (seletor: string) => () =>
-  [...document.querySelectorAll(seletor)].find((e) => e.getClientRects().length > 0) as Element;
+  // Fora de `[inert]`: as abas guardadas no trilho têm os mesmos botões (o
+  // cabeçalho com o Panorama, por exemplo), com caixa, mas fora da tela.
+  [...document.querySelectorAll(seletor)].find((e) => e.getClientRects().length > 0 && !e.closest('[inert]')) as Element;
 
 
 export interface OpcoesTour {
@@ -100,7 +102,7 @@ export async function iniciarTour({ reduzir, colecaoDemo, aoTerminar }: OpcoesTo
 
   const passos = passosDoTour({
     temAnalise: tinhaAnalise || !!colecaoDemo,
-    // Mesmo limiar do `lg:` do Tailwind, que é onde o painel lateral vira gaveta.
+    // Nenhum passo é só de tela larga hoje; o limiar é o `lg:` do Tailwind.
     estreito: window.innerWidth < 1024,
   });
   /** Cancela a espera do passo de ação em curso, se houver. */

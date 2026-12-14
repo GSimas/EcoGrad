@@ -118,6 +118,7 @@ export function calcularSimilaresRede(
       'Similaridade (%)': Math.round(jaccard * 10000) / 100,
       'Qtd. Traços': comuns.length,
       'Traços em Comum': comuns.sort((a, b) => a.localeCompare(b, 'pt-BR')).join(', '),
+      tracos: comuns.map((nome) => ({ nome, tipo: (tipos.get(nome) as TipoBusca | undefined) ?? null })),
       Nível: tipoNode === 'Documento' ? (niveisDocs.get(node) ?? 'Outros') : null,
       Tipo: tipoNode,
     });

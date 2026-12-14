@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro" data-look="glass">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Protótipo · Cristal · EcoGrad</title>
+<!-- Protótipo solto, fora do app e do build: só o `vite` em modo dev o serve (/prototipos/cristal.html). -->
+<script>if ('userAgentData' in navigator) document.documentElement.setAttribute('data-glass-ripple', '');</script>
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/manrope/index.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/dm-mono/400.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/instrument-serif/400-italic.css" />
+<style>
+/* ── Paleta do Minimal + as três trocas do Cristal (seção 3.1) e tokens do vidro (3.2) ── */
+:root {
+  --bg: #0d1329; --surface: #161c38; --surface-raised: #1b2244;
+  --text: #e6ebfd; --text-soft: #b7c2e6; --text-faint: #b7c2e6;
+  --line: #2b3562; --line-strong: #364273;
+  --accent: #a9bdff; --accent-strong: #c5d2ff; --accent-ink: #141b36;
+  --shadow: 0 32px 90px rgb(2 6 20 / 50%), 0 2px 10px rgb(2 6 20 / 30%);
+  --glass-tint: #ffffff; --glass-opacity: 5%; --glass-brightness: 84%;
+  --glass-dense-tint: #0a1240; --glass-dense-opacity: 46%;
+  --glass-rim: rgb(255 255 255 / 50%); --glass-sheen: 12%;
+  --glass-card: 6%; --glass-line: rgb(255 255 255 / 20%);
+  --glass-text-shadow: 0 1px 3px rgb(0 6 50 / 45%); --glass-scrim: 55%;
+  --glass-wall-0: #5a2be6; --glass-wall-1: #2a5cff; --glass-wall-2: #0a1e9e; --glass-wall-3: #040a3c;
+  --glass-wall-hi: #a6e4ff; --glass-wall-glow: #b79bff;
+  --radius-window: 22px; --radius-dialog: 24px; --radius-card: 16px; --radius-control: 10px; --radius-pill: 999px;
+  --motion-base: 220ms; --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  color-scheme: dark;
+}
+:root[data-tema="claro"] {
+  --bg: #f6f7fb; --surface: #fff; --surface-raised: #f1f4fb;
+  --text: #0b2574; --text-soft: #40558f; --text-faint: #40558f;
+  --line: #dbe3f8; --line-strong: #cad5f5;
+  --accent: #2342b8; --accent-strong: #1b3596; --accent-ink: #fff;
+  --shadow: 0 32px 90px rgb(11 37 116 / 16%), 0 2px 10px rgb(11 37 116 / 8%);
+  --glass-tint: #ffffff; --glass-opacity: 14%; --glass-brightness: 106%;
+  --glass-dense-tint: #ffffff; --glass-dense-opacity: 62%;
+  --glass-rim: rgb(255 255 255 / 85%); --glass-sheen: 30%;
+  --glass-card: 30%; --glass-line: rgb(11 37 116 / 14%);
+  --glass-text-shadow: none; --glass-scrim: 15%;
+  --glass-wall-0: #dbe7ff; --glass-wall-1: #b4ccff; --glass-wall-2: #9dbcff; --glass-wall-3: #8fb2ff;
+  --glass-wall-hi: #ffffff; --glass-wall-glow: #ffffff;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: 'Manrope Variable', Manrope, Arial, system-ui, sans-serif; color: var(--text);
+  background: var(--bg); line-height: 1.5;
+}
+.mono { font-family: 'DM Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; }
+.destaque { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; color: var(--accent); }
+
+/* ── Papel de parede (seção 4) ── */
+.fundo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.wallpaper { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.wall-glow { fill: var(--glass-wall-glow); opacity: .5; }
+.wall-back { fill: var(--glass-wall-2); opacity: .72; }
+.wall-edge, .wall-ridge, .wall-ring { fill: none; stroke: var(--glass-wall-hi); }
+.wall-edge { stroke: rgb(255 255 255 / 85%); stroke-width: 4; }
+.wall-ridge { stroke-opacity: .5; stroke-width: 2.5; }
+.wall-ring { stroke-opacity: .75; stroke-width: 5; }
+.wall-drift {
+  transform-box: fill-box; transform-origin: center;
+  animation:
+    wall-sway var(--sway) ease-in-out calc(var(--sway) / -2) infinite alternate,
+    wall-bob var(--bob) ease-in-out calc(var(--bob) / -3) infinite alternate;
+}
+@keyframes wall-sway { from { translate: calc(-1 * var(--x)) 0; } to { translate: var(--x) 0; } }
+@keyframes wall-bob {
+  from { transform: translateY(calc(-1 * var(--y))) rotate(calc(-1 * var(--turn))); }
+  to { transform: translateY(var(--y)) rotate(var(--turn)); }
+}
+@media (prefers-reduced-motion: reduce) { .wall-drift { animation: none; } }
+:root[data-parado] .wall-drift { animation-play-state: paused; }
+
+/* ── Barra de controle do protótipo (fora do teste: opaca) ── */
+.controle {
+  position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+  padding: .6rem 1rem; background: var(--surface); border-bottom: 1px solid var(--line); font-size: .85rem;
+}
+.controle strong { margin-right: auto; }
+.controle button, .controle select {
+  font: inherit; color: var(--text); background: var(--surface-raised); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control); padding: .35rem .7rem; cursor: pointer;
+}
+
+/* ── Colunas ── */
+.colunas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; padding: 1.25rem; }
+:root[data-so] .colunas { grid-template-columns: minmax(0, 1fr); max-width: 980px; margin: 0 auto; }
+:root[data-so="A"] .col:not(.col-a), :root[data-so="B"] .col:not(.col-b), :root[data-so="C"] .col:not(.col-c) { display: none; }
+.col { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.col > h2 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -.02em; text-shadow: 0 1px 6px var(--bg); }
+.col > h2 small { display: block; font-weight: 400; color: var(--text-soft); font-size: .78rem; }
+.rotulo { margin: 0 0 .35rem; color: var(--text); text-shadow: 0 1px 4px var(--bg); }
+
+/* Peças (formas do EcoGrad, cantos do Minimal) */
+.peca { border: 1px solid var(--line-strong); color: var(--text); }
+.grupo { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--radius-pill); }
+.grupo span { text-align: center; padding: .45rem; border-radius: var(--radius-pill); font-size: .85rem; font-weight: 600; }
+.grupo span[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+.busca { display: flex; gap: .5rem; align-items: center; padding: .55rem .55rem .55rem 1rem; border-radius: var(--radius-control); }
+.busca .campo-txt { flex: 1; color: var(--text-soft); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.busca .acao { background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-control); padding: .4rem .8rem; font-weight: 700; font-size: .85rem; text-shadow: none; }
+.menu { border-radius: var(--radius-control); padding: .35rem; font-size: .85rem; }
+.menu div { padding: .45rem .6rem; border-radius: 8px; }
+.menu div:first-child { color: var(--accent); }
+.menu small { color: var(--text-soft); }
+.lateral { border-radius: var(--radius-window); padding: .8rem; display: grid; gap: .35rem; font-size: .88rem; }
+.lateral .marca { display: flex; gap: .55rem; align-items: center; font-weight: 700; padding-bottom: .4rem; }
+.lateral .marca img { width: 28px; height: 28px; }
+.lateral .item { padding: .45rem .7rem; border-radius: var(--radius-control); border: 1px solid transparent; }
+.lateral .item.ativo { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.lateral .faint { color: var(--text-faint); font-size: .78rem; }
+.fab { align-self: flex-end; border-radius: var(--radius-pill); padding: .65rem 1.1rem; font-weight: 700; font-size: .88rem; }
+
+/* Cena da janela: véu de --bg atrás e a janela por cima */
+.cena { position: relative; border-radius: var(--radius-window); padding: 1rem; isolation: isolate; }
+.cena::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+  background: color-mix(in srgb, var(--bg) var(--glass-scrim), transparent); }
+.janela { border-radius: var(--radius-dialog); overflow: hidden; box-shadow: var(--shadow); }
+.janela header { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1rem; border-bottom: 1px solid var(--line-strong); }
+.janela header b { font-size: 1rem; }
+.janela .corpo { padding: 1rem; display: grid; gap: .75rem; }
+.janela p { margin: 0; font-size: .88rem; color: var(--text-soft); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; }
+.cartao { background: var(--card-surface, var(--surface)); border: 1px solid var(--line); border-radius: var(--radius-card); padding: .6rem .7rem; }
+.cartao b { display: block; font-size: 1.35rem; letter-spacing: -.03em; }
+.cartao span { color: var(--text-faint); }
+.ancora { color: var(--accent); font-weight: 600; font-size: .85rem; }
+
+/* ── Receita A · Fosco ── */
+.col-a [data-glass] {
+  background: rgb(16 24 70 / 34%);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8) brightness(.75); backdrop-filter: blur(40px) saturate(1.8) brightness(.75);
+  border-color: var(--glass-rim);
+}
+:root[data-tema="claro"] .col-a [data-glass] {
+  background: rgb(255 255 255 / 55%);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+}
+
+/* ── Receita B · Cristalino (tokens da seção 3, material da 3.3) ── */
+.col-b [data-glass] {
+  --glass-filter: blur(var(--glass-blur, 4px)) saturate(1.6) brightness(var(--glass-brightness, 100%));
+  border-color: var(--glass-rim, var(--line-strong));
+  background:
+    linear-gradient(rgb(255 255 255 / var(--glass-sheen, 0%)), rgb(255 255 255 / 0%) 28px),
+    color-mix(in srgb, var(--glass-tint, var(--surface)) var(--glass-opacity, 100%), transparent);
+  text-shadow: var(--glass-text-shadow, none);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+}
+.col-b .janela[data-glass], .col-b .lateral[data-glass] { --glass-blur: 10px; }
+@media (min-width: 768px) {
+  :root[data-glass-ripple]:not([data-sem-ondulacao]) .col-b [data-glass] {
+    --glass-filter: url("#glass-ripple") blur(var(--glass-blur, 4px)) saturate(1.6) brightness(var(--glass-brightness, 100%));
+  }
+}
+.col-b [data-glass][data-denso], .col-b [data-glass] [data-glass] {
+  --glass-filter: blur(24px) saturate(1.6);
+  --glass-tint: var(--glass-dense-tint);
+  --glass-opacity: var(--glass-dense-opacity);
+}
+.col-b .fab[data-glass] { --glass-opacity: calc(var(--glass-dense-opacity) + 30%); color: var(--accent); box-shadow: 0 0 0 1px var(--glass-rim), var(--shadow); }
+/* Conteúdo sobre o vidro: cartão é tinta, não vidro. */
+.col-b .janela .corpo, .col-a .janela .corpo, .col-c .janela .corpo {
+  --card-surface: rgb(255 255 255 / var(--glass-card));
+  --line: var(--glass-line); --line-strong: var(--glass-line);
+}
+.col-b .janela .corpo { text-shadow: var(--glass-text-shadow); }
+/* Janela de B: o vidro no ::before (como no app), a barra de título é vidro denso sobre ele. */
+.col-b .janela[data-glass] { position: relative; z-index: 1; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.col-b .janela[data-glass]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background:
+    linear-gradient(rgb(255 255 255 / var(--glass-sheen, 0%)), rgb(255 255 255 / 0%) 28px),
+    color-mix(in srgb, var(--glass-tint) var(--glass-opacity), transparent);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+}
+
+/* ── Receita C · Fumê azul (texto sempre claro) ── */
+.col-c [data-glass] {
+  --text: #e6ebfd; --text-soft: #b7c2e6; --text-faint: #b7c2e6; --accent: #a9bdff; --accent-ink: #141b36;
+  color: var(--text);
+  background: rgb(10 18 104 / 36%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(.86); backdrop-filter: blur(18px) saturate(1.6) brightness(.86);
+  border-color: var(--glass-rim);
+}
+:root[data-tema="claro"] .col-c [data-glass] {
+  background: rgb(14 40 156 / 48%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(.8); backdrop-filter: blur(18px) saturate(1.6) brightness(.8);
+}
+.col-c [data-glass] [data-glass] { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Contraste medido, por coluna */
+.medidas { font-size: .78rem; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--line); padding: .6rem .75rem; color: var(--text); }
+.medidas table { width: 100%; border-collapse: collapse; }
+.medidas td, .medidas th { text-align: left; padding: .12rem .25rem; font-weight: 400; }
+.medidas th { color: var(--text-soft); }
+.medidas .ruim { color: #c0392b; font-weight: 700; }
+:root:not([data-tema="claro"]) .medidas .ruim { color: #ff9b8a; }
+.medidas p { margin: .4rem 0 0; color: var(--text-soft); }
+
+@media (max-width: 900px) { .colunas { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="glass-ripple" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed="11" result="noise" />
+    <feGaussianBlur in="noise" stdDeviation="3" result="soft" />
+    <feDisplacementMap in="SourceGraphic" in2="soft" scale="70" xChannelSelector="R" yChannelSelector="G" />
+  </filter>
+</svg>
+<div class="fundo" aria-hidden="true">
+<svg class="wallpaper" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="glass-wall-sky" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" style="stop-color:var(--glass-wall-0)" /><stop offset="1" style="stop-color:var(--glass-wall-1)" />
+    </linearGradient>
+    <linearGradient id="glass-wall-sail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--glass-wall-1)" /><stop offset="0.5" style="stop-color:var(--glass-wall-hi)" />
+      <stop offset="1" style="stop-color:var(--glass-wall-1)" />
+    </linearGradient>
+    <linearGradient id="glass-wall-fold" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" style="stop-color:var(--glass-wall-2)" /><stop offset="1" style="stop-color:var(--glass-wall-3)" />
+    </linearGradient>
+    <radialGradient id="glass-wall-ball" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="white" /><stop offset="0.35" style="stop-color:var(--glass-wall-hi)" />
+      <stop offset="1" style="stop-color:var(--glass-wall-2)" />
+    </radialGradient>
+    <filter id="glass-wall-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="46" /></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#glass-wall-sky)" />
+  <ellipse cx="300" cy="150" rx="420" ry="170" class="wall-glow" filter="url(#glass-wall-soft)" />
+  <g class="wall-drift" style="--x:44px;--y:18px;--sway:29s;--bob:19s;--turn:0deg">
+    <path d="M-60,430 C240,330 520,560 830,420 C1110,300 1330,190 1660,90 L1660,960 L-60,960 Z" class="wall-back" />
+  </g>
+  <g class="wall-drift" style="--x:24px;--y:14px;--sway:31s;--bob:23s;--turn:1deg">
+    <path d="M420,960 C760,800 1100,520 1660,250 L1660,520 C1250,680 1000,850 800,960 Z" fill="url(#glass-wall-sail)" />
+    <path d="M420,960 C760,800 1100,520 1660,250" class="wall-edge" />
+  </g>
+  <g class="wall-drift" style="--x:-46px;--y:16px;--sway:25s;--bob:17s;--turn:0deg">
+    <path d="M-60,640 C300,540 620,850 1000,720 C1300,620 1480,660 1660,580 L1660,960 L-60,960 Z" fill="url(#glass-wall-fold)" />
+    <path d="M-60,640 C300,540 620,850 1000,720 C1300,620 1480,660 1660,580" class="wall-ridge" />
+  </g>
+  <circle cx="300" cy="290" r="110" fill="url(#glass-wall-ball)" class="wall-drift" style="--x:26px;--y:36px;--sway:17s;--bob:11s;--turn:0deg" />
+  <circle cx="1345" cy="330" r="92" fill="url(#glass-wall-ball)" class="wall-drift" style="--x:-22px;--y:32px;--sway:19s;--bob:13s;--turn:0deg" />
+  <circle cx="1090" cy="805" r="66" fill="url(#glass-wall-ball)" class="wall-drift" style="--x:28px;--y:-26px;--sway:13s;--bob:9s;--turn:0deg" />
+  <circle cx="900" cy="225" r="38" fill="url(#glass-wall-ball)" class="wall-drift" style="--x:-30px;--y:24px;--sway:15s;--bob:10s;--turn:0deg" />
+  <g class="wall-drift" style="--x:20px;--y:-20px;--sway:23s;--bob:29s;--turn:8deg">
+    <circle cx="1230" cy="650" r="150" class="wall-ring" />
+  </g>
+</svg>
+</div>
+
+<div class="controle" role="toolbar" aria-label="Controles do protótipo">
+  <strong>Cristal · protótipo de receitas</strong>
+  <button type="button" id="tema">Tema: escuro</button>
+  <select id="so" aria-label="Receitas visíveis">
+    <option value="">Lado a lado</option><option value="A">Só A · Fosco</option>
+    <option value="B">Só B · Cristalino</option><option value="C">Só C · Fumê azul</option>
+  </select>
+  <button type="button" id="parar" aria-pressed="false">Parar papel de parede</button>
+  <button type="button" id="ondulacao" aria-pressed="true">Ondulação (B): ligada</button>
+</div>
+
+<main class="colunas" id="colunas"></main>
+
+<template id="pecas">
+  <h2></h2>
+  <div>
+    <p class="mono rotulo">Página inicial · sem véu</p>
+    <div class="grupo peca" data-glass role="radiogroup" aria-label="Modo"><span aria-checked="true">Buscar</span><span aria-checked="false">Conversar</span></div>
+  </div>
+  <div class="busca peca" data-glass><span class="campo-txt">Título, autor, orientador, palavra-chave, macrotema…</span><span class="acao">Carregar</span></div>
+  <div class="menu peca" data-glass data-denso role="menu" aria-label="Resultados">
+    <div>Ecologia do conhecimento <small>· tema · 312 trabalhos</small></div>
+    <div>Gestão do Conhecimento <small>· programa · 1.204</small></div>
+    <div>Pacheco, Roberto C. S. <small>· orientador · 88</small></div>
+  </div>
+  <button type="button" class="fab peca" data-glass>UFSCão</button>
+  <div>
+    <p class="mono rotulo">Barra lateral</p>
+    <nav class="lateral peca" data-glass aria-label="Análise">
+      <div class="marca"><img src="/ecograd-logo.svg" alt="" />EcoGrad <span class="mono faint">UFSC</span></div>
+      <div class="item ativo">Dashboard</div><div class="item">Motor de Busca</div><div class="item">Análise Avançada</div>
+      <div class="faint">Análise ativa: PPGEGC · 1.204 trabalhos</div>
+    </nav>
+  </div>
+  <div>
+    <p class="mono rotulo">Janela aberta · com véu</p>
+    <div class="cena">
+      <section class="janela peca" data-glass aria-label="Panorama do acervo">
+        <header data-glass><b>Panorama do acervo</b><span class="ancora">Fechar</span></header>
+        <div class="corpo">
+          <p>Distribuição dos trabalhos por ano, nível e programa. Os números abaixo valem para as coleções carregadas.</p>
+          <div class="kpis">
+            <div class="cartao"><span class="mono">Trabalhos</span><b>1.204</b></div>
+            <div class="cartao"><span class="mono">Orientadores</span><b>187</b></div>
+            <div class="cartao"><span class="mono">Temas</span><b>2.931</b></div>
+          </div>
+          <span class="ancora">Abrir o dossiê do programa →</span>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="medidas"></div>
+</template>
+
+<script type="module">
+import { medir, RECEITAS } from './cristal-contraste.mjs';
+const raiz = document.documentElement;
+const colunas = document.getElementById('colunas');
+const SUB = { A: 'desfoque 40 px, tinta forte', B: 'a do Lab: tinta 5 % / 14 %, ondulação', C: 'desfoque 18 px, tinta azul, texto sempre claro' };
+for (const id of ['A', 'B', 'C']) {
+  const col = document.createElement('section');
+  col.className = `col col-${id.toLowerCase()}`;
+  col.append(document.getElementById('pecas').content.cloneNode(true));
+  col.querySelector('h2').innerHTML = `${id} · ${RECEITAS[id].nome}<small>${SUB[id]}</small>`;
+  col.setAttribute('aria-label', `Receita ${id}, ${RECEITAS[id].nome}`);
+  colunas.append(col);
+}
+const f = (v) => v.toFixed(2).replace('.', ',');
+const cel = (v, meta) => `<td class="${v < meta ? 'ruim' : ''}">${f(v)}</td>`;
+function medidas() {
+  const tema = raiz.dataset.tema;
+  for (const id of ['A', 'B', 'C']) {
+    const m = medir(id, tema);
+    const linhas = Object.entries(m).filter(([k]) => k !== 'pontoClaro' && k !== 'diretoNoPapel').map(([sup, g]) => {
+      const outras = sup.startsWith('início') ? 3 : 4.5; // seção 6: na inicial, sem véu, as demais tintas a 3:1
+      return `<tr><th>${sup}</th>${cel(g.base.text.v, 4.5)}${cel(g.base.soft.v, outras)}${cel(g.base.accent.v, outras)}${cel(g.realces.text.v, 4.5)}</tr>`;
+    }).join('');
+    const pc = Object.entries(m.pontoClaro).map(([k, v]) => `${k === 'branco' ? 'branco' : 'realce'} <b>${f(v)}:1</b>`).join(' · ');
+    document.querySelector(`.col-${id.toLowerCase()} .medidas`).innerHTML =
+      `<b>Texto principal no ponto mais claro (sem véu):</b> ${pc}
+       <table><tr><th></th><th>texto</th><th>suave</th><th>destaque</th><th>texto/realce</th></tr>${linhas}</table>
+       <p>Pior caso por tom liso do papel (wall-0…3${tema === 'claro' ? ', hi' : ''}); “realce” = wall-hi e branco do centro das esferas. Vermelho: abaixo da meta da seção 6.</p>`;
+  }
+}
+const botaoTema = document.getElementById('tema');
+botaoTema.onclick = () => { raiz.dataset.tema = raiz.dataset.tema === 'claro' ? 'escuro' : 'claro'; botaoTema.textContent = `Tema: ${raiz.dataset.tema}`; medidas(); };
+document.getElementById('so').onchange = (e) => { if (e.target.value) raiz.dataset.so = e.target.value; else delete raiz.dataset.so; };
+const parar = document.getElementById('parar');
+parar.onclick = () => { const p = raiz.toggleAttribute('data-parado'); parar.setAttribute('aria-pressed', String(p)); };
+const ond = document.getElementById('ondulacao');
+if (!raiz.hasAttribute('data-glass-ripple')) { ond.disabled = true; ond.textContent = 'Ondulação: indisponível neste navegador'; }
+ond.onclick = () => { const sem = raiz.toggleAttribute('data-sem-ondulacao'); ond.setAttribute('aria-pressed', String(!sem)); ond.textContent = `Ondulação (B): ${sem ? 'desligada' : 'ligada'}`; };
+medidas();
+</script>
+</body>
+</html>

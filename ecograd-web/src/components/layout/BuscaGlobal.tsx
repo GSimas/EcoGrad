@@ -291,7 +291,7 @@ export function BuscaGlobal() {
         {/* Ações à direita, sempre montadas: aparecer e sumir mudaria a largura do campo. */}
         <div className="flex items-start gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+            <Search size={18} className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-slate-500" aria-hidden="true" />
             <input
               id={campoId}
               role="combobox"
@@ -310,6 +310,7 @@ export function BuscaGlobal() {
               onBlur={() => setAberta(false)}
               onKeyDown={teclar}
               disabled={carregando}
+              data-glass
               className="input pl-10 disabled:cursor-not-allowed disabled:opacity-60"
             />
             {/* Anel que confirma a escolha: remontado a cada seleção para reiniciar a animação. */}
@@ -326,8 +327,10 @@ export function BuscaGlobal() {
             rotulo={<span className="sr-only sm:not-sr-only">Unificar</span>} />
         </div>
 
+        {/* `data-acima-da-barra`: o trilho sobe acima da barra e do UFSCão enquanto a lista
+            está aberta (navegacao.css); o z-35 sozinho fica preso no contexto do trilho. */}
         {visivel && (
-          <ul id={listaId} role="listbox" aria-multiselectable="true" aria-label="Resultados em todo o acervo" className="eco-vidro absolute left-0 right-0 top-full z-30 mt-1 max-h-96 overflow-auto rounded-lg border border-eco-border p-1 shadow-xl">
+          <ul id={listaId} data-acima-da-barra role="listbox" aria-multiselectable="true" aria-label="Resultados em todo o acervo" data-glass="denso" className="eco-vidro absolute left-0 right-0 top-full z-[35] mt-1 max-h-96 overflow-auto rounded-lg border border-eco-border p-1 shadow-xl">
             {resultados.map((o, i) => {
               const marcado = marcados.has(o.chave);
               return (

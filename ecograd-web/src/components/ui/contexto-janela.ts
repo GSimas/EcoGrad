@@ -10,3 +10,9 @@ import { createContext, useContext } from 'react';
  */
 export const EmJanela = createContext(false);
 export const useEmJanela = () => useContext(EmJanela);
+
+/**
+ * Lugar no cabeçalho da `Janela`, à esquerda do "X": a dica "i" do bloco vai
+ * para lá por portal, em vez de ficar sozinha no alto do corpo.
+ */
+export const CabecalhoDaJanela = createContext<HTMLElement | null>(null);

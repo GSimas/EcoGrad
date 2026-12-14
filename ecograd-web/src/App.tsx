@@ -1,12 +1,17 @@
 import { NavigationHistory, UnknownPage } from '@/components/layout/NavigationHistory';
-import type { Page } from '@/lib/navigation';
+import { abaDaPagina, type Aba, type Page } from '@/lib/navigation';
 import { useNavigation } from '@/services/navigation';
 import { useNavigationPosition } from '@/hooks/useNavigationPosition';
 import { SessionStatus } from '@/components/layout/SessionStatus';
-import { Suspense, useDeferredValue, useEffect } from 'react';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { Suspense, useDeferredValue, useEffect, type ReactNode } from 'react';
+import { BarraInferior } from '@/components/layout/BarraInferior';
+import { CabecalhoDaPagina, ConviteColecao } from '@/components/layout/CabecalhoDaPagina';
+import { TrilhoDeAbas } from '@/components/layout/TrilhoDeAbas';
+import { OfertaDeExemplo, useTourGuiado } from '@/components/layout/TourGuiado';
 import { Apresentacao } from '@/components/layout/Apresentacao';
 import { FundoDinamico, VeuDoFundo } from '@/components/layout/FundoDinamico';
+import { PapelDeParede } from '@/components/layout/PapelDeParede';
+import { useAparencia } from '@/services/aparencia';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
 import { AtividadesIA } from '@/components/ui/AtividadesIA';
 import { PainelAtividades } from '@/components/ui/Atividade';
@@ -37,7 +42,6 @@ export default function App() {
    */
   const page = useDeferredValue(paginaPedida);
   const dadosNaTela = useDeferredValue(dadosCarregados);
-  const rota = page;
   const docs = useEcoGradStore((s) => s.docs);
   const statusSNA = useEcoGradStore((s) => s.statusSNA);
   const carregando = useEcoGradStore((s) => s.carregando);
@@ -68,60 +72,66 @@ export default function App() {
     return () => window.cancelIdleCallback(id);
   }, [carregando, dadosCarregados]);
   const conteudoRef = useNavigationPosition(page);
+  // O tour vive aqui, montado o tempo todo: ele navega entre as abas, e um tour
+  // preso a uma página morreria quando ela saísse da tela.
+  const tour = useTourGuiado();
 
-  // A apresentação ocupa a tela inteira e é onde as coleções são escolhidas: sem
-  // base carregada não há o que a sidebar mostre. `selecao` é uma rota aposentada
-  // que sobrevive só para não quebrar links antigos.
-  // Um desenho só, na mesma posição da árvore nas duas telas: o React o mantém
-  // montado ao entrar e sair da apresentação, e o fundo segue em movimento em
-  // vez de sumir e recomeçar com outro sorteio de pontos e outro worker.
-  const fundo = <FundoDinamico className="fixed inset-0" veu={false} />;
-  if (page === 'inicio' || page === 'selecao' || (!dadosNaTela && page !== 'nao-encontrada')) {
-    return <>{fundo}
-      {/* Coluna flex: a apresentação cresce para ocupar a altura livre, o que
-          mantém os atalhos ancorados no rodapé sem criar rolagem artificial. */}
-      <main ref={conteudoRef} tabIndex={-1} aria-label="Conteúdo principal" className="relative flex h-screen flex-col overflow-y-auto">
-        {/* `fixed`: a apresentação rola dentro do próprio main, e um véu absoluto
-            rolaria junto, descolando do enquadramento. */}
-        <VeuDoFundo className="fixed inset-0" />
-        <PainelAtividades />
-        <AtividadesIA />
-        <LimiteDeErro rotulo="a apresentação"><Apresentacao /></LimiteDeErro>
-      </main>
-    </>;
-  }
+  // Um desenho só, na mesma posição da árvore em todas as abas: o React o mantém
+  // montado ao trocar de aba, e o fundo segue em movimento em vez de sumir e
+  // recomeçar com outro sorteio de pontos e outro worker.
+  // No estilo Cristal o desenho é o papel de parede (sem worker nem canvas); fora
+  // da Home, onde as páginas de análise escrevem direto no fundo, fica em repouso.
+  const cristal = useAparencia((s) => s.estilo === 'cristal');
+  const aba = abaDaPagina(paginaPedida);
+  const papel = cristal ? <PapelDeParede repouso={aba !== 'inicio'} /> : null;
+  const fundo = cristal ? null : <FundoDinamico className="fixed inset-0" veu={false} />;
+  const analysisId = useEcoGradStore((s) => s.analysisId);
 
-  return <>{fundo}
-    <div className="flex h-dvh flex-col overflow-hidden lg:flex-row">
-      <a href="#conteudo-principal" onClick={(e) => { e.preventDefault(); conteudoRef.current?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-eco-action focus:p-3 focus:text-eco-on-action">Pular para o conteúdo</a>
-      <Sidebar />
-      {/* `relative` contém os textos sr-only (absolutos) na rolagem do main; sem isso eles esticam a página e sobra fundo vazio. */}
-      {/* O véu fica num contêiner próprio, ao lado da lateral (que já tem o seu):
-          `absolute` o prende à área de conteúdo, sem rolar junto com ela. */}
-      <div className="relative min-h-0 min-w-0 flex-1">
-      <VeuDoFundo className="absolute inset-0" />
-      <main id="conteudo-principal" tabIndex={-1} aria-label="Conteúdo principal" ref={conteudoRef} className="relative h-full min-w-0 overflow-y-auto focus:outline-none">
-        <SessionStatus />
-        <PainelAtividades />
-        <AtividadesIA />
-        <NavigationHistory />
-        {page === 'nao-encontrada' ? <UnknownPage /> : (
-          // `min-h-full` (e não `h-full`): com altura fixa em 100%, o conteúdo
-          // que transborda escapa da caixa e o `padding-bottom` fica desenhado
-          // uma tela acima do fim real — o respiro simplesmente não aparece.
-          // `pb-24` também deixa o fim da página livre do botão do UFSCão.
-          <div key={rota} className="eco-page-enter mx-auto min-h-full w-full min-w-0 max-w-[1400px] px-3 pb-24 pt-4 sm:px-6 lg:px-8 lg:pt-8">
-            <PaginaDeAnalise rota={rota} />
-          </div>
-        )}
-      </main>
-      </div>
-      {dadosCarregados && <LimiteDeErro rotulo="o UFSCão" aoTentarDeNovo={CONSULTOR.renovar}>
-        {/* Sem fallback: o botão flutuante aparece quando o pedaço chega (em geral já chegou). */}
-        <Suspense fallback={null}><CONSULTOR.Componente /></Suspense>
-      </LimiteDeErro>}
+  const conteudo = (a: Aba) => {
+    if (a === 'inicio') return page === 'nao-encontrada'
+      ? <Moldura><UnknownPage /></Moldura>
+      : <LimiteDeErro rotulo="a apresentação"><Apresentacao tour={tour} /></LimiteDeErro>;
+    return <Moldura>
+      {!dadosNaTela ? <ConviteColecao rota={a} /> : <PaginaDeAnalise rota={a} />}
+    </Moldura>;
+  };
+
+  // `.eco-fundo ~ *` torna relativos os irmãos do fundo e do véu (para ficarem por
+  // cima deles). Por isso tudo vai num contêiner, e o véu num seu: a barra inferior
+  // e o botão do UFSCão, irmãos do véu, deixariam de ser `fixed`.
+  return <>{papel}{fundo}
+    <div className="relative h-dvh">
+    {/* `fixed`: o conteúdo rola dentro das abas, e um véu absoluto rolaria junto. */}
+    <div aria-hidden="true" className="fixed inset-0"><VeuDoFundo className="absolute inset-0" /></div>
+    {/* O trilho anda no clique (`paginaPedida`); a página nova monta adiada (`page`). */}
+    <TrilhoDeAbas atual={aba} montar={abaDaPagina(page)} geracao={analysisId} refAtual={conteudoRef}
+      comCabecalho={aba !== 'inicio' || paginaPedida === 'nao-encontrada'}
+      cabecalho={<div className="mx-auto w-full max-w-[1400px] px-3 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+        <CabecalhoDaPagina page={aba === 'inicio' ? paginaPedida : aba} aoFazerTour={tour.comecar} />
+      </div>}
+      topo={<><PainelAtividades /><AtividadesIA /></>} conteudo={conteudo} />
+    <BarraInferior />
+    <OfertaDeExemplo tour={tour} />
+    {/* Sem coleção, o UFSCão conversa sobre o acervo inteiro; com coleção, sobre a análise. */}
+    <LimiteDeErro rotulo="o UFSCão" aoTentarDeNovo={CONSULTOR.renovar}>
+      {/* Sem fallback: o botão flutuante aparece quando o pedaço chega (em geral já chegou). */}
+      <Suspense fallback={null}><CONSULTOR.Componente acervo={!dadosCarregados} /></Suspense>
+    </LimiteDeErro>
     </div>
   </>;
+}
+
+/**
+ * Tudo que não é a Home: avisos da sessão e do histórico, e a página (o cabeçalho fica acima do trilho).
+ * `shrink-0`: numa coluna flex o item encolheria até o `min-h-full`, e o conteúdo que
+ * transborda escaparia da caixa sem rolagem completa.
+ */
+function Moldura({ children }: { children: ReactNode }) {
+  return <div className="mx-auto min-h-full w-full min-w-0 max-w-[1400px] shrink-0 px-3 sm:px-6 lg:px-8">
+    <SessionStatus />
+    <NavigationHistory />
+    {children}
+  </div>;
 }
 
 /**

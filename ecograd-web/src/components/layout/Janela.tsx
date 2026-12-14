@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
+import { useAbaAtiva } from './TrilhoDeAbas';
+import { CabecalhoDaJanela } from '@/components/ui/contexto-janela';
 
 /**
  * Confirmação de ação destrutiva na estética do EcoGrad.
@@ -28,25 +30,50 @@ export function Confirmacao({ aberta, onOpenChange, titulo, descricao, rotulo = 
   </Janela>;
 }
 
-export function Janela({ titulo, descricao, children, trigger, aberta, onOpenChange, larga = false }: {
-  titulo: string; descricao?: string; children: ReactNode; trigger?: ReactNode;
+export function Janela({ titulo, destaque, descricao, children, trigger, aberta, onOpenChange, larga = false }: {
+  titulo: string; /** O item a que a janela se refere, em itálico depois do título. */ destaque?: string; descricao?: string; children: ReactNode; trigger?: ReactNode;
   aberta?: boolean; onOpenChange?: (value: boolean) => void; larga?: boolean;
 }) {
-  return <Dialog.Root open={aberta} onOpenChange={onOpenChange}>
+  // Sempre controlada por dentro, para fechar quando a aba em que mora sai da tela:
+  // a aba continua montada no trilho, e a janela ficaria por cima da aba nova.
+  const [interna, setInterna] = useState(false);
+  const aberto = aberta ?? interna;
+  const mudar = (valor: boolean) => { if (aberta === undefined) setInterna(valor); onOpenChange?.(valor); };
+  const abaAtiva = useAbaAtiva();
+  const [acoes, setAcoes] = useState<HTMLDivElement | null>(null);
+  const fechar = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!abaAtiva && aberto) mudar(false); }, [abaAtiva]);
+  return <Dialog.Root open={aberto} onOpenChange={mudar}>
     {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
     <Dialog.Portal>
-      <Dialog.Overlay className="eco-dialog-overlay fixed inset-0 z-40 bg-black/70" />
+      <Dialog.Overlay data-veu={larga ? 'janela' : 'dialogo'} className="eco-dialog-overlay fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
       {/* Sem descrição, `aria-describedby` indefinido diz ao Radix que a ausência é proposital. */}
-      <Dialog.Content aria-modal="true" {...(descricao ? {} : { 'aria-describedby': undefined })} className={`eco-dialog-content fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-eco-border bg-eco-bg shadow-xl ${larga ? 'max-w-6xl' : 'max-w-lg'}`}>
-        <header className="flex shrink-0 items-start gap-3 border-b border-eco-border p-4">
+      {/* Cristal: a larga é vidro de janela, a pequena é diálogo (vidro denso); o vidro vai na camada ::before. */}
+      {/* O foco inicial fica no "X", como antes: na dica "i" do cabeçalho ele abriria o balão. */}
+      <Dialog.Content onOpenAutoFocus={(e) => { e.preventDefault(); fechar.current?.focus(); }} aria-modal="true" data-glass={larga ? 'janela' : 'denso'} data-app-window {...(descricao ? {} : { 'aria-describedby': undefined })} className={`eco-dialog-content fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-eco-border bg-eco-bg shadow-xl ${larga ? 'h-[92dvh] max-w-6xl' : 'max-w-lg'}`}>
+        <header data-glass className="flex shrink-0 items-start gap-3 border-b border-eco-border p-4">
           <div className="min-w-0 flex-1">
-            <Dialog.Title className="text-lg font-semibold text-slate-100">{titulo}</Dialog.Title>
+            <Dialog.Title className="text-lg font-semibold text-slate-100">{titulo}{destaque && <> <em>{destaque}</em></>}</Dialog.Title>
             {descricao && <Dialog.Description className="mt-1 text-sm text-slate-400">{descricao}</Dialog.Description>}
           </div>
-          <Dialog.Close className="btn h-11 w-11 shrink-0 px-0" aria-label={`Fechar ${titulo}`}><X size={20} /></Dialog.Close>
+          {/* Ações do bloco (a dica "i" de `CabecalhoBloco`) entram aqui por portal, ao lado do "X". */}
+          <div ref={setAcoes} className="flex shrink-0 items-center gap-2 empty:hidden" />
+          <Dialog.Close ref={fechar} className="btn h-11 w-11 shrink-0 px-0" aria-label={`Fechar ${titulo}${destaque ? ` ${destaque}` : ''}`}><X size={20} /></Dialog.Close>
         </header>
-        <div className="min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5">{children}</div>
+        {/* Larga com altura fixa e rolagem com a calha reservada: trocar de aba não mexe no tamanho da janela. */}
+        <div data-sobre-vidro className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [scrollbar-gutter:stable] sm:p-5"><CabecalhoDaJanela.Provider value={acoes}>{children}</CabecalhoDaJanela.Provider></div>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;
+}
+
+/**
+ * Título de seção das janelas de texto (Sobre, uso de IA): o ícone dá a cada
+ * bloco um marco visual para quem percorre a janela sem ler tudo.
+ */
+export function TituloSecao({ icone: Icone, children }: { icone: LucideIcon; children: ReactNode }) {
+  return <h3 className="flex items-center gap-2 text-base font-semibold text-slate-100">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Icone size={15} aria-hidden /></span>
+    {children}
+  </h3>;
 }

@@ -5,9 +5,15 @@ export type Fonte = 'sem-serifa' | 'serifada' | 'dislexica';
 export type Tamanho = 'pequeno' | 'medio' | 'grande';
 export type Movimento = 'sistema' | 'reduzido';
 export type Contraste = 'padrao' | 'alto';
-type Preferencias = { tema: Tema; fonte: Fonte; tamanho: Tamanho; movimento: Movimento; contraste: Contraste };
+/**
+ * Estilo visual: Cristal (o de partida, moldura de vidro translúcido, `data-look="glass"`)
+ * ou Verde Luminoso (o visual original, painéis opacos sobre a malha). O antigo valor
+ * gravado `padrao` cai no Cristal, como qualquer valor desconhecido.
+ */
+export type Estilo = 'cristal' | 'verde';
+type Preferencias = { tema: Tema; fonte: Fonte; tamanho: Tamanho; movimento: Movimento; contraste: Contraste; estilo: Estilo };
 const CHAVE = 'ecograd.aparencia.v1';
-const padrao: Preferencias = { tema: 'escuro', fonte: 'sem-serifa', tamanho: 'medio', movimento: 'sistema', contraste: 'padrao' };
+const padrao: Preferencias = { tema: 'escuro', fonte: 'sem-serifa', tamanho: 'medio', movimento: 'sistema', contraste: 'padrao', estilo: 'cristal' };
 const umDe = <T extends string>(valores: readonly T[], v: unknown, alternativa: T): T => (valores as readonly unknown[]).includes(v) ? v as T : alternativa;
 export function validarAparencia(valor: unknown): Preferencias {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Preferencias>;
@@ -17,6 +23,7 @@ export function validarAparencia(valor: unknown): Preferencias {
     tamanho: umDe(['pequeno', 'medio', 'grande'], v.tamanho, padrao.tamanho),
     movimento: v.movimento === 'reduzido' ? 'reduzido' : padrao.movimento,
     contraste: v.contraste === 'alto' ? 'alto' : padrao.contraste,
+    estilo: v.estilo === 'verde' ? 'verde' : padrao.estilo,
   };
 }
 function ler(): Preferencias {
@@ -46,6 +53,9 @@ function aplicar() {
     document.documentElement.dataset.tamanho = s.tamanho;
     document.documentElement.dataset.contraste = s.contraste;
     document.documentElement.dataset.movimento = reduzir ? 'reduzido' : 'padrao';
+    // O script do <head> (index.html) já pôs estes atributos antes da primeira pintura; aqui eles seguem a escolha.
+    if (s.estilo === 'cristal') document.documentElement.dataset.look = 'glass';
+    else delete document.documentElement.dataset.look;
   }
 }
 // Presentation preferences are independent of analysis/history: changing them never restarts work.

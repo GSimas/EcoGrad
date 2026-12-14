@@ -111,13 +111,13 @@ test('new analysis invalidates old entity history even when native Back reaches 
     assert.match(useNavigation.getState().notice, /não está mais disponível/);
   } finally { b.stop(); }
 });
-test('direct links require a base and continue to the requested page after loading', () => {
+test('direct links without a base open the requested tab with its invitation and stay there after loading', () => {
   store.setState(store.getInitialState(), true);
   const b = browser('#/foresight');
   const stop = initializeNavigation(b.port);
   try {
-    // Sem base, o link direto cai na apresentação: é lá que as coleções são buscadas.
-    assert.equal(useNavigation.getState().page, 'inicio');
+    // Sem base, o link direto abre a aba pedida, que mostra o convite para escolher coleções.
+    assert.equal(useNavigation.getState().page, 'avancada');
     store.getState().concluirCarregamento([{ titulo: 'Documento' }] as never, { programas: ['Coleção'], cursosTcc: [] }, 'v1');
     // O link antigo do Foresight abre a Análise Avançada na aba temporal, e o
     // endereço passa a ser o atual: ninguém fica com uma URL que não existe.

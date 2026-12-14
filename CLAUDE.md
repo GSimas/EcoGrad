@@ -1,3 +1,6 @@
+As regras para agentes estão em `AGENTS.md`. Em especial: leia e alimente `aprendizados.md` (erros, falhas e
+pontos de atenção, com data) em toda sessão que mexer no projeto.
+
 ## graphify
 
 This project has a graphify knowledge graph at graphify-out/.

@@ -1,7 +1,6 @@
 import type { Documento, IndicesInvertidos } from '@/types';
 import { conjuntosGlobais, construirIndicesInvertidos, normalizarNivel } from '@/lib/entities';
 import { construirPerfisSimilaridade } from '@/lib/similarity';
-import { construirGrafoHistorico } from '@/lib/orbit';
 import { contar } from '@/lib/foresight-math';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
 
@@ -86,7 +85,6 @@ function porBase<R>(calcular: (docs: readonly Documento[]) => R): (docs: readonl
 }
 
 const perfisDe = porBase(construirPerfisSimilaridade);
-const grafoHistoricoDe = porBase(construirGrafoHistorico);
 
 /**
  * Perfis Jaccard e grafo histórico são caros (O(n · features)); só são montados
@@ -97,6 +95,3 @@ export function usePerfisSimilaridade(docs: readonly Documento[]) {
   return perfisDe(docs);
 }
 
-export function useGrafoHistorico(docs: readonly Documento[]) {
-  return grafoHistoricoDe(docs);
-}

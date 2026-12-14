@@ -1,0 +1,218 @@
+/*
+ * Material do estilo Cristal: vidro cristalino sobre um papel de parede azul.
+ * Uma regra só, aplicada por atributo; nenhum componente repete o material.
+ *
+ *   data-glass          vidro claro (desfoque de 4 px)
+ *   data-glass="janela" vidro de janela (10 px): barra lateral e janelas largas
+ *   data-glass="denso"  vidro denso (24 px, mais tinta, sem ondulação): diálogos,
+ *                       menus, listas, gaveta, painel do UFSCão. Vidro dentro de
+ *                       vidro também é denso.
+ *   data-app-window     o vidro vai numa camada ::before, nunca no elemento
+ *   data-fab            botão flutuante
+ *   data-sobre-vidro    contêiner sobre o vidro: cartão vira tinta, não vidro
+ *
+ * Fora do Cristal (ou no alto contraste) nada disto vale. `backdrop-filter` do
+ * estilo só existe neste arquivo (conferido em tests/cristal.test.ts).
+ * Tokens em cristal-tokens.css. Sem `@media not (prefers-reduced-transparency)`:
+ * navegador que não conhece a consulta descartaria o vidro inteiro.
+ */
+
+/* `.eco-metric-tooltip` (balão dos KPIs, dentro de um laço) e o balão do tour (criado pelo
+   Driver.js, fora do React) não levam `data-glass`: recebem o mesmo vidro denso por classe. */
+:root[data-look="glass"]:not([data-contraste="alto"]) :is([data-glass], .eco-metric-tooltip, .driver-popover.eco-tour) {
+  --glass-filter: blur(var(--glass-blur, 4px)) saturate(1.6) brightness(var(--glass-brightness, 100%));
+  border-color: var(--glass-rim, rgb(var(--slate-600)));
+  background:
+    linear-gradient(rgb(255 255 255 / var(--glass-sheen, 0%)), rgb(255 255 255 / 0%) 28px),
+    color-mix(in srgb, var(--glass-tint, rgb(var(--eco-panel))) var(--glass-opacity, 100%), transparent);
+  text-shadow: var(--glass-text-shadow, none);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+:root[data-look="glass"]:not([data-contraste="alto"]) [data-glass="janela"] { --glass-blur: 10px; }
+
+/* Ondulação: só Chromium (atributo posto no <head>) e só a partir de 768 px; nunca no vidro denso. */
+@media (min-width: 768px) {
+  :root[data-look="glass"]:not([data-contraste="alto"])[data-glass-ripple] [data-glass]:not([data-glass="denso"]) {
+    --glass-filter: url("#glass-ripple") blur(var(--glass-blur, 4px)) saturate(1.6) brightness(var(--glass-brightness, 100%));
+  }
+}
+
+/* Vidro denso. Depois da ondulação e com a mesma força, para vencer o vidro dentro de vidro. */
+:root[data-look="glass"]:not([data-contraste="alto"])[data-look] :is([data-glass="denso"], .eco-metric-tooltip, .driver-popover.eco-tour),
+:root[data-look="glass"]:not([data-contraste="alto"])[data-look] [data-glass] [data-glass] {
+  --glass-filter: blur(24px) saturate(1.6);
+  --glass-tint: var(--glass-dense-tint);
+  --glass-opacity: var(--glass-dense-opacity);
+}
+
+/*
+ * Janela: o vidro numa camada, nunca no elemento. `backdrop-filter` no elemento
+ * faria dele a raiz do fundo dos filhos (a barra de título, vidro sobre vidro,
+ * só enxergaria a tinta da janela). O conteúdo do Radix é `position: fixed` com
+ * z-index, então já forma o contexto de empilhamento que segura o z-index: -1.
+ * Ele não rola (quem rola é o miolo), por isso a camada é `absolute`.
+ */
+:root[data-look="glass"]:not([data-contraste="alto"]) [data-glass][data-app-window] {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--sombra);
+}
+:root[data-look="glass"]:not([data-contraste="alto"]) [data-glass][data-app-window]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(rgb(255 255 255 / var(--glass-sheen, 0%)), rgb(255 255 255 / 0%) 28px),
+    color-mix(in srgb, var(--glass-tint, rgb(var(--eco-panel))) var(--glass-opacity, 100%), transparent);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  pointer-events: none;
+}
+
+/* Botão flutuante: tinta densa e mais opaca, o ícone na cor do destaque. Com a tinta
+   clara do vidro comum o destaque ficava a 1,1:1 no escuro (aprendizados.md, 2026-12-13). */
+:root[data-look="glass"]:not([data-contraste="alto"]) button[data-glass][data-fab] {
+  --glass-tint: var(--glass-dense-tint);
+  --glass-opacity: calc(var(--glass-dense-opacity) + 30%);
+  color: rgb(var(--eco-accent));
+  box-shadow: 0 0 0 1px var(--glass-rim), var(--sombra);
+}
+:root[data-look="glass"]:not([data-contraste="alto"]) button[data-glass][data-fab]:hover {
+  background: color-mix(in srgb, var(--glass-tint) calc(var(--glass-opacity, 100%) + 12%), transparent);
+  box-shadow: 0 0 0 1px var(--glass-rim), var(--sombra);
+}
+
+/* Volta ao sólido (consulta afirmativa). [data-glass] repetido para vencer as regras acima. */
+@media (prefers-reduced-transparency: reduce), print, (forced-colors: active) {
+  :root[data-look="glass"]:not([data-contraste="alto"]) [data-glass][data-glass][data-glass] {
+    --glass-tint: rgb(var(--eco-panel)); --glass-opacity: 100%; --glass-sheen: 0%; --glass-filter: none;
+  }
+  :root[data-look="glass"] .eco-dialog-overlay.eco-dialog-overlay.eco-dialog-overlay { --glass-veu-filtro: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-look="glass"]:not([data-contraste="alto"]) [data-glass][data-glass][data-glass] {
+    --glass-tint: rgb(var(--eco-panel)); --glass-opacity: 100%; --glass-sheen: 0%; --glass-filter: none;
+  }
+}
+
+/* Conteúdo sobre o vidro: cartão é tinta (quem esquece o token fica opaco, não ilegível). */
+:root[data-look="glass"]:not([data-contraste="alto"]) [data-sobre-vidro] {
+  --card-surface: rgb(255 255 255 / var(--glass-card));
+  text-shadow: var(--glass-text-shadow);
+}
+:root[data-look="glass"]:not([data-contraste="alto"]) [data-sobre-vidro] :is(.card, .kpi) {
+  background: var(--card-surface, rgb(var(--eco-panel)));
+}
+:root[data-look="glass"]:not([data-contraste="alto"]) [data-sobre-vidro] :is(.card, .kpi, .border-eco-border) {
+  border-color: var(--glass-line);
+}
+
+/* Véus: na cor de fundo do tema, nunca preto. Diálogo pequeno: 60% do véu da janela.
+   A página continua atrás da janela, desfocada pelo véu (pedido do dono, 2026-12-13:
+   antes ela sumia e só o papel aparecia). */
+:root[data-look="glass"]:not([data-contraste="alto"]) .eco-dialog-overlay {
+  --glass-veu-filtro: blur(10px);
+  background: color-mix(in srgb, rgb(var(--eco-bg)) var(--glass-scrim), transparent);
+  -webkit-backdrop-filter: var(--glass-veu-filtro);
+  backdrop-filter: var(--glass-veu-filtro);
+}
+:root[data-look="glass"]:not([data-contraste="alto"]) .eco-dialog-overlay[data-veu="dialogo"] {
+  background: color-mix(in srgb, rgb(var(--eco-bg)) calc(var(--glass-scrim) * 0.6), transparent);
+}
+
+/* O material antigo (`.eco-vidro`) fica opaco no Cristal: vidro só por `data-glass`. */
+:root[data-look="glass"] .eco-vidro:not([data-glass]) {
+  background-color: rgb(var(--eco-panel));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Fundo antigo (canvas, véus e malha) some no Cristal. */
+:root[data-look="glass"] .eco-fundo { display: none; }
+
+/* Forma do Minimal: cantos arredondados nas classes do projeto (as utilitárias leem --raio-*). */
+:root[data-look="glass"] :is(.card, .kpi, .eco-dica, .eco-metric-tooltip, .driver-popover.eco-tour) { border-radius: var(--raio-cartao); }
+/* Tour: anel e botões arredondados; a seta (borda na cor sólida do balão) não combina com
+   o vidro, e o anel pulsante já aponta o alvo. */
+:root[data-look="glass"] .driver-active-element { border-radius: var(--raio-controle); }
+:root[data-look="glass"] .driver-popover.eco-tour .driver-popover-footer-btn { border-radius: var(--raio-controle); }
+:root[data-look="glass"]:not([data-contraste="alto"]) .driver-popover.eco-tour .driver-popover-arrow { display: none; }
+:root[data-look="glass"] :is(.btn, .input, .btn-chip, .aviso, .info, .erro, .sucesso) { border-radius: var(--raio-controle); }
+:root[data-look="glass"] button[data-fab] { border-radius: var(--raio-pilula); }
+
+/* ── Papel de parede ── */
+.cristal-papel { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.cristal-papel .wallpaper {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  transition: opacity var(--motion-slow) var(--ease-standard);
+}
+/* Páginas que escrevem direto no fundo: o papel esmaece. */
+.cristal-papel[data-repouso] .wallpaper { opacity: var(--glass-wall-rest); }
+:root[data-contraste="alto"] .cristal-papel { display: none; }
+@media print, (forced-colors: active) { .cristal-papel { display: none; } }
+
+.wall-glow { fill: var(--glass-wall-glow); opacity: 0.5; }
+.wall-back { fill: var(--glass-wall-2); opacity: 0.72; }
+.wall-edge, .wall-ridge, .wall-ring { fill: none; stroke: var(--glass-wall-hi); }
+.wall-edge { stroke: rgb(255 255 255 / 85%); stroke-width: 4; }
+.wall-ridge { stroke-opacity: 0.5; stroke-width: 2.5; }
+.wall-ring { stroke-opacity: 0.75; stroke-width: 5; }
+/* Duas animações em propriedades diferentes, com períodos que não se alinham: o caminho não se repete à vista. */
+.wall-drift {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    wall-sway var(--sway) ease-in-out calc(var(--sway) / -2) infinite alternate,
+    wall-bob var(--bob) ease-in-out calc(var(--bob) / -3) infinite alternate;
+}
+@keyframes wall-sway { from { translate: calc(-1 * var(--x)) 0; } to { translate: var(--x) 0; } }
+@keyframes wall-bob {
+  from { transform: translateY(calc(-1 * var(--y))) rotate(calc(-1 * var(--turn))); }
+  to { transform: translateY(var(--y)) rotate(var(--turn)); }
+}
+@media (prefers-reduced-motion: reduce) { .wall-drift { animation: none; } }
+:root[data-movimento="reduzido"] .wall-drift { animation: none !important; }
+
+/* Moldura do logotipo na apresentação: acompanha o canto do ladrilho de vidro. */
+:root[data-look="glass"] .apresentacao .intro-logo { border-radius: var(--raio-cartao); }
+
+/* Abrir e fechar janela sem salto de desfoque. Opacidade animada na janela isola o vidro
+   de dentro (o ::before e o cabeçalho só veriam a própria janela) até a animação acabar,
+   e o desfoque aparecia de uma vez. A janela só se move; quem esmaece são as camadas.
+   A moldura (borda e sombra) esmaece junto: sem isso ela ficava inteira enquanto o
+   conteúdo sumia e desaparecia de uma vez no fim (aprendizados.md, 2026-12-13). */
+@keyframes cristal-janela-in {
+  from { transform: translate(-50%, calc(-50% + 10px)) scale(.975); border-color: transparent; box-shadow: none; }
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes cristal-janela-out {
+  from { transform: translate(-50%, -50%) scale(1); }
+  to { transform: translate(-50%, calc(-50% + 6px)) scale(.985); border-color: transparent; box-shadow: none; }
+}
+:root[data-look="glass"] .eco-dialog-content[data-app-window][data-state="open"] { animation-name: cristal-janela-in; }
+:root[data-look="glass"] .eco-dialog-content[data-app-window][data-state="closed"] { animation-name: cristal-janela-out; }
+:root[data-look="glass"] .eco-dialog-content[data-app-window][data-state="open"]::before,
+:root[data-look="glass"] .eco-dialog-content[data-app-window][data-state="open"] > * { animation: eco-fade-in 280ms var(--ease-emphasized) both; }
+:root[data-look="glass"] .eco-dialog-content[data-app-window][data-state="closed"]::before,
+:root[data-look="glass"] .eco-dialog-content[data-app-window][data-state="closed"] > * { animation: eco-fade-out var(--motion-fast) var(--ease-standard) both; }
+
+/* Bloco de vidro do Dashboard mantém o realce de borda ao passar o mouse. */
+:root[data-look="glass"]:not([data-contraste="alto"]) button[data-glass].card:hover { border-color: rgb(var(--eco-accent) / .6); }
+
+/*
+ * Tema escuro: o papel de parede tem esferas e faixas claras, e o texto solto sobre
+ * ele (sobretítulo, dicas, avisos, títulos das abas) perdia contraste quando uma delas
+ * passava por trás. Um halo no tom do fundo garante o contraste onde quer que a esfera
+ * esteja. Vidro, cartões, botões e campos têm fundo próprio: lá o halo não entra
+ * (`text-shadow` é herdado, e a herança para neles).
+ */
+:root[data-look="glass"]:not([data-contraste="alto"])[data-tema="escuro"] :is(.eco-aba, .eco-cabecalho) {
+  text-shadow: 0 0 1px rgb(var(--eco-bg) / .9), 0 1px 3px rgb(var(--eco-bg) / .9), 0 0 14px rgb(var(--eco-bg) / .75);
+}
+:root[data-look="glass"]:not([data-contraste="alto"])[data-tema="escuro"] :is(.eco-aba, .eco-cabecalho)
+  :is([data-glass], .card, .kpi, .btn, .input, input, textarea, select, .aviso, .info, .erro, .sucesso, [class*="bg-eco-action"]) {
+  text-shadow: none;
+}

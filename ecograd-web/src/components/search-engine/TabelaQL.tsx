@@ -26,6 +26,8 @@ export function TabelaQL({ linhas, titulo, introducao }: { linhas: readonly Linh
       <div className="flex items-center gap-2">
         <p className="text-sm font-medium text-slate-200">{titulo}</p>
         <Dica rotulo={`Como ler: ${titulo}`}>
+          <p><strong>Quociente Locacional (QL)</strong> mede o quanto uma entidade é mais ou menos frequente nos trabalhos deste item do que no recorte carregado como um todo.</p>
+          <p className="font-mono text-xs">QL = (n da entidade nos trabalhos do item ÷ total de trabalhos do item) ÷ (n da entidade no recorte ÷ total de registros do recorte)</p>
           {introducao && <p>{introducao}</p>}
           <p>{DESCRICAO_QL}</p>
           <p>Nota: QL &gt; 1 indica especialização acima da média global da base.</p>
