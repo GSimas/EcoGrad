@@ -5,10 +5,10 @@ import { historicoEnviado, LIMITE_MENSAGEM } from '@/lib/ia-contexto';
 import { CHAVE_CONVERSA_ACERVO, turnosHerdados } from '@/lib/ufscao-acervo';
 import { baixarArquivo } from '@/lib/utils';
 import { enviarMensagem, interromperConversa, limparConversa } from '@/services/chat';
-import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { preguicoso } from '@/lib/preguicoso';
 import { LimiteDeErro } from '@/components/ui/LimiteDeErro';
-import { Eraser, Send, Settings, Square, User, X } from 'lucide-react';
+import { Eraser, Maximize2, Minimize2, Send, Settings, Square, User, X } from 'lucide-react';
 import { Confirmacao } from '@/components/layout/Janela';
 import { MAX_CATALOGO, MAX_DOCENTES } from '@/lib/consultor-prompt';
 import { Aviso, Expander } from '@/components/ui/primitives';
@@ -63,6 +63,31 @@ export function ConsultorFlutuante({ acervo = false }: { acervo?: boolean }) {
   const [aberto, setAberto] = useSessionField('consultor.aberto', false);
   const { reduzir } = useAparencia();
   const [painelMontado, setPainelMontado] = useState(aberto);
+  const [cheia, setCheia] = useState(false);
+  // Tela cheia anima a geometria de verdade (posição, tamanho, raio), e não um `scale`, que
+  // esticaria o texto: mede antes da troca, mede depois e anima de um para o outro (FLIP).
+  const painelRef = useRef<HTMLElement>(null);
+  const antes = useRef<{ caixa: DOMRect; raio: string } | null>(null);
+  const animacao = useRef<Animation | null>(null);
+  const mudarCheia = (v: boolean) => {
+    const el = painelRef.current;
+    if (el && !reduzir) antes.current = { caixa: el.getBoundingClientRect(), raio: getComputedStyle(el).borderRadius };
+    setCheia(v);
+  };
+  const alternarCheia = () => mudarCheia(!cheia);
+  useLayoutEffect(() => {
+    const el = painelRef.current, de = antes.current;
+    antes.current = null;
+    if (!el || !de) return;
+    animacao.current?.cancel(); // antes de medir: a animação em curso falsearia o destino
+    const raiz = getComputedStyle(document.documentElement);
+    const quadro = ({ top, left, width, height }: DOMRect, borderRadius: string) =>
+      ({ top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px`, borderRadius });
+    animacao.current = el.animate([quadro(de.caixa, de.raio), quadro(el.getBoundingClientRect(), getComputedStyle(el).borderRadius)], {
+      duration: parseFloat(raiz.getPropertyValue('--motion-slow')) || 420,
+      easing: raiz.getPropertyValue('--ease-emphasized').trim() || 'ease-out',
+    });
+  }, [cheia]);
   // Aberto por quem está usando, e não restaurado da sessão: só aí o foco entra no painel.
   const [abertoAgora, setAbertoAgora] = useState(false);
   const streaming = useEcoGradStore((s) => s.chat.streaming);
@@ -91,28 +116,31 @@ export function ConsultorFlutuante({ acervo = false }: { acervo?: boolean }) {
       <RetratoUFSCao tamanho={24} /><span className="hidden sm:inline">UFSCão</span>
       {streaming && <span className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" aria-label="Resposta em andamento" />}
     </button>}
-    {/* Escape fecha o diálogo, como pede o padrão de diálogo do ARIA APG; a exceção
-        do plugin para isso só reconhece o elemento <dialog> nativo. */}
+    {/* Escape fecha o diálogo, como pede o padrão de diálogo do ARIA APG (em tela cheia,
+        primeiro só restaura o tamanho); a exceção do plugin para isso só reconhece o <dialog> nativo. */}
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-    {painelMontado && <section role="dialog" aria-label="UFSCão · Consultor de IA" data-state={aberto ? 'open' : 'closed'} data-glass="denso" data-sobre-vidro onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) fechar(); }}
-      className="eco-consultor-panel fixed inset-2 z-40 flex flex-col overflow-hidden rounded-xl border border-eco-border bg-eco-bg shadow-2xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(46rem,calc(100dvh-3rem))] sm:w-[30rem]">
-      {acervo ? <PainelAcervo onFechar={fechar} focarAoMontar={abertoAgora} /> : <PainelConsultor onFechar={fechar} focarAoMontar={abertoAgora} />}
+    {painelMontado && <section ref={painelRef} role="dialog" aria-label="UFSCão · Consultor de IA" data-state={aberto ? 'open' : 'closed'} data-glass="denso" data-sobre-vidro onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { if (cheia) mudarCheia(false); else fechar(); } }}
+      className={`eco-consultor-panel fixed z-40 flex flex-col overflow-hidden border border-eco-border bg-eco-bg shadow-2xl ${cheia ? 'inset-0' : 'inset-2 rounded-xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(46rem,calc(100dvh-3rem))] sm:w-[30rem]'}`}>
+      {acervo ? <PainelAcervo onFechar={fechar} focarAoMontar={abertoAgora} cheia={cheia} aoAlternarCheia={alternarCheia} />
+        : <PainelConsultor onFechar={fechar} focarAoMontar={abertoAgora} cheia={cheia} aoAlternarCheia={alternarCheia} />}
     </section>}
   </>;
 }
 
-function PainelAcervo({ onFechar, focarAoMontar }: { onFechar: () => void; focarAoMontar: boolean }) {
+type TelaCheia = { cheia: boolean; aoAlternarCheia: () => void };
+
+function PainelAcervo({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { onFechar: () => void; focarAoMontar: boolean } & TelaCheia) {
   // O cabeçalho é o da própria conversa (retrato, limpar, provedor), com o Fechar junto.
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => { if (focarAoMontar) caixa.current?.focus(); }, [focarAoMontar]);
   return <div ref={caixa} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 [&>*:first-child]:mt-4 focus:outline-none">
     <LimiteDeErro rotulo="a conversa com o UFSCão" aoTentarDeNovo={ACERVO.renovar}>
-      <Suspense fallback={<p role="status" className="mt-6 text-sm text-slate-400">Preparando a conversa…</p>}><ACERVO.Componente aoFechar={onFechar} /></Suspense>
+      <Suspense fallback={<p role="status" className="mt-6 text-sm text-slate-400">Preparando a conversa…</p>}><ACERVO.Componente aoFechar={onFechar} cheia={cheia} aoAlternarCheia={aoAlternarCheia} /></Suspense>
     </LimiteDeErro>
   </div>;
 }
 
-function PainelConsultor({ onFechar, focarAoMontar }: { onFechar: () => void; focarAoMontar: boolean }) {
+function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { onFechar: () => void; focarAoMontar: boolean } & TelaCheia) {
   const { docs } = useDadosDerivados();
   const snaGlobal = useEcoGradStore((s) => s.snaGlobal);
   const nomePrograma = useEcoGradStore(rotuloAnaliseAtiva);
@@ -210,6 +238,7 @@ function PainelConsultor({ onFechar, focarAoMontar }: { onFechar: () => void; fo
       </div>
       {temConversa && !configurando && <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-label="Limpar conversa" title="Limpar conversa" onClick={() => setLimpando(true)}><Eraser size={18} /></button>}
       {configurado && <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-pressed={configurando} aria-label="Provedor e chave de API" title="Provedor e chave de API" onClick={() => setConfigurando((v) => !v)}><Settings size={18} /></button>}
+      <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-label={cheia ? 'Restaurar o tamanho do UFSCão' : 'Expandir o UFSCão para a tela cheia'} title={cheia ? 'Restaurar tamanho (Esc)' : 'Tela cheia'} onClick={aoAlternarCheia}>{cheia ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
       <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-label="Fechar o UFSCão" title="Fechar" onClick={onFechar}><X size={18} /></button>
     </header>
     <AnuncioDeResposta total={mensagens.length} ultima={mensagens.at(-1)?.role === 'assistant' ? mensagens.at(-1)?.content : undefined} />

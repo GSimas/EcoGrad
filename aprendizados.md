@@ -280,3 +280,62 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   `title` quando existe, o que também enriquece a dica da rede memética.
 - **Saíram** `construirGrafoHistorico`, `useGrafoHistorico`, os controles de profundidade e de tamanho por
   centralidade da órbita.
+
+## 2026-12-13 · UFSCão em tela cheia
+
+- **O painel tem dois cabeçalhos.** Sem coleção carregada, quem desenha o cabeçalho é `UFSCaoAcervo` (o fechar
+  chega por `aoFechar`); com coleção, é o `PainelConsultor` de `ConsultorIA.tsx`. O botão de tela cheia entrou nos
+  dois, com o estado (`cheia`) em `ConsultorFlutuante`, que é dono da `<section>`.
+- **Esc em camadas:** em tela cheia, Esc só restaura o tamanho; com o painel no tamanho normal, fecha, como antes.
+- **Tela cheia é `inset-0` sem canto (a borda ficou nos dois modos; ver a animação abaixo).** Não precisa de safe-area: o `index.html` não usa
+  `viewport-fit=cover`. A barra inferior é `z-30` e o painel `z-40`, então ela fica por baixo.
+- **Botão com rótulo que troca, sem `aria-pressed`.** O rótulo diz a ação ("Expandir…"/"Restaurar…"); somar
+  `aria-pressed` a um rótulo que muda faz o leitor de tela anunciar o estado duas vezes.
+- **Em tela larga as mensagens ocupam a largura toda.** Não pus coluna de leitura; se incomodar, um `max-w` com
+  `mx-auto` na lista resolve.
+
+## 2026-12-13 · Dica "i" das janelas no cabeçalho
+
+- **O "i" sozinho no alto do corpo vinha de um lugar só:** `CabecalhoBloco` dentro de `BlocoEmJanela` (Análise
+  Avançada: propagação, ecologia, temática, furos, boxplot, base SNA, exportar rede). A `Janela` agora tem um lugar
+  no cabeçalho, à esquerda do "X", passado por contexto (`CabecalhoDaJanela` em `contexto-janela.ts`), e o
+  `CabecalhoBloco` manda a `Dica` para lá com `createPortal`, com as classes do "X" (`btn h-11 w-11`). Nenhuma tela
+  mudou.
+- **Ponto de atenção: o Radix Dialog foca o primeiro elemento focável ao abrir.** Com o "i" antes do "X", o foco
+  caía nele e o balão abria sozinho a cada janela. A `Janela` passou a focar o "X" em `onOpenAutoFocus`, como era
+  antes; Shift+Tab chega ao "i".
+- **`rounded-none` na dica do cabeçalho:** a `Dica` é `rounded-full` e o `.btn` não tem raio fora do Cristal; no
+  Cristal, `:root[data-look="glass"] .btn` dá o `--raio-controle` aos dois.
+
+## 2026-12-13 · Balões "i" cortados com fonte grande ou zoom
+
+- **O balão da `Dica` passava da borda inferior com fonte de 24 px ou zoom de 200%.** O teto era
+  `max-h-[min(70vh,34rem)]`, que não sabe onde o gatilho está: abaixo de um "i" a 232 px de uma tela de 768 px
+  cabem 524 px, e 70vh dava 538. Agora o teto é `min(34rem, var(--radix-tooltip-content-available-height))`
+  (e a largura, `--radix-tooltip-content-available-width`): o Radix mede o espaço real já descontado o
+  `collisionPadding` e inverte para cima quando lá sobra mais. Conferido no preview em 1024×768 e 375×812 com
+  fonte 24 px, em 512×384 (equivale a 200%) e com o gatilho perto do rodapé (abriu para cima).
+- **Ponto de atenção: as barras de rolagem do app somem sozinhas (`barras.css`).** Num balão cortado isso parecia
+  "sem rolagem". A `Dica` e a descrição do tour fixam `--barra-cor` visível.
+- **O balão do Radix Tooltip não recebe Tab** (está num portal e o blur do gatilho fecha). A rolagem pelo teclado
+  vai pelo próprio "i": setas, PageUp/PageDown, Home/End rolam o balão aberto.
+- **`MenuAncorado` impunha 200 px mínimos de altura mesmo quando o lado escolhido tinha menos**, e a largura em px
+  não acompanhava a fonte. Agora a altura é a do lado escolhido e a largura escala com o `font-size` da raiz.
+
+## 2026-12-13 · Animação da tela cheia do UFSCão
+
+- **A troca de tamanho anima a geometria de verdade (FLIP com Web Animations API), e não um `scale`.** Mede a
+  caixa e o raio antes do `setCheia`, mede de novo no `useLayoutEffect` e anima `top/left/width/height/
+  borderRadius` de um para o outro, com `--motion-slow` e `--ease-emphasized` lidos do `:root` (o WAAPI não
+  aceita `var()`). Um `scale` esticaria o texto. Com `left`+`width` e `top`+`height` definidos, o `right`/
+  `bottom` das classes é ignorado, então não precisa zerar nada durante a animação.
+- **Cancele a animação em curso antes de medir o destino.** Senão o `getBoundingClientRect` devolve o quadro
+  animado. A medida de origem, ao contrário, deve ser a animada: inverter no meio parte de onde o painel está.
+- **A borda passou a valer nos dois modos.** Trocar de 1 px para 0 no meio da animação dava um salto.
+- **Movimento reduzido:** `useAparencia().reduzir` pula a animação. O bloco global de `.01ms` ainda gera
+  `CSSTransition`s instantâneas no painel; não são do código e não se veem.
+- **Testar animação com o painel do navegador escondido:** os quadros chegam atrasados, então esperar um único
+  `requestAnimationFrame` pode deixar uma animação de 420 ms já terminada (some de `getAnimations()`). E o React
+  aplica o clique numa microtarefa: leia depois de `await` com `setTimeout(0)`, não logo após `click()`. Para ver
+  quadros intermediários, `pause()` e `currentTime`. O HMR das outras sessões remonta o painel: busque o elemento
+  de novo a cada passo.

@@ -28,7 +28,9 @@ export function MenuAncorado({ rotulo, rotuloGatilho, conteudoGatilho, classeGat
   const posicionar = useCallback(() => {
     const g = refGatilho.current?.getBoundingClientRect();
     if (!g) return;
-    const larguraReal = Math.min(largura, window.innerWidth - MARGEM * 2);
+    // `largura` vem em px da fonte padrão (16 px): acompanha a fonte que a pessoa escolheu.
+    const fonte = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const larguraReal = Math.min(largura * fonte / 16, window.innerWidth - MARGEM * 2);
     const esquerda = Math.max(MARGEM, Math.min(g.left, window.innerWidth - larguraReal - MARGEM));
     const abaixo = window.innerHeight - g.bottom - MARGEM * 2;
     const acima = g.top - MARGEM * 2;
@@ -38,8 +40,9 @@ export function MenuAncorado({ rotulo, rotuloGatilho, conteudoGatilho, classeGat
       width: larguraReal,
       left: esquerda,
       ...(paraCima
-        ? { bottom: window.innerHeight - g.top + MARGEM, maxHeight: Math.max(ALTURA_MINIMA, acima) }
-        : { top: g.bottom + MARGEM, maxHeight: Math.max(ALTURA_MINIMA, abaixo) }),
+        // Nunca mais alto que o lado escolhido: o resto rola dentro do painel.
+        ? { bottom: window.innerHeight - g.top + MARGEM, maxHeight: acima }
+        : { top: g.bottom + MARGEM, maxHeight: abaixo }),
     });
   }, [largura]);
 

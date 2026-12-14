@@ -840,7 +840,7 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
 }
 
 .driver-popover.eco-tour {
-  max-width: 22rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
   border: 1px solid rgb(var(--eco-border));
   border-radius: 0;
   background: rgb(var(--eco-panel));
@@ -849,6 +849,9 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
 }
 .driver-popover.eco-tour .driver-popover-title { color: rgb(var(--slate-100)); font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; }
 .driver-popover.eco-tour .driver-popover-description { color: rgb(var(--slate-200)); font-size: .85rem; line-height: 1.5; opacity: .92; }
+/* Com fonte grande ou zoom alto o texto rola dentro do balão em vez de passar da tela;
+   a rolagem fica no texto, não no balão, para não cortar a seta. */
+.driver-popover.eco-tour .driver-popover-description { max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain; --barra-cor: rgb(var(--eco-accent) / .6); }
 .driver-popover.eco-tour .driver-popover-progress-text { color: rgb(var(--slate-200)); font-family: var(--fonte-mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
 .driver-popover.eco-tour .driver-popover-close-btn { color: rgb(var(--slate-200)); opacity: .6; }
 .driver-popover.eco-tour .driver-popover-close-btn:hover { opacity: 1; }

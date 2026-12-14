@@ -1,10 +1,11 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { Janela } from '@/components/layout/Janela';
 import { useSessionField } from '@/hooks/useSessionField';
 import { Dica } from './primitives';
 import { LimiteDeErro } from './LimiteDeErro';
-import { EmJanela, useEmJanela } from './contexto-janela';
+import { CabecalhoDaJanela, EmJanela, useEmJanela } from './contexto-janela';
 
 export { useEmJanela };
 
@@ -40,13 +41,16 @@ export function BlocoEmJanela({ titulo, elemento, descricao, icone, children, ch
 
 /**
  * Cabeçalho de um bloco: título com ícone e, ao lado, a dica "i" com a
- * descrição e as instruções. Dentro da janela do bloco fica só a dica — o
- * título já está no alto da janela.
+ * descrição e as instruções. Dentro da janela do bloco o título já está no alto
+ * dela, e a dica sobe para o cabeçalho, ao lado do "X" e no mesmo formato.
  */
 export function CabecalhoBloco({ titulo, icone, children }: { titulo: string; icone?: ReactNode; children?: ReactNode }) {
   const emJanela = useEmJanela();
+  const acoes = useContext(CabecalhoDaJanela);
+  if (emJanela) return children && acoes
+    ? createPortal(<Dica rotulo={`Como ler: ${titulo}`} className="btn h-11 w-11 rounded-none px-0 text-slate-200">{children}</Dica>, acoes)
+    : null;
   const dica = children ? <Dica rotulo={`Como ler: ${titulo}`}>{children}</Dica> : null;
-  if (emJanela) return dica ? <div className="flex items-center">{dica}</div> : null;
   return <div className="flex items-center gap-2">
     <h2 className="flex items-center gap-2 text-lg font-semibold">{icone}{titulo}</h2>
     {dica}
