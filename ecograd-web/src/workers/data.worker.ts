@@ -38,10 +38,19 @@ export interface SelecaoCarregada { programas: string[]; cursosTcc: string[] }
 /** De onde vieram os registros: do índice (ADR 005) ou das coleções baixadas inteiras. */
 export type OrigemRecorte = 'indice' | 'colecoes';
 
+/**
+ * O índice devia servir o recorte e não serviu, e a reserva deixou coleções de
+ * fora: a análise é menor que o que a busca mostrou, sem que ninguém tenha escolhido isso.
+ */
+export interface RecorteIncompleto { omitidas: number; motivo: string }
+
 export type DataWorkerResponse =
   | { type: 'progress'; text: string; value?: number | null }
-  /** `selecao` é o que de fato foi carregado: a reserva, quando o índice não serviu. */
-  | { type: 'pronto'; docs: Documento[]; baseVersion: string; origem: OrigemRecorte; selecao: SelecaoCarregada }
+  /**
+   * `selecao` é o que de fato foi carregado: a reserva, quando o índice não serviu.
+   * `motivoIndice` diz por que o índice, consultado, não serviu.
+   */
+  | { type: 'pronto'; docs: Documento[]; baseVersion: string; origem: OrigemRecorte; selecao: SelecaoCarregada; motivoIndice?: string }
   | { type: 'error'; message: string };
 
 /** Percentual da barra reservado aos downloads; o restante cobre a consolidação. */
@@ -75,12 +84,12 @@ async function baixarColecoes(programas: string[], cursosTcc: string[], manifest
 
 /**
  * O recorte pelo índice: só as coleções escolhidas inteiras vêm da CDN, e os
- * registros dos itens vêm do banco. `null` quando o índice não serve — e aí o
- * chamador segue pelo caminho das coleções, com o motivo no progresso.
+ * registros dos itens vêm do banco. `null` quando não há item a pedir; `{ motivo }`
+ * quando o índice não serve — e aí o chamador segue pelo caminho das coleções.
  */
 async function carregarPeloIndice(
   indice: ConfigIndice, programas: string[], cursosTcc: string[], recorte: ItemRecorte[], manifest: CollectionManifest,
-): Promise<Documento[] | null> {
+): Promise<Documento[] | { motivo: string } | null> {
   const itens = recorte.filter((i) => i.tipo !== 'Coleção');
   if (!itens.length) return null;
   responder({ type: 'progress', text: 'Buscando os registros do recorte no índice...', value: 5 });
@@ -91,7 +100,7 @@ async function carregarPeloIndice(
   const motivo = !resposta.ok ? resposta.motivo : !resposta.registros.length ? 'nenhum registro no índice' : null;
   if (!resposta.ok || motivo) {
     responder({ type: 'progress', text: `O índice não serviu o recorte (${motivo}). Baixando as coleções...`, value: 5 });
-    return null;
+    return { motivo: motivo ?? 'resposta inválida' };
   }
   // Uma coleção que entrou de propósito no recorte vem inteira, como antes.
   const chave = (n: string) => chaveBusca(n.trim());
@@ -115,7 +124,9 @@ ctx.addEventListener('message', async (evento: MessageEvent<DataWorkerRequest>) 
     responder({ type: 'progress', text: 'Lendo o catálogo de coleções...', value: 0 });
     const manifest = await carregarManifestoColecoes();
     const baseVersion = manifest.version;
-    const peloIndice = indice ? await carregarPeloIndice(indice, programas, cursosTcc, recorte, manifest) : null;
+    const tentativa = indice ? await carregarPeloIndice(indice, programas, cursosTcc, recorte, manifest) : null;
+    const peloIndice = Array.isArray(tentativa) ? tentativa : null;
+    const motivoIndice = tentativa && !Array.isArray(tentativa) ? tentativa.motivo : undefined;
     const selecao = peloIndice ? { programas, cursosTcc } : reserva ?? { programas, cursosTcc };
     const combinados = peloIndice ?? await baixarColecoes(selecao.programas, selecao.cursosTcc, manifest);
 
@@ -126,7 +137,7 @@ ctx.addEventListener('message', async (evento: MessageEvent<DataWorkerRequest>) 
     const docs = recortarDocs(combinados, recorte);
     if (!docs.length) throw new Error(`Nenhum documento das coleções corresponde a ${resumoRecorte(recorte)}. A busca usa um catálogo do acervo inteiro; o recorte local pode estar defasado.`);
     if (await versaoPublicada() !== baseVersion) throw new Error('A base foi atualizada durante a leitura. Reinicie o carregamento.');
-    responder({ type: 'pronto', docs, baseVersion, origem: peloIndice ? 'indice' : 'colecoes', selecao });
+    responder({ type: 'pronto', docs, baseVersion, origem: peloIndice ? 'indice' : 'colecoes', selecao, ...(motivoIndice ? { motivoIndice } : {}) });
   } catch (erro) {
     responder({ type: 'error', message: erro instanceof Error ? erro.message : String(erro) });
   }

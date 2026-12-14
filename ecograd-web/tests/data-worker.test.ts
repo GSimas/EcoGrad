@@ -75,6 +75,7 @@ test('ingestion worker applies an entire verified selection and rejects a change
         assert.deepEqual(baixadas, [manifest.collections.ppg[0].path]);
         assert.deepEqual((pronto.docs as Array<{ titulo: string }>).map(d => d.titulo), ['Título']);
         assert.ok(messages.some(m => /outra versão da base/.test((m as { text?: string }).text ?? '')));
+        assert.match(String((pronto as { motivoIndice?: string }).motivoIndice), /outra versão da base/);
       }
     }
     // Coleção escolhida inteira continua vindo da CDN, ao lado dos itens do banco,

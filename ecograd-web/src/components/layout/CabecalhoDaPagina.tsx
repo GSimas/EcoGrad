@@ -69,6 +69,7 @@ function AnaliseAtiva() {
   const rotulo = useEcoGradStore(rotuloAnaliseAtiva);
   // Pelo índice, as coleções listadas são as que o recorte cobre, não arquivos baixados.
   const peloIndice = useEcoGradStore((s) => s.origemRecorte === 'indice' && s.recorte.length > 0);
+  const incompleto = useEcoGradStore((s) => !!s.recorteIncompleto);
   const colecoes = useMemo(() => [...programas, ...cursosTcc], [programas, cursosTcc]);
   const [aberta, setAberta] = useSessionField('cabecalho.analiseAtiva.aberta', false);
   const id = useId();
@@ -79,6 +80,7 @@ function AnaliseAtiva() {
       <span className="shrink-0 font-mono text-[.68rem] uppercase tracking-[.12em] text-slate-300">Análise ativa</span>
       <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
         {peloIndice && <>pelo índice · </>}
+        {incompleto && <span className="text-amber-200">incompleto · </span>}
         {colecoes.length > 0 && <>{colecoes.length.toLocaleString('pt-BR')} {colecoes.length === 1 ? 'coleção' : 'coleções'} · </>}
         {totalDocs.toLocaleString('pt-BR')} documentos
       </span>

@@ -49,10 +49,6 @@ correção.
 ## Ficou para depois
 
 - Medir no Supabase real: latência com cache frio, tamanho comprimido na rede, espaço ocupado pelas tabelas.
-- "Analisar N coleções inteiras" (ampliar) baixa todas as coleções que o índice cobriu, que podem ser
-  muitas (109 para "educação"); hoje o botão diz o número, mas não o tamanho.
-- Quando o índice falha e a reserva corta coleções, o motivo só aparece no progresso: a análise abre menor
-  sem a pergunta que o caminho das coleções faria.
 
 ## Feito depois do protótipo (14/12/2026)
 
@@ -62,3 +58,6 @@ correção.
 - O cartão "Análise ativa" diz "pelo índice" e lista as coleções que o recorte cobre; a origem é salva na sessão.
 - `indice-conferir` confere o espelho, as chaves órfãs e chama `registros_do_recorte` com uma chave real,
   comparando o carimbo com `indice_meta`.
+- Quando o índice falha e a reserva corta coleções, a análise marca "incompleto" no cartão e diz, no painel
+  do recorte, o motivo e quantas coleções ficaram de fora (`recorteIncompleto`, salvo na sessão).
+- "Analisar N coleções inteiras" mostra o tamanho e, acima do orçamento de 10 MiB, pede confirmação.

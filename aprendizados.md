@@ -414,3 +414,16 @@ Registro do que fomos descobrindo ao construir e manter o EcoGrad (coleta Python
   "educação" cai na reserva (18 coleções, 3.143 documentos), não nas 109.
 - **Clique da ferramenta do navegador recusado por "elemento coberto"** com o elemento visivelmente livre
   (`elementFromPoint` devolvia o próprio botão): clicar por coordenada resolveu.
+
+## 2026-12-14 · Recorte incompleto à vista e ampliar com tamanho
+
+- **Pular a pergunta "só as maiores" deslocou o corte para um lugar invisível.** Com o índice ativo, se ele
+  falha, a reserva corta coleções sem ninguém ter escolhido isso, e o motivo só passava pela barra de
+  progresso. Agora o worker devolve `motivoIndice`, a página calcula as coleções que faltaram
+  (`recorteIncompleto`, em `recorte-remoto.ts`), o cartão marca "incompleto" e o painel do recorte explica.
+- **Ampliar herdou o tamanho do recorte pelo índice.** "Analisar N coleções inteiras" passou a significar
+  109 coleções / 45 MiB para "educação". O botão mostra o tamanho e, acima do orçamento, pede confirmação.
+- **Função pura fora de `calculos.ts`.** `calculos.ts` cria workers com `import.meta.url` e não roda nos
+  testes (CommonJS); regra que precisa de teste vai para um módulo puro, mesmo que só a página a use.
+- Verificado no navegador: índice desligado → "educação" com 18 coleções, aviso de 91 de fora e "incompleto";
+  índice ligado → 3.462 documentos de 109 coleções, sem aviso, e ampliar pede confirmação de ~45,2 MiB.

@@ -13,6 +13,7 @@
  */
 import { indiceConfere, type CarimboIndice } from './idade-indice';
 import { CAMPOS_RECORTE, alvosDoRecorte, type CampoRecorte, type ItemRecorte } from './recorte';
+import type { DataWorkerRequest, RecorteIncompleto, SelecaoCarregada } from '../workers/data.worker';
 
 export interface ConfigIndice { url: string; chave: string }
 
@@ -87,4 +88,11 @@ export async function registrosDoRecorte(
     const fora = erro instanceof DOMException && erro.name === 'TimeoutError';
     return { ok: false, motivo: fora ? 'o índice não respondeu a tempo' : 'não foi possível falar com o índice' };
   }
+}
+
+/** Quantas coleções pedidas ficaram de fora porque o índice não serviu e a reserva cortou. */
+export function recorteIncompleto(pedido: Pick<DataWorkerRequest, 'programas' | 'cursosTcc'>, r: { selecao?: SelecaoCarregada; motivoIndice?: string }): RecorteIncompleto | null {
+  if (!r.motivoIndice || !r.selecao) return null;
+  const omitidas = pedido.programas.length + pedido.cursosTcc.length - r.selecao.programas.length - r.selecao.cursosTcc.length;
+  return omitidas > 0 ? { omitidas, motivo: r.motivoIndice } : null;
 }

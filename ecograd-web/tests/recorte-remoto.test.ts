@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { alvosParaIndice, registrosDoRecorte, TETO_RECORTE_REMOTO } from '../src/lib/recorte-remoto';
+import { alvosParaIndice, registrosDoRecorte, TETO_RECORTE_REMOTO, recorteIncompleto } from '../src/lib/recorte-remoto';
 
 const config = { url: 'https://indice.exemplo', chave: 'anon' };
 const files = { 'base_consolidada_ufsc.json.gz': 'pos', 'base_tcc_ufsc.json.gz': 'tcc' };
@@ -54,4 +54,15 @@ test('índice de outra base, acima do teto, incompleto ou fora do ar: nunca serv
     assert.equal((await registrosDoRecorte(config, [{ tipo: 'Autor', nome: 'X' }], undefined)).ok, false);
     assert.equal(pedidos.length, 0);
   });
+});
+
+test('recorte incompleto: só quando o índice falhou e a reserva deixou coleções de fora', () => {
+  const pedido = { programas: ['A', 'B', 'C'], cursosTcc: ['T'] };
+  const reserva = { programas: ['A'], cursosTcc: ['T'] };
+  assert.deepEqual(recorteIncompleto(pedido, { selecao: reserva, motivoIndice: 'índice respondeu 500' }), { omitidas: 2, motivo: 'índice respondeu 500' });
+  // Pelo índice, ou sem índice consultado, nada falta.
+  assert.equal(recorteIncompleto(pedido, { selecao: pedido }), null);
+  assert.equal(recorteIncompleto(pedido, { selecao: reserva }), null);
+  // Índice falhou, mas a reserva coube inteira: nada ficou de fora.
+  assert.equal(recorteIncompleto(pedido, { selecao: pedido, motivoIndice: 'x' }), null);
 });

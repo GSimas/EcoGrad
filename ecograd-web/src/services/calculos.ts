@@ -2,6 +2,7 @@ import { WorkerTasks } from '../lib/worker-tasks';
 import { useEcoGradStore } from '../stores/useEcoGradStore';
 import type { SnaWorkerRequest, SnaWorkerResponse, Documento, TipoForesight } from '../types';
 import type { DataWorkerRequest, DataWorkerResponse, SelecaoCarregada } from '../workers/data.worker';
+import { recorteIncompleto } from '../lib/recorte-remoto';
 import type { FonteMemes } from '../lib/memetics';
 import type { ItemRecorte } from '../lib/recorte';
 import type { FormatoGrafo } from '../lib/exportar-grafo';
@@ -47,12 +48,13 @@ export function carregarDados(programas: string[], cursosTcc: string[], objetivo
   const indice = configRecorteRemoto();
   // Sem o índice, a reserva é o que se baixa: as coleções inteiras de `programas` passariam do orçamento.
   const pedidas = !indice && reserva ? reserva : { programas, cursosTcc };
-  atividades.start('dados', 'Carregamento das coleções', {
+  const pedido: DataWorkerRequest = {
     type: 'carregar', objetivo, programas: [...pedidas.programas], cursosTcc: [...pedidas.cursosTcc], recorte,
     ...(indice ? { indice, ...(reserva ? { reserva: { programas: [...reserva.programas], cursosTcc: [...reserva.cursosTcc] } } : {}) } : {}),
-  }, (r) => {
+  };
+  atividades.start('dados', 'Carregamento das coleções', pedido, (r) => {
     if (r.type !== 'pronto') return;
-    useEcoGradStore.getState().concluirCarregamento(r.docs, r.selecao, r.baseVersion, objetivo, recorte, r.origem);
+    useEcoGradStore.getState().concluirCarregamento(r.docs, r.selecao, r.baseVersion, objetivo, recorte, r.origem, recorteIncompleto(pedido, r));
     aoConcluir?.();
   });
 }
@@ -88,7 +90,7 @@ if (import.meta.hot) import.meta.hot.dispose(() => {
 export function restaurarAtividades(tasks: import('../lib/worker-tasks').Task<Pedido, Resultado>[]) {
   atividades.restore(tasks, (task) => (r) => {
     const s = useEcoGradStore.getState();
-    if (r.type === 'pronto' && task.pedido.type === 'carregar') s.concluirCarregamento(r.docs, r.selecao ?? task.pedido, r.baseVersion, task.pedido.objetivo, task.pedido.recorte, r.origem);
+    if (r.type === 'pronto' && task.pedido.type === 'carregar') s.concluirCarregamento(r.docs, r.selecao ?? task.pedido, r.baseVersion, task.pedido.objetivo, task.pedido.recorte, r.origem, recorteIncompleto(task.pedido, r));
     if (r.type === 'maturidade') s.setMaturidade(r.result);
     if (r.type === 'sna-global') {
       s.setSnaGlobal(r.result);

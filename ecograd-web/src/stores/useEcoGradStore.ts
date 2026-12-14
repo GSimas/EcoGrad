@@ -5,7 +5,7 @@ import { objetivoPorId } from '../lib/objetivos';
 import { CHAVE_ABA_AVANCADA } from '../lib/navigation';
 import { aplicarUnificacao, type MapaGrafias } from '../lib/unificacao';
 import type { SelecaoColecoes } from '../lib/selecao';
-import type { OrigemRecorte } from '../workers/data.worker';
+import type { OrigemRecorte, RecorteIncompleto } from '../workers/data.worker';
 import { resumoRecorte, type ItemRecorte } from '../lib/recorte';
 import { create } from 'zustand';
 import type {
@@ -61,6 +61,8 @@ export interface EcoGradState {
   recorte: ItemRecorte[];
   /** De onde veio a base ativa: do índice (só os registros do recorte) ou das coleções inteiras. */
   origemRecorte: OrigemRecorte;
+  /** Coleções que ficaram de fora porque o índice não serviu o recorte; `null` quando nada faltou. */
+  recorteIncompleto: RecorteIncompleto | null;
 
   // --- Base ativa (checkpoint limitado no IndexedDB) ---
   /** Base como veio das coleções, sem as fusões de pessoa aplicadas. */
@@ -107,7 +109,7 @@ export interface EcoGradState {
   setCursosTcc: (v: string[]) => void;
   iniciarCarregamento: () => void;
   setMensagemCarregamento: (v: string) => void;
-  concluirCarregamento: (docs: Documento[], selecao?: SelecaoColecoes, baseVersion?: string, objetivo?: string, recorte?: ItemRecorte[], origem?: OrigemRecorte) => void;
+  concluirCarregamento: (docs: Documento[], selecao?: SelecaoColecoes, baseVersion?: string, objetivo?: string, recorte?: ItemRecorte[], origem?: OrigemRecorte, incompleto?: RecorteIncompleto | null) => void;
   /** Troca as fusões de pessoa e rederiva a base ativa a partir da original. */
   definirFusoes: (mapa: MapaGrafias) => void;
   falharCarregamento: (msg: string) => void;
@@ -165,6 +167,7 @@ export const useEcoGradStore = create<EcoGradState>()((set, get) => ({
       cursosTccSelecionados: [],
       recorte: [],
       origemRecorte: 'colecoes',
+      recorteIncompleto: null,
 
       docsOriginais: [],
       docs: [],
@@ -214,7 +217,7 @@ export const useEcoGradStore = create<EcoGradState>()((set, get) => ({
 
       setMensagemCarregamento: (v) => set({ mensagemCarregamento: v }),
 
-      concluirCarregamento: (docs, selecao, baseVersion = '', objetivo, recorte = [], origem = 'colecoes') =>
+      concluirCarregamento: (docs, selecao, baseVersion = '', objetivo, recorte = [], origem = 'colecoes', incompleto = null) =>
         set({
           analysisId: crypto.randomUUID(),
           ia: iaVazia(),
@@ -227,6 +230,7 @@ export const useEcoGradStore = create<EcoGradState>()((set, get) => ({
           ...(selecao && docs.length ? { programasSelecionados: selecao.programas, cursosTccSelecionados: selecao.cursosTcc } : {}),
           recorte,
           origemRecorte: origem,
+          recorteIncompleto: incompleto,
           rota: objetivoPorId(objetivo).rota,
           ...(objetivoPorId(objetivo).buscaTipo ? { buscaTipo: objetivoPorId(objetivo).buscaTipo } : {}),
           docsOriginais: docs,
@@ -270,6 +274,7 @@ export const useEcoGradStore = create<EcoGradState>()((set, get) => ({
           cursosTccSelecionados: [],
           recorte: [],
           origemRecorte: 'colecoes',
+          recorteIncompleto: null,
           // Volta para a seleção de coleções, não para a apresentação
           rota: 'dashboard',
         }),

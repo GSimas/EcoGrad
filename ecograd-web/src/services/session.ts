@@ -15,9 +15,9 @@ const TEXT_KEY = 'ecograd-session-v1';
 const ID_KEY = 'ecograd-tab-id';
 export const useRecovery = create<{ message: string; error: string; saved: string; saving: boolean }>(() => ({ message: '', error: '', saved: '', saving: false }));
 function light(s: EcoGradState) {
-  const { analysisId, baseVersion, apresentacaoVista, rota, sidebarRecolhida, programasSelecionados, cursosTccSelecionados, recorte, origemRecorte,
+  const { analysisId, baseVersion, apresentacaoVista, rota, sidebarRecolhida, programasSelecionados, cursosTccSelecionados, recorte, origemRecorte, recorteIncompleto,
     buscaTipo, buscaTermo, tipoForesight, janelaRecente, metodoCorte, percentilCorte, usarBootstrap, fonteMemes, minCoocorrencia, ui, chat } = s;
-  return { activityIntents: atividades.getSnapshot().map(({ id, titulo, pedido, status, executionId }) => ({ id, titulo, pedido: compactPedido(pedido), status, executionId })), analysisId, baseVersion, apresentacaoVista, rota, sidebarRecolhida, programasSelecionados, cursosTccSelecionados, recorte, origemRecorte,
+  return { activityIntents: atividades.getSnapshot().map(({ id, titulo, pedido, status, executionId }) => ({ id, titulo, pedido: compactPedido(pedido), status, executionId })), analysisId, baseVersion, apresentacaoVista, rota, sidebarRecolhida, programasSelecionados, cursosTccSelecionados, recorte, origemRecorte, recorteIncompleto,
     buscaTipo, buscaTermo, tipoForesight, janelaRecente, metodoCorte, percentilCorte, usarBootstrap, fonteMemes, minCoocorrencia, ui, chat };
 }
 function validLight(value: Record<string, unknown>): boolean {
@@ -227,6 +227,9 @@ export async function initializeSession(queryClient: QueryClient) {
       values.recorte = validarRecorte(values.recorte);
       // Sessões anteriores ao recorte pelo índice não sabem a origem: eram coleções.
       values.origemRecorte = values.origemRecorte === 'indice' ? 'indice' : 'colecoes';
+      const incompleto = values.recorteIncompleto as { omitidas?: unknown; motivo?: unknown } | null | undefined;
+      values.recorteIncompleto = incompleto && Number.isSafeInteger(incompleto.omitidas) && Number(incompleto.omitidas) > 0 && typeof incompleto.motivo === 'string'
+        ? { omitidas: incompleto.omitidas, motivo: incompleto.motivo } : null;
       useEcoGradStore.setState(values);
     }
     const saved = previousTabId ? await readAnalysis(previousTabId) : undefined;
