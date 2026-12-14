@@ -15,24 +15,38 @@
   .eco-barra-item:not(:disabled):not([aria-current]):hover { color: rgb(var(--eco-accent)); transform: translateY(-1px); }
 }
 
-/* No celular a barra encosta à esquerda e o botão do UFSCão fica no canto direito,
-   na mesma linha e centrado na altura dela (barra: 3,75rem + 2 px de borda; botão:
-   3rem). A partir de 640 px a barra volta ao centro. Classes dobradas: vencem o
-   `left-1/2`, o `-translate-x-1/2` e o `bottom-4` do Tailwind, que vêm depois daqui. */
+/* Abaixo de 640 px o botão do UFSCão desce para a linha da barra, centrado na altura
+   dela (barra: 3,75rem + 2 px de borda; botão: 3rem). Só no celular (abaixo de 480 px)
+   a barra encosta à esquerda, para não esbarrar no botão; entre 480 e 640 px (celular
+   deitado, tablet pequeno) ela cabe centrada, e à esquerda sobrava um vão no meio.
+   Classes dobradas: vencem o `left-1/2`, o `-translate-x-1/2` e o `bottom-4` do
+   Tailwind, que vêm depois daqui. */
 @media (max-width: 639.98px) {
-  .eco-barra-inferior.eco-barra-inferior { left: max(1rem, env(safe-area-inset-left)); --tw-translate-x: 0; }
   .eco-consultor-launch.eco-consultor-launch { bottom: calc(var(--barra-fundo) + .375rem + 1px); }
+}
+@media (max-width: 479.98px) {
+  .eco-barra-inferior.eco-barra-inferior { left: max(1rem, env(safe-area-inset-left)); --tw-translate-x: 0; }
 }
 
 /* Menu do cabeçalho das abas (CabecalhoDaPagina.tsx). A partir de 640 px é a fila de
    botões só com ícone; no celular, painel sob o botão de menu, um item por linha, com
    o nome. Fica aberto atrás da janela que um item abre (z 35, abaixo do véu, que é
-   z 40), para ela devolver o foco ao item. Classes dobradas: vencem `flex`, `h-11`, `w-11` e `px-0`, que o Tailwind
-   põe depois deste arquivo. */
+   z 40), para ela devolver o foco ao item. Classes dobradas: vencem `flex`, `h-11`, `w-11`
+   e `px-0`, que o Tailwind põe depois deste arquivo.
+   Abre e fecha descendo do botão, com esmaecimento: `@starting-style` dá o ponto de
+   partida da entrada e `display … allow-discrete` segura o painel na tela durante a
+   saída. Navegador sem suporte troca na hora. O movimento reduzido zera a duração
+   (index.css), sem regra própria aqui. */
 .eco-menu-rotulo { display: none; }
 @media (max-width: 639.98px) {
-  .eco-menu-cabecalho.eco-menu-cabecalho:not([data-aberto]) { display: none; }
+  .eco-menu-cabecalho.eco-menu-cabecalho:not([data-aberto]) { display: none; opacity: 0; transform: translateY(-.375rem) scale(.96); }
+  @starting-style {
+    .eco-menu-cabecalho.eco-menu-cabecalho[data-aberto] { opacity: 0; transform: translateY(-.375rem) scale(.96); }
+  }
   .eco-menu-cabecalho.eco-menu-cabecalho {
+    transform-origin: top right;
+    transition: opacity var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized),
+      display var(--motion-base) allow-discrete;
     position: absolute; top: calc(100% + .5rem); right: 0; z-index: 35;
     flex-direction: column; gap: .25rem; min-width: 15rem; padding: .5rem;
     border: 1px solid rgb(var(--eco-border)); border-radius: var(--raio-cartao, 1rem);
@@ -41,6 +55,20 @@
   .eco-menu-cabecalho.eco-menu-cabecalho > button { width: 100%; justify-content: flex-start; gap: .75rem; padding-inline: .875rem; }
   .eco-menu-rotulo { display: inline; }
 }
+
+/* Ícone do botão de menu: três traços que viram um X (o de cima e o de baixo giram e
+   se encontram no meio; o do meio some). 1,125rem de largura, como os ícones de 18 px. */
+.eco-hamburguer { position: relative; display: block; width: 1.125rem; height: .875rem; }
+.eco-hamburguer > span {
+  position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px; background: currentColor;
+  transition: transform var(--motion-base) var(--ease-emphasized), opacity var(--motion-fast) var(--ease-standard);
+}
+.eco-hamburguer > span:nth-child(1) { top: 0; }
+.eco-hamburguer > span:nth-child(2) { top: calc(50% - 1px); }
+.eco-hamburguer > span:nth-child(3) { bottom: 0; }
+[aria-expanded="true"] > .eco-hamburguer > span:nth-child(1) { transform: translateY(calc(.4375rem - 1px)) rotate(45deg); }
+[aria-expanded="true"] > .eco-hamburguer > span:nth-child(2) { opacity: 0; transform: scaleX(.2); }
+[aria-expanded="true"] > .eco-hamburguer > span:nth-child(3) { transform: translateY(calc(-.4375rem + 1px)) rotate(-45deg); }
 
 /*
  * Trilho de abas (TrilhoDeAbas.tsx): as cinco lado a lado; só `transform` anda.
@@ -103,8 +131,8 @@
   transition: grid-template-rows var(--trilho-tempo), opacity var(--trilho-tempo);
 }
 .eco-cabecalho > * { overflow: hidden; }
-/* Menu do celular aberto: o painel passa da altura do cabeçalho e não pode ser cortado. */
-.eco-cabecalho:not([data-recolhido]) > :has(.eco-menu-cabecalho[data-aberto]) { overflow: visible; }
+/* Menu do celular aberto ou saindo: o painel passa da altura do cabeçalho e não pode ser cortado. */
+.eco-cabecalho:not([data-recolhido]) > :has(.eco-menu-cabecalho:is([data-aberto], [data-fechando])) { overflow: visible; }
 .eco-cabecalho[data-recolhido] { grid-template-rows: 0fr; opacity: 0; }
 :root[data-movimento="reduzido"] .eco-cabecalho { transition: none; }
 

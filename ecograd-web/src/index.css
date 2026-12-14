@@ -312,7 +312,6 @@
 }
 
 .apresentacao .intro-mark,
-.apresentacao .intro-logo,
 .apresentacao .btn,
 .apresentacao .btn svg,
 .apresentacao footer a {
@@ -349,11 +348,6 @@
     color: rgb(var(--eco-accent));
   }
 
-  .apresentacao .intro-logo:hover {
-    transform: translateY(-4px) rotate(-3deg) scale(1.04);
-    box-shadow: 0 12px 30px rgb(var(--eco-accent) / 14%);
-  }
-
   .apresentacao .btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 18px rgb(var(--eco-accent) / 18%);
@@ -388,7 +382,6 @@
 @media (prefers-reduced-motion: reduce) {
   .apresentacao .intro-block,
   .apresentacao .intro-mark,
-  .apresentacao .intro-logo,
   .apresentacao .intro-titulo,
   .apresentacao .btn,
   .apresentacao .btn svg,
@@ -719,7 +712,7 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
-:root[data-movimento="reduzido"] .apresentacao :is(.intro-block, .intro-mark, .intro-logo, .intro-titulo, .btn, .btn svg, footer a) { transform: none !important; }
+:root[data-movimento="reduzido"] .apresentacao :is(.intro-block, .intro-mark, .intro-titulo, .btn, .btn svg, footer a) { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
   :root, *, *::before, *::after {
     animation-duration: .01ms !important;

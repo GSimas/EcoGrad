@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Menu, Microscope, Search, Settings, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Microscope, Search, Settings, type LucideIcon } from 'lucide-react';
 import { abaDaPagina, PAGE_LABELS, type Page } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
 import { useSessionField } from '@/hooks/useSessionField';
@@ -39,6 +39,18 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
   // e vão para um menu. Sempre montados, só escondidos: cada um é dono da própria
   // janela, que fecharia junto se o menu os desmontasse.
   const [menu, setMenu] = useState(false);
+  // Enquanto o painel sai (transição em navegacao.css), o cabeçalho não pode cortá-lo:
+  // `data-fechando` mantém o `overflow: visible` até a saída terminar.
+  const [fechando, setFechando] = useState(false);
+  const aberto = useRef(false);
+  useEffect(() => {
+    const saindo = aberto.current && !menu;
+    aberto.current = menu;
+    setFechando(saindo);
+    if (!saindo) return;
+    const t = window.setTimeout(() => setFechando(false), 400);
+    return () => window.clearTimeout(t);
+  }, [menu]);
   const idMenu = useId();
   const cabecalho = useRef<HTMLElement>(null);
   const gatilhoMenu = useRef<HTMLButtonElement>(null);
@@ -65,10 +77,11 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
       </button>
       <button ref={gatilhoMenu} type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls={idMenu}
         aria-label={menu ? 'Fechar o menu' : 'Abrir o menu'} title="Menu" className="btn ml-auto h-11 w-11 shrink-0 px-0 sm:hidden">
-        {menu ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+        {/* Três traços que viram um X (`.eco-hamburguer`, navegacao.css). */}
+        <span aria-hidden className="eco-hamburguer"><span /><span /><span /></span>
       </button>
       {/* Na ordem pedida: Panorama, Sobre, ajuda, exportações e configurações. */}
-      <div id={idMenu} data-aberto={menu || undefined}
+      <div id={idMenu} data-aberto={menu || undefined} data-fechando={fechando || undefined}
         className="eco-menu-cabecalho ml-auto flex shrink-0 gap-1 sm:gap-2">
         <BotaoPanoramaUfsc compacto />
         <Janela larga titulo="Sobre o Sabemos" trigger={botao('Sobre o Sabemos', Info)}><ConteudoSobre /></Janela>

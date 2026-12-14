@@ -605,3 +605,67 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
 - Lição: num menu que esconde gatilhos de diálogo, o gatilho precisa continuar visível enquanto o diálogo está
   aberto, ou a devolução de foco do Radix se perde.
+
+## 2026-12-14 · Animação do menu do celular e alinhamento do título da Home
+
+- **O botão de menu anima: três traços viram um X** (`.eco-hamburguer`, `navegacao.css`). O painel desce do botão com
+  esmaecimento ao abrir e ao fechar. A entrada usa `@starting-style`; a saída usa `transition: display … allow-discrete`,
+  que segura o `display: none` até a transição acabar. Navegador sem suporte troca na hora. Não há regra própria
+  para movimento reduzido: a regra global do `index.css` zera a duração.
+- **Na saída o cabeçalho cortava o painel.** O `overflow: visible` dependia de `[data-aberto]`, que some no começo da
+  saída. O cabeçalho agora marca `data-fechando` por 400 ms (a transição dura 220 ms). O timer serve também quando
+  `transitionend` não dispara, e um `data-fechando` que ficasse preso não teria efeito visível.
+- **"Sabemos" parecia desalinhado do logo no celular, mas estava no mesmo eixo (centro em 182,5 px).** Era o "?"
+  pendurado à direita: o conjunto título + "?" ficava 15 px à direita do logo, e é o conjunto que o olho compara.
+  No celular o bloco do título reserva o espaço do botão (`pr-7`) e põe o botão dentro dele, e quem fica centrado
+  é o conjunto. Lição: quando alguém diz que algo está desalinhado, medir primeiro; se a geometria estiver certa,
+  procurar o que o olho está agrupando.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Fonte pequena por padrão no celular
+
+- **No celular (< 640 px) o tamanho de fonte de partida passou a ser o pequeno** (pedido do dono), com raiz de 16 px
+  em vez de 18 px. A regra está em dois lugares que precisam andar juntos: o `padrao` de `services/aparencia.ts` e
+  o script do `index.html`, que aplica a aparência antes da primeira pintura.
+- **Só vale para quem não tem tamanho salvo.** O `definir` grava todas as preferências de uma vez. Quem já mudou
+  qualquer opção de aparência (tema, fonte…) no celular tem `tamanho: "medio"` gravado, mesmo sem ter escolhido
+  tamanho, e continua no médio até trocar em Configurações. Em aberto, se incomodar: gravar só o que a pessoa mudou.
+- O padrão é lido uma vez, ao carregar: girar o aparelho ou mudar a largura da janela não troca o tamanho.
+- **O "?" da Home brilha no hover e no foco pelo teclado** (pedido do dono): `box-shadow` de 18 px na cor de destaque,
+  como o botão do UFSCão, só com o botão habilitado (`enabled:`). O vidro do Cristal não define `box-shadow` em
+  `[data-glass]`, então a classe do Tailwind basta. A borda não muda no hover: a regra do vidro fixa `border-color` e
+  é mais específica que o utilitário.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Logo da Home como marca d'água (desktop)
+
+- **Primeira tentativa recusada pelo dono:** o ladrilho do logo ampliado (11rem) atrás do título ficou pesado e
+  disputou com o texto. Ele escolheu, entre cinco opções, a marca d'água.
+- **A partir de 1024 px o ladrilho some e entra só a folha-rede, em SVG inline**, com 20rem e 14% de opacidade, atrás
+  do bloco do título. O traço usa `currentColor`, então acompanha os temas claro e escuro sem um arquivo por tema.
+  Com 9% ela quase não aparecia no fundo azul do Cristal.
+- **Pilha de camadas:** a marca é `absolute -z-10` dentro do cabeçalho `isolate`, então pinta antes do texto sem
+  precisar de `relative` no título e no sobretítulo, e não desce para baixo do fundo da página.
+- Com `-left-20`, a folha passava da borda esquerda da tela em 1280 px. `-left-6` a deixa inteira, sem rolagem
+  horizontal (`scrollWidth` = largura da janela).
+- **Depois, também no celular** (pedido do dono): o ladrilho saiu de vez e a folha (11rem) fica centrada atrás do
+  título. O cabeçalho ganha `py-14` para reservar a altura dela. Sem isso ela invadiria o cartão da busca: o
+  cabeçalho posicionado (`relative isolate`) pinta depois de irmãos estáticos.
+- Com o ladrilho fora, saíram junto `useAparencia` do componente e as regras `.intro-logo` de `index.css`
+  (transição, hover e movimento reduzido) e de `cristal.css` (canto). Os arquivos `sabemos-logo*.svg` continuam,
+  porque o cabeçalho das outras abas e o README usam.
+- Lição: para um ornamento, vale testar a ideia num esboço antes de implementar. As cinco opções lado a lado
+  resolveram em uma rodada o que a primeira implementação não resolveu.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Barra inferior centrada entre 480 e 640 px
+
+- **Entre 480 e 640 px (celular deitado, tablet pequeno) a barra encostada à esquerda deixava um vão grande até o
+  UFSCão** (relato do dono, com captura em ~607 px). A regra "barra à esquerda" usava o mesmo corte de 640 px que
+  desce o UFSCão para a linha da barra, mas só é necessária quando os dois não cabem lado a lado.
+- Agora são dois cortes em `navegacao.css`: abaixo de 640 px o UFSCão desce para a altura da barra; só abaixo de
+  480 px a barra encosta à esquerda. Medido: 375 px, à esquerda; 480 px, centrada com 39 px até o UFSCão; 607 e
+  768 px, centrada.
+- Lição: um corte que resolve uma colisão deve ficar na largura em que a colisão acontece, e não herdar o corte de
+  outra regra só porque as duas foram pedidas juntas.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
