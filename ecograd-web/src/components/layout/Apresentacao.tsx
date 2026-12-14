@@ -1,5 +1,8 @@
-import { ArrowRight, CircleHelp } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowRight, CircleHelp, RotateCcw } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { TutorialModal } from './TutorialModal';
+import { Confirmacao } from './Janela';
 import { AvisoIA } from './AvisoIA';
 import { ConviteDoTour, type useTourGuiado } from './TourGuiado';
 import { BuscaGlobal } from './BuscaGlobal';
@@ -18,6 +21,22 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
   // Enquanto uma coleção é carregada, a tela inteira fica inerte: sair daqui no
   // meio do download deixaria o usuário numa página sem a base que ele pediu.
   const carregando = useEcoGradStore((s) => s.carregando);
+  const queryClient = useQueryClient();
+  const [confirmarNova, setConfirmarNova] = useState(false);
+  // Confirmada, o botão que abriu a janela some: sem isto o foco cairia num lugar qualquer.
+  const reiniciada = useRef(false);
+  const busca = useRef<HTMLDivElement>(null);
+  // Muda a cada "Nova análise" para remontar a busca e esquecer o que estava escolhido nela.
+  const [geracao, setGeracao] = useState(0);
+  const novaAnalise = () => {
+    // As sínteses da IA vão no checkpoint da sessão; sem isto voltariam depois de recarregar.
+    queryClient.removeQueries({ queryKey: ['sintese'] });
+    // Zera base, seleção, recorte, IA e conversa. Trocar a base e a seleção limpa as
+    // atividades em segundo plano (`services/calculos`), e o checkpoint vazio é gravado.
+    useEcoGradStore.getState().novaConsulta();
+    setGeracao((g) => g + 1);
+    reiniciada.current = true;
+  };
   return (
     // Largura total e sem rolagem no desktop: a marca à esquerda e a busca à direita.
     // Empilhado, o conteúdo passa de 1100 px e não cabe numa tela de 768. No celular
@@ -42,12 +61,23 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
 
         <section aria-label="Começar" className="flex flex-col items-center text-center lg:self-center">
           {/* Só a busca: perguntar ao acervo é com o UFSCão, no botão flutuante. */}
-          <div className="w-full"><BuscaGlobal /></div>
+          <div ref={busca} className="w-full"><BuscaGlobal key={geracao} /></div>
           {/* O convite some depois de aceito ou dispensado; volta em Configurações. */}
           <ConviteDoTour aoComecar={tour.comecar} />
-          {carregada && <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          {carregada && <div className="mt-5 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <button type="button" className="btn px-6 py-3 disabled:opacity-60" disabled={carregando} onClick={() => setConfirmarNova(true)}
+              aria-label="Nova análise: descarta as coleções e os resultados atuais"><RotateCcw size={16} aria-hidden /> Nova análise</button>
             <button type="button" className="btn btn-primary px-6 py-3 disabled:opacity-60" disabled={carregando} onClick={() => navigatePage(rota)}>Continuar análise atual <ArrowRight size={16} /></button>
           </div>}
+          <Confirmacao aberta={confirmarNova} onOpenChange={setConfirmarNova} titulo="Começar uma nova análise?"
+            descricao="As coleções carregadas, o recorte, os cálculos, as sínteses da IA e a conversa com o UFSCão serão descartados. Não dá para desfazer."
+            rotulo="Descartar e recomeçar" onConfirmar={novaAnalise}
+            onCloseAutoFocus={(e) => {
+              if (!reiniciada.current) return;
+              reiniciada.current = false;
+              e.preventDefault();
+              busca.current?.querySelector<HTMLInputElement>('input[role="combobox"]')?.focus();
+            }} />
         </section>
 
       </div>
