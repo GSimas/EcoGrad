@@ -141,6 +141,9 @@ function tentarLinha(texto) {
 function converter(tipo, valor) {
   if (valor === undefined || valor === '\N' || valor === '') return null;
   if (tipo === 'bool') return valor === 't';
+  // O registro publicado vai como objeto: como texto, o PostgREST gravaria uma
+  // string JSON, e o recorte devolveria `"{...}"` em vez do registro.
+  if (tipo === 'json') return JSON.parse(valor);
   if (tipo === 'int' || tipo === 'num') {
     const n = Number(valor);
     // Falhar aqui é melhor do que mandar NaN: o JSON o serializa como null, e o
@@ -194,6 +197,28 @@ async function enviar(tabela, lote) {
 
 const segundos = (t) => `${((Date.now() - t) / 1000).toFixed(1)}s`;
 const inicio = Date.now();
+
+// Recorte servido pelo índice (ADR 005): as duas tabelas só entram se
+// `indice/recorte.sql` já foi aplicado, e então são obrigatórias, pela mesma
+// razão de `indice-carregar.mjs` — espelho velho sob carimbo novo passaria pela
+// checagem de idade. Vão antes de `indice_meta`, que continua a última.
+const TABELAS_RECORTE = [
+  ['registro_publicado', 'registro_publicado.csv', ['catalogo', 'posicao', 'doc'], { posicao: 'int', doc: 'json' }],
+  ['registro_publicado_chave', 'registro_publicado_chave.csv', ['campo', 'chave', 'catalogo', 'posicao'], { posicao: 'int' }],
+];
+const recorteInstalado = simular
+  ? TABELAS_RECORTE.every(([, arquivo]) => existsSync(join(origem, arquivo)))
+  : (await fetch(`${base}/rest/v1/registro_publicado?select=posicao&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
+if (recorteInstalado) {
+  const faltam = TABELAS_RECORTE.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
+  if (faltam.length) {
+    console.error(`O recorte servido pelo índice está instalado e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:recorte`);
+    process.exit(1);
+  }
+  TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_RECORTE);
+} else {
+  console.warn('  recorte servido pelo índice não instalado (indice/recorte.sql): tabelas do recorte puladas.');
+}
 
 for (const [tabela, arquivo, colunas, tipos] of TABELAS) {
   const caminho = join(origem, arquivo);

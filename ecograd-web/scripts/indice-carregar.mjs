@@ -51,6 +51,21 @@ const TABELAS = [
   ['indice_meta', 'indice_meta.csv', '(id, base_version, sha256_pos, sha256_tcc, sha256_lotes, gerado_em, registros, documentos)'],
 ];
 
+/**
+ * Recorte servido pelo índice (ADR 005), de `npm run indice:recorte`. Só entram
+ * se `indice/recorte.sql` já foi aplicado: antes disso a carga segue como era,
+ * e a rotina semanal não quebra no dia em que este código chega. Instaladas, são
+ * obrigatórias — um espelho velho sob um carimbo novo devolveria registros de
+ * outra base sem a checagem de idade perceber.
+ */
+const TABELAS_RECORTE = [
+  ['registro_publicado', 'registro_publicado.csv', '(catalogo, posicao, doc)'],
+  ['registro_publicado_chave', 'registro_publicado_chave.csv', '(campo, chave, catalogo, posicao)'],
+];
+const INDICES_RECORTE = [
+  ['registro_publicado_chave_idx', 'create index registro_publicado_chave_idx on registro_publicado_chave (campo, chave)'],
+];
+
 /** Derivados das tabelas carregadas; entram na mesma transação, antes do commit. */
 const AGREGADOS = ['truncate pessoa_perfil, pessoa_termo, pessoa_macrotema, pessoa_colecao, orientacao, colecao_perfil, colecao_ano, termo_perfil'];
 
@@ -77,6 +92,19 @@ await cliente.connect();
 
 try {
   const inicio = Date.now();
+
+  const { rows: [{ instalado }] } = await cliente.query(
+    "select to_regclass('public.registro_publicado') is not null and to_regclass('public.registro_publicado_chave') is not null as instalado",
+  );
+  if (instalado) {
+    const faltam = TABELAS_RECORTE.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
+    if (faltam.length) throw new Error(`O recorte servido pelo índice está instalado e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:recorte`);
+    // Antes de `indice_meta`, que é sempre a última: o carimbo vale para elas também.
+    TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_RECORTE);
+    INDICES.push(...INDICES_RECORTE);
+  } else {
+    console.warn('  recorte servido pelo índice não instalado (indice/recorte.sql): tabelas do recorte puladas.');
+  }
 
   // 210 MB de COPY mais a reconstrução dos GIN passam de longe do teto padrão.
   // Sem isto, o Postgres derruba a transação no meio e o rollback desfaz o

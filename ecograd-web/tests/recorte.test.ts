@@ -91,3 +91,21 @@ test('somar ao recorte junta coleções e itens, sem recortar coleções que est
   assert.equal(somarAoRecorte(comPessoa, { tipo: 'Orientador', nome: 'bainy, afonso' }, { programas: ['PPG A'], cursosTcc: [] }).mudou, false);
   assert.equal(somarAoRecorte(comPessoa, bainy, { programas: ['PPG A', 'PPG B'], cursosTcc: [] }).mudou, true);
 });
+
+test('as chaves do documento são a regra do recorte: o índice e o recorte local não divergem', async () => {
+  const { chavesDoDocumento, alvosDoRecorte } = await import('../src/lib/recorte');
+  const recortes = [
+    [{ tipo: 'Pessoa' as const, nome: 'silva, ana' }],
+    [{ tipo: 'Co-orientador' as const, nome: 'SOUZA, BETO' }],
+    [{ tipo: 'Palavra-chave' as const, nome: 'inovacao' }],
+    [{ tipo: 'Macrotema' as const, nome: 'gestao' }, { tipo: 'Documento' as const, nome: 'Outro curso' }],
+  ];
+  for (const recorte of recortes) {
+    const alvos = alvosDoRecorte(recorte);
+    const pelasChaves = base.filter((d) => chavesDoDocumento(d).some(([campo, k]) => alvos[campo].has(k)));
+    assert.deepEqual(pelasChaves, recortarDocs(base, recorte));
+  }
+  // Campo vazio não vira chave, e o mesmo nome repetido no papel é uma chave só.
+  const chaves = chavesDoDocumento(doc({ titulo: '  ', autores: ['Silva, Ana', 'SILVA, ANA', ''], orientador: '' }));
+  assert.deepEqual(chaves, [['colecao', 'ppgegc'], ['autor', 'silva, ana']]);
+});

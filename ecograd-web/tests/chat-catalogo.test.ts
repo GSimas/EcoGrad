@@ -70,8 +70,13 @@ test('colecoes para carregar somam registros, ordenam pelas maiores e contam as 
   assert.equal(todas.total, 3, 'B aparece nos dois itens e conta uma vez');
   assert.deepEqual(todas.cursosTcc, ['B'], 'B soma 60 registros e lidera');
   assert.deepEqual(todas.programas, ['C', 'A']);
-  const limitada = colecoesParaCarregar(itens, 1);
+  const comBytes = itens.map((i) => ({ ...i, colecoes: i.colecoes.map((c) => ({ ...c, bytes: { A: 100, B: 500, C: 900 }[c.nome] })) }));
+  // Orçamento menor que tudo: só a obrigatória, a que soma mais registros.
+  const limitada = colecoesParaCarregar(comBytes, 1);
   assert.deepEqual([limitada.cursosTcc, limitada.programas, limitada.omitidas], [['B'], [], 2]);
+  // A que não cabe sai, e a menor depois dela entra.
+  const orcada = colecoesParaCarregar(comBytes, 700);
+  assert.deepEqual([orcada.cursosTcc, orcada.programas, orcada.omitidas], [['B'], ['A'], 1]);
 });
 
 test('existencia responde curto e tambem oferece o carregamento', () => {

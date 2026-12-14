@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buscarNoAcervo, colecoesDoItem, itemDoAcervo, itensDaEntidade, prepararBusca, termoDoAcervo, type IndiceBusca } from '../src/lib/busca-global';
+import { buscarNoAcervo, colecoesDoItem, colecoesDosItens, dentroDoOrcamento, ORCAMENTO_DOWNLOAD_BYTES, itemDoAcervo, itensDaEntidade, prepararBusca, termoDoAcervo, type IndiceBusca } from '../src/lib/busca-global';
 import { correspondeBusca, filtrarPorRelevancia } from '../src/lib/utils';
 
 const indice: IndiceBusca = {
@@ -27,7 +27,11 @@ test('busca no acervo ignora acentos e ordena por nome exato, início, palavra e
   const [gestao] = buscarNoAcervo(busca, 'gestão');
   assert.equal(gestao.tipo, 'Macrotema');
   assert.deepEqual(colecoesDoItem(gestao), { programas: ['Mestrado A'], cursosTcc: ['TCC B'], omitidas: 0 });
-  assert.deepEqual(colecoesDoItem(gestao, 1), { programas: [], cursosTcc: ['TCC B'], omitidas: 1 });
+  // Com o tamanho do manifesto, um orçamento menor que as duas deixa só a maior.
+  const [comTamanho] = buscarNoAcervo(prepararBusca({ ...indice, bytes: [600, 500] }), 'gestão');
+  assert.deepEqual(comTamanho.colecoes, [{ nome: 'TCC B', catalogo: 'tcc', bytes: 500 }, { nome: 'Mestrado A', catalogo: 'ppg', bytes: 600 }]);
+  assert.deepEqual(colecoesDoItem(comTamanho, 1000), { programas: [], cursosTcc: ['TCC B'], omitidas: 1 });
+  assert.deepEqual(colecoesDoItem(comTamanho, 1100), { programas: ['Mestrado A'], cursosTcc: ['TCC B'], omitidas: 0 });
   assert.equal(itemDoAcervo(indice, 'Autor', ' Silva, Gestão ')?.nome, 'Silva, Gestão');
   assert.equal(itemDoAcervo(indice, 'Orientador', 'Silva, Gestão'), null);
 });
@@ -81,4 +85,33 @@ test('entidade do dossiê acha o item do índice sem diferenciar acento e caixa,
   assert.deepEqual(itensDaEntidade(idx, 'Pessoa', 'Bainy, Afonso').map((i) => i.tipo), ['Autor', 'Orientador']);
   assert.deepEqual(itensDaEntidade(idx, 'Orientador', 'Bainy, Afonso')[0].colecoes.map((c) => c.nome), ['Mestrado A', 'TCC B']);
   assert.deepEqual(itensDaEntidade(idx, 'Macrotema', 'Inexistente'), []);
+});
+
+const MiB = 1024 * 1024;
+const col = (nome: string, mib?: number) => (mib === undefined ? { nome, catalogo: 'ppg' as const } : { nome, catalogo: 'ppg' as const, bytes: mib * MiB });
+
+test('o orçamento de download conta bytes, não coleções', () => {
+  // Muitas coleções pequenas cabem; o antigo teto de 8 cortaria as 12.
+  const pequenas = Array.from({ length: 12 }, (_, i) => col(`P${i}`, 0.5));
+  assert.equal(dentroDoOrcamento(pequenas).omitidas, 0);
+  // A maior entra sempre, mesmo sozinha passando do orçamento: sem ela o item nem abre.
+  assert.deepEqual(dentroDoOrcamento([col('Enorme', 12), col('Pequena', 1)]).escolhidas.map((c) => c.nome), ['Enorme']);
+  // Uma grande que não cabe não impede as menores depois dela.
+  const r = dentroDoOrcamento([col('A', 6), col('B', 5), col('C', 3), col('D', 1)]);
+  assert.deepEqual([r.escolhidas.map((c) => c.nome), r.omitidas, r.bytes / MiB], [['A', 'C', 'D'], 1, 10]);
+  // Sem tamanho conhecido, cada coleção vale 1/8 do orçamento: volta a regra antiga de 8.
+  const semTamanho = Array.from({ length: 11 }, (_, i) => col(`S${i}`));
+  assert.equal(dentroDoOrcamento(semTamanho).escolhidas.length, 8);
+  assert.equal(dentroDoOrcamento(semTamanho, Infinity).omitidas, 0);
+});
+
+test('vários itens dividem um orçamento só, e a maior coleção de cada um entra', () => {
+  const item = (nome: string, colecoes: ReturnType<typeof col>[]) => ({ nome, tipo: 'Palavra-chave' as const, registros: 1, colecoes });
+  const a = item('a', [col('A1', 6), col('A2', 3), col('Comum', 1)]);
+  const b = item('b', [col('B1', 7), col('Comum', 1)]);
+  // A1 e B1 são obrigatórias (13 MiB, já acima do orçamento); o resto fica de fora.
+  assert.deepEqual(colecoesDosItens([a, b]), { programas: ['A1', 'B1'], cursosTcc: [], omitidas: 2 });
+  // Com folga, alterna por posição e não repete a coleção comum.
+  assert.deepEqual(colecoesDosItens([a, b], 20 * MiB).programas, ['A1', 'B1', 'A2', 'Comum']);
+  assert.equal(ORCAMENTO_DOWNLOAD_BYTES, 10 * MiB);
 });

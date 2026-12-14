@@ -2,10 +2,10 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useState, typ
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Check, Info, Rocket, Search, X } from 'lucide-react';
 import { chaveBusca, cn, termosBusca } from '@/lib/utils';
-import { MAX_COLECOES_POR_ITEM, type ResultadoBusca } from '@/lib/busca-global';
+import { ORCAMENTO_DOWNLOAD_BYTES, type ResultadoBusca } from '@/lib/busca-global';
 import { buscarNoIndice, prepararIndiceDeBusca } from '@/services/indice-busca';
 import { carregarCobertura, type ColecaoCobertura } from '@/lib/colecoes';
-import { abrirEscolhaDoAcervo, CHAVE_BUSCA_PENDENTE, colecoesDaEscolha } from '@/services/abrir-item';
+import { abrirEscolhaDoAcervo, CHAVE_BUSCA_PENDENTE, colecoesDaEscolha, recorteRemotoAtivo } from '@/services/abrir-item';
 import { useEcoGradStore } from '@/stores/useEcoGradStore';
 import { useNavigation } from '@/services/navigation';
 import { Progresso } from '@/components/ui/primitives';
@@ -13,6 +13,8 @@ import { Janela } from './Janela';
 import { DetalhesCobertura, resumoCobertura } from './ColecoesPicker';
 import { UnificarPessoas, ehPessoa, type Candidato } from './UnificarPessoas';
 import { grupoDe, usePessoas } from '@/services/pessoas';
+
+const MIB_ORCAMENTO = ORCAMENTO_DOWNLOAD_BYTES / 1024 / 1024;
 
 // Um formatador só: `toLocaleString` monta um a cada chamada, e a lista re-renderiza a cada tecla.
 const NUMERO = new Intl.NumberFormat('pt-BR');
@@ -137,11 +139,20 @@ export function BuscaGlobal() {
   }), [escolhidos]);
   const previa = useMemo(() => colecoesDaEscolha(escolha), [escolha]);
   const totalColecoes = previa.programas.length + previa.cursosTcc.length;
-  // A alternativa sem limite, oferecida quando algum item passa dele.
+  // A alternativa sem orçamento, oferecida quando os itens passam dele.
   const previaTodas = useMemo(() => colecoesDaEscolha(escolha, Infinity), [escolha]);
   const totalTodas = previaTodas.programas.length + previaTodas.cursosTcc.length;
   const [perguntandoLimite, setPerguntandoLimite] = useState(false);
   const totalItens = escolha.itens.length;
+  /** Itens servidos pelo índice: a análise traz todas as coleções deles, sem baixá-las. */
+  const remoto = useMemo(() => recorteRemotoAtivo(escolha), [escolha]);
+  /** Quantas coleções a análise vai cobrir: pelo índice, todas as dos itens. */
+  const colecoesAlvo = remoto ? totalTodas : totalColecoes;
+  /** Itens com alguma coleção fora do orçamento: os que a análise mostraria menores. */
+  const itensCortados = useMemo(() => {
+    const vem = new Set([...previa.programas.map((n) => `ppg\u0000${n}`), ...previa.cursosTcc.map((n) => `tcc\u0000${n}`)]);
+    return escolha.itens.filter((i) => i.colecoes.some((c) => !vem.has(`${c.catalogo}\u0000${c.nome}`)));
+  }, [escolha, previa]);
   /** Volume comprimido que um conjunto de coleções vai baixar. */
   const mibDe = useCallback((p: { programas: string[]; cursosTcc: string[] }) => cobertura.data
     ? cobertura.data.colecoes.filter((c) => (c.tipo === 'ppg' ? p.programas : p.cursosTcc).includes(c.nome))
@@ -162,19 +173,20 @@ export function BuscaGlobal() {
     return g && g.canonico !== e.item.nome ? g.canonico : null;
   };
 
-  const carregar = (limite = MAX_COLECOES_POR_ITEM) => {
+  const carregar = (orcamento = ORCAMENTO_DOWNLOAD_BYTES) => {
     setAberta(false);
     setPerguntandoLimite(false);
-    const resultado = abrirEscolhaDoAcervo(escolha, limite);
+    const resultado = abrirEscolhaDoAcervo(escolha, orcamento);
     setEnvio(resultado.carregando ? { colecoes: resultado.colecoes, omitidas: resultado.omitidas } : null);
   };
   /**
-   * Item espalhado em mais coleções que o limite: só as maiores deixam a análise
+   * Itens cujas coleções passam do orçamento de download: só as maiores deixam a análise
    * com números menores que os da busca, e todas pesam no download. Quem escolhe
    * entre rapidez e números completos é o usuário, antes de baixar.
    */
   const pedirCarregar = () => {
-    if (previa.omitidas > 0) {
+    // Pelo índice não há o que escolher: vêm todos os registros, sem baixar coleção inteira.
+    if (previa.omitidas > 0 && !remoto) {
       setAberta(false);
       setPerguntandoLimite(true);
       return;
@@ -201,7 +213,7 @@ export function BuscaGlobal() {
   const visivel = aberta && resultados.length > 0 && !carregando;
   const preparando = ativada && (!catalogo.data || !cobertura.data) && !catalogo.isError && !cobertura.isError;
   const status = carregando
-    ? `Carregando ${plural(envio?.colecoes ?? totalColecoes, 'coleção', 'coleções')}. Aguarde o fim do carregamento para continuar.`
+    ? `Carregando ${remoto ? 'o recorte de ' : ''}${plural(envio?.colecoes ?? colecoesAlvo, 'coleção', 'coleções')}. Aguarde o fim do carregamento para continuar.`
     : erro && envio !== null
       ? `Não foi possível carregar a seleção: ${erro}`
       : catalogo.isError
@@ -213,7 +225,7 @@ export function BuscaGlobal() {
             : totalItens > 0
               // A honestidade do recorte começa aqui: o download é por coleção,
               // mas a análise será apenas dos itens escolhidos.
-              ? `${plural(escolhidos.length, 'seleção', 'seleções')} · a análise mostrará só os documentos, pessoas e temas ${totalItens === 1 ? 'deste item' : 'destes itens'}, buscados em ${plural(totalColecoes, 'coleção', 'coleções')}.`
+              ? `${plural(escolhidos.length, 'seleção', 'seleções')} · a análise mostrará só os documentos, pessoas e temas ${totalItens === 1 ? 'deste item' : 'destes itens'}, buscados em ${plural(colecoesAlvo, 'coleção', 'coleções')}${remoto ? ' pelo índice do acervo' : ''}.`
               : escolhidos.length > 0
                 ? `${plural(escolhidos.length, 'seleção', 'seleções')} · ${plural(totalColecoes, 'coleção será carregada', 'coleções serão carregadas')} por inteiro.`
                 : carregada
@@ -237,9 +249,9 @@ export function BuscaGlobal() {
           : <>
             <div className="flex shrink-0 items-center justify-between gap-2">
               <p className="min-w-0 text-xs text-slate-300">
-                {plural(escolhidos.length, 'seleção', 'seleções')} · {plural(totalColecoes, 'coleção', 'coleções')}
+                {plural(escolhidos.length, 'seleção', 'seleções')} · {plural(colecoesAlvo, 'coleção', 'coleções')}
                 {/* Em telas estreitas o volume quebraria a linha do resumo e comeria a altura das tags; ele está inteiro nos detalhes. */}
-                {downloadMiB !== null && <span className="hidden sm:inline"> · ~{downloadMiB.toFixed(2)} MiB</span>}
+                {remoto ? <span className="hidden sm:inline"> · pelo índice</span> : downloadMiB !== null && <span className="hidden sm:inline"> · ~{downloadMiB.toFixed(2)} MiB</span>}
               </p>
               <Janela titulo="Detalhes da seleção" descricao="Cobertura, metadados e volume de cada item antes de carregar." larga
                 trigger={<button type="button" className="btn shrink-0 px-2.5 py-1 text-xs"><Info size={13} className="shrink-0" /> Detalhes</button>}>
@@ -263,8 +275,10 @@ export function BuscaGlobal() {
                       </>)}
                     </div>
                   ))}
-                  {previa.omitidas > 0 && <p className="text-xs text-slate-400">Há itens em mais de {MAX_COLECOES_POR_ITEM} coleções. Ao carregar, você escolhe entre só as maiores ({plural(totalColecoes, 'coleção', 'coleções')}) e todas ({plural(totalTodas, 'coleção', 'coleções')}).</p>}
-                  {downloadMiB !== null && <p className="text-xs text-slate-400">Download aproximado: {downloadMiB.toFixed(2)} MiB comprimidos. Coleções podem conter registros sobrepostos; somar volumes não produz um total de trabalhos únicos.</p>}
+                  {remoto
+                    ? <p className="text-xs text-slate-400">O índice do acervo traz só os registros destes itens, de todas as {plural(totalTodas, 'coleção', 'coleções')}, sem baixá-las inteiras. Se ele não responder, carregam-se as maiores ({plural(totalColecoes, 'coleção', 'coleções')}, até {MIB_ORCAMENTO} MiB).</p>
+                    : previa.omitidas > 0 && <p className="text-xs text-slate-400">As coleções destes itens passam de {MIB_ORCAMENTO} MiB. Ao carregar, você escolhe entre só as maiores ({plural(totalColecoes, 'coleção', 'coleções')}) e todas ({plural(totalTodas, 'coleção', 'coleções')}).</p>}
+                  {downloadMiB !== null && !remoto && <p className="text-xs text-slate-400">Download aproximado: {downloadMiB.toFixed(2)} MiB comprimidos. Coleções podem conter registros sobrepostos; somar volumes não produz um total de trabalhos únicos.</p>}
                 </div>
               </Janela>
             </div>
@@ -319,8 +333,8 @@ export function BuscaGlobal() {
 
           <button type="button" className="btn btn-primary min-h-11 shrink-0 px-3 sm:px-4" onClick={pedirCarregar}
             disabled={totalColecoes === 0 || carregando}
-            aria-label={`Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}
-            title={totalColecoes === 0 ? 'Selecione um item ou uma coleção para carregar' : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}>
+            aria-label={remoto ? `Carregar o recorte de ${plural(colecoesAlvo, 'coleção', 'coleções')}` : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}
+            title={totalColecoes === 0 ? 'Selecione um item ou uma coleção para carregar' : remoto ? `Carregar o recorte de ${plural(colecoesAlvo, 'coleção', 'coleções')}, pelo índice` : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}>
             <Rocket size={16} className="shrink-0" /> <span className="hidden sm:inline">Carregar</span>
           </button>
           <UnificarPessoas candidatos={candidatos} desabilitado={carregando} classe="btn min-h-11 shrink-0 px-3 sm:px-4"
@@ -371,14 +385,14 @@ export function BuscaGlobal() {
       </div>
 
       <Janela aberta={perguntandoLimite} onOpenChange={setPerguntandoLimite} titulo="Quantas coleções carregar?"
-        descricao={`${escolha.itens.filter((i) => i.colecoes.length > MAX_COLECOES_POR_ITEM).length === 1 ? 'Um item escolhido aparece' : 'Itens escolhidos aparecem'} em mais de ${MAX_COLECOES_POR_ITEM} coleções. A análise só conta o que for carregado.`}>
+        descricao={`As coleções em que ${itensCortados.length === 1 ? 'o item escolhido aparece' : 'os itens escolhidos aparecem'} passam de ${MIB_ORCAMENTO} MiB de download. A análise só conta o que for carregado.`}>
         <div className="space-y-3 text-sm">
           <ul className="space-y-1 text-slate-300">
-            {escolha.itens.filter((i) => i.colecoes.length > MAX_COLECOES_POR_ITEM).map((i) => (
+            {itensCortados.map((i) => (
               <li key={`${i.tipo}:${i.nome}`}><strong className="text-slate-100">{i.nome}</strong> · {i.tipo}: {plural(i.registros, 'registro', 'registros')} em {plural(i.colecoes.length, 'coleção', 'coleções')}</li>
             ))}
           </ul>
-          <button type="button" className="btn w-full flex-col items-start gap-1 py-3 text-left" onClick={() => carregar(MAX_COLECOES_POR_ITEM)}>
+          <button type="button" className="btn w-full flex-col items-start gap-1 py-3 text-left" onClick={() => carregar(ORCAMENTO_DOWNLOAD_BYTES)}>
             <span className="font-semibold">Só as maiores: {plural(totalColecoes, 'coleção', 'coleções')}{downloadMiB !== null && ` · ~${downloadMiB.toFixed(1)} MiB`}</span>
             <span className="text-xs text-slate-400">Carrega mais rápido, mas {plural(previa.omitidas, 'coleção fica', 'coleções ficam')} de fora: os números da análise serão menores que os mostrados na busca.</span>
           </button>
