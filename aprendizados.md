@@ -768,3 +768,29 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Lição: rótulo de tipo de obra vindo de agregador não vale como dado; conferir contra a fonte antes de usar como
   faceta, e medir sobreposição antes de prometer volume novo.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-15 · Sondagem dos dados abertos da CAPES (produção intelectual) e ADR 007
+
+- **Contexto:** sequência da sondagem do OpenAlex. Medida a produção UFSC de 2021–24 declarada à CAPES e o
+  cruzamento com o RI e o OpenAlex; o desenho ficou no [ADR 007](docs/ADR-007-PRODUCAO-INTELECTUAL.md). Scripts
+  fora do repositório; nenhum código mudou.
+- **O `datastore_search` do CKAN da CAPES não tem as tabelas inteiras.** Um arquivo de 645 mil linhas tinha 1.000
+  no datastore; outro, 21 mil de 1,29 milhão. A consulta responde sem erro, com `total` pequeno, e parece
+  completa. Só o CSV inteiro serve.
+- **Os CSVs são latin-1, separados por `;`, com aspas, e têm centenas de MB.** O de anais respondeu 504 na
+  primeira tentativa e veio inteiro na segunda. Ler em fluxo e filtrar `SG_ENTIDADE_ENSINO = UFSC` resolve o
+  tamanho: as linhas da UFSC são cerca de 2% de cada arquivo (25.904 de 1,29 milhão nos artigos).
+- **Só 22% dos artigos declarados têm DOI**, e o DOI às vezes está em `DS_URL_DOI` e não em `DS_DOI`. Casar com
+  outras bases tem de usar o título normalizado também.
+- **O mesmo artigo é declarado por vários programas** (4.716 de 19.863 títulos). Contar declarações infla a
+  produção; a obra tem de ser deduplicada antes de qualquer número.
+- **64% dos artigos da CAPES estão no OpenAlex com afiliação UFSC, só 56% dos em português.** As duas bases se
+  completam; nenhuma substitui a outra.
+- **O catálogo de teses da CAPES casa com o RI:** 79% pelo título, mais 16% por discente e ano (260 de 270 com
+  títulos claramente parecidos; uma ou duas duvidosas). Isso dá uma ponte RI → orientador → artigos só com
+  identificadores da CAPES, sem casar nomes de pessoa.
+- **Campo de título com lixo:** há tese no catálogo cujo `NM_PRODUCAO` é a lista de palavras-chave
+  ("MONTAJE; MODERNIDAD; ..."). Casamento por autor e ano precisa marcar `provavel`, nunca `exato`.
+- Lição: API que responde sem erro pode estar respondendo com parte dos dados; conferir o `total` contra o
+  arquivo de origem antes de confiar.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
