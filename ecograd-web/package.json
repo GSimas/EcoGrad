@@ -24,6 +24,8 @@
     "indice:derivar": "node --max-old-space-size=4096 scripts/indice-derivar.mjs",
     "indice:carregar:https": "node scripts/indice-carregar-https.mjs",
     "indice:carregar": "node --env-file-if-exists=.env scripts/indice-carregar.mjs",
+    "capes:ponte": "node scripts/capes-ponte.mjs",
+    "test:ponte": "node tests/capes-ponte.test.mjs",
     "afericao:gabaritos": "node scripts/afericao-gabaritos.mjs --escrever",
     "afericao:triagem": "node scripts/afericao-triagem.mjs",
     "afericao": "tsc -p tests/tsconfig.json && node --max-old-space-size=4096 scripts/afericao-executar.mjs",

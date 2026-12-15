@@ -824,3 +824,29 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Lição: conferir a contagem de cada arquivo contra um número medido antes, e não só a ausência de erro.
 - Dependências novas: nenhuma (`requests` já estava em `coleta/requirements.txt`). Tabelas novas: nenhuma.
   Migrations novas: nenhuma.
+
+## 2026-12-15 · Ponte das teses CAPES x RI (ADR 007, etapa 2)
+
+- **Contexto:** `ecograd-web/scripts/capes-ponte.mjs` (`npm run capes:ponte`) liga o catálogo de teses da CAPES ao
+  RI obra a obra. Só 2021–24, porque os catálogos de 2017–20 ainda não chegaram; o script lê qualquer pasta
+  `capes/teses-*` e os inclui sozinho. Testes em `tests/capes-ponte.test.mjs` (`npm run test:ponte`).
+- **Resultado em 7.117 teses:** 5.786 `exato` (81,3%), 1.056 `provavel` (14,8%), 275 sem par (3,9%).
+- **`identidadeObra` não ignora pontuação.** Sozinha, casa 66% das teses de 2022, e não os 79% do ADR. O número da
+  sondagem só se repete ignorando também a pontuação. E a CAPES publica espaço no meio da palavra e palavras
+  coladas ("CA RTAS", "NAFACILITAÇÃO"), então a segunda chave junta tudo. A função do projeto não mudou: ela é a
+  identidade do índice, e mexer nela trocaria os ids dos documentos.
+- **O ano do RI nem sempre é o ano-base da CAPES:** difere em 453 das 5.786 teses que casam pelo título. Exigir o
+  mesmo ano perderia 111 pares por discente. O ano vizinho só vale com o mesmo nível e apoio do orientador ou do
+  título, porque quem termina o mestrado num ano e o doutorado em outro tem duas teses no RI.
+- **Em 115 pares o orientador da CAPES não é o do RI** (97 deles `exato`): troca de orientador, coorientação ou
+  trabalho em dupla, em que cada autor tem o seu. Na etapa 4, a página do orientador só pode usar pares com
+  `orientador_confere`; casar a tese não basta para atribuir a produção à pessoa.
+- **Sete teses do RI recebem dois registros da CAPES:** trabalho em dupla (um registro por discente) ou o mesmo
+  declarado duas vezes. A tabela `ponte_tese_ri` tem de aceitar vários registros da CAPES por tese.
+- **Há título que não é título no catálogo:** palavras-chave, o nome da discente, "A SUBSTITUIR", um recado da banca.
+- **Em aberto:** a conferência humana da planilha (nenhum caso conferido ainda) e os catálogos de 2017–20. Dos 209
+  sem discente no RI, cerca de 39 têm título parecido e autor com outro sobrenome (nome de casada); ficaram
+  fora porque nenhuma regra do ADR os cobre. Psicologia e Direito concentram os que parecem faltar no RI.
+- Lição: um percentual de sondagem só vale com a regra exata que o produziu; registrar a normalização junto do
+  número.
+- Dependências novas: nenhuma (`papaparse` já era do projeto). Tabelas novas: nenhuma. Migrations novas: nenhuma.
