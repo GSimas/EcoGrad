@@ -739,3 +739,32 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Para testar o Verde no navegador, trocar `data-look` à mão não basta: o app reaplica a aparência. É preciso gravar
   `ecograd.aparencia.v1` no localStorage e recarregar (depois, devolver o valor original).
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-15 · Sondagem do OpenAlex para publicações (artigos e congressos)
+
+- **Contexto:** o dono pensa em trazer ao Sabemos a produção científica da UFSC além do RI (artigos, anais,
+  capítulos). Foi feita só uma sondagem de leitura, com scripts fora do repositório; nenhum código mudou.
+- **A UFSC no OpenAlex é `I4104125` (ROR `041akq887`)**, com cerca de 128 mil obras: 94 mil artigos, 11 mil
+  trabalhos em congresso, 10 mil "dissertation", 2,8 mil capítulos; de 6,5 mil a 9,6 mil por ano desde 2019.
+- **O tipo "dissertation" do OpenAlex não distingue TCC de tese.** Das 10.064 atribuídas à UFSC, 93% já estão no
+  Sabemos (casadas por `identidadeObra` e pelo handle do RI), e 6.202 delas são TCCs de graduação. No sentido
+  inverso, só ~7% das 50.778 teses e dissertações do RI aparecem lá com esse tipo e a afiliação UFSC. Para teses o
+  RI segue como fonte; a ligação entre as bases sai pelo handle, que 98% desses registros trazem.
+- **Afiliação: 200 de 200 obras de uma amostra aleatória (2015–2026) têm UFSC no texto bruto** de algum autor, sem
+  confusão com UFSCar, UDESC ou IFSC. Cerca de 2,5% se ligam à UFSC só por título acadêmico ("Doutor em ... pela
+  UFSC"), o que é ex-aluno e não vínculo atual; 13 de 200 trazem algum texto de afiliação sem sentido (trecho do
+  resumo, códigos), sempre com outro autor confirmando.
+- **Orientadores: 59 de 60 ativos do RI foram achados** com vínculo UFSC, e o primeiro resultado era a pessoa certa.
+  O que faltou falhou pela ordem dos sobrenomes do RI ("Oliveira, Mauricio Roque Serva De"). Cerca de 17% têm a
+  mesma pessoa dividida em vários perfis; o ORCID, presente em quase todos, serve para juntá-los. O OpenAlex não
+  liga orientador a tese (97% dos registros só têm o autor): essa ligação teria de vir do RI.
+- **Não medido:** o que o OpenAlex deixa de fora (revistas nacionais sem DOI, anais brasileiros). 181 de 200 obras
+  da amostra tinham DOI, sinal de que esse buraco existe. A próxima medição é contra a produção intelectual dos
+  dados abertos da CAPES (Sucupira), que o Sabemos já consulta para a ficha do programa.
+- **API do OpenAlex sem chave:** US$ 0,10 por dia por IP, dividido com a rede toda; busca custa US$ 0,001 e
+  listagem US$ 0,0001; paginação por cursor exige chave, e sem ela `page` só alcança os primeiros 10 mil resultados
+  (contornado dividindo por ano). A sondagem gastou cerca de US$ 0,07. Uma coleta de verdade precisa de chave
+  gratuita (US$ 1 por dia), criada pelo dono em openalex.org/settings/api.
+- Lição: rótulo de tipo de obra vindo de agregador não vale como dado; conferir contra a fonte antes de usar como
+  faceta, e medir sobreposição antes de prometer volume novo.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
