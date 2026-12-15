@@ -794,3 +794,33 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Lição: API que responde sem erro pode estar respondendo com parte dos dados; conferir o `total` contra o
   arquivo de origem antes de confiar.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-15 · Coletor da CAPES (ADR 007, etapa 1)
+
+- **Contexto:** `coleta/coletar_capes.py` baixa os CSVs da produção intelectual, dos detalhes bibliográficos,
+  dos autores e do catálogo de teses, filtra a UFSC em fluxo e grava `capes/<conjunto>/*.json.gz`, com
+  `capes/estado.json` guardando URL, data de modificação e SHA-256 de cada recurso. Testes em
+  `coleta/test_coleta_capes.py` (20, sem rede); workflow mensal em `.github/workflows/coleta-capes.yml`.
+- **Portão da etapa 1 atingido:** os 11 arquivos de 2021–24 bateram linha a linha com a sondagem (artigos
+  14.815 + 11.089, anais 13.811, detalhes de artigos 25.904, teses de 2022 1.726). Cada arquivo de detalhes tem
+  o mesmo número de linhas da UFSC que o de produção correspondente. 2,5 GB baixados viraram 18 MB em `capes/`.
+- **A API de pacotes do CKAN também cai, não só o download.** Ela ficou mais de 120 s sem responder duas vezes
+  seguidas e, um minuto depois, respondeu em 1,5 s. `obter_pacote` agora tenta de novo como o download; antes,
+  um conjunto inteiro falhava sem nenhuma nova tentativa.
+- **O servidor derruba conexões no meio do arquivo e às vezes estrangula a velocidade.** O catálogo de teses de
+  2022 caiu duas vezes (ConnectionResetError) e a terceira tentativa levou 2 h 46 min para 463 MB, contra
+  cerca de 1 min dos outros anos. O timeout de leitura por pacote não pega lentidão, só silêncio; o workflow
+  tem limite de 300 minutos.
+- **Programas em rede aparecem com a sigla UFSC e o código de outra instituição.** Todas as divergências entre
+  sigla e código são desse tipo (PROFBIO 32001010…, PROFNIT, PROFLETRAS, PROFHISTÓRIA, PROFMAT, o multicêntrico
+  de Ciências Fisiológicas): de 34 a 549 linhas por arquivo, nenhuma no sentido contrário. Filtrar só pelo
+  prefixo 41001010 perderia essa produção; na ponte com o RI (etapa 2), esses programas não casam pelo código.
+- **Testes:** um `dormir=time.sleep` como valor padrão é avaliado na definição da função, e o `mock.patch` de
+  `time.sleep` não o alcança (o teste esperou 90 s de verdade). Resolver na chamada (`dormir or time.sleep`).
+  E o gzip grava o nome do arquivo no cabeçalho: com o `.parcial` temporário, a mesma origem dava bytes
+  diferentes; `filename=''` resolve.
+- **Console do Windows:** `print` com seta (↓) quebra em cp1252 fora do terminal UTF-8; os marcadores de
+  progresso ficaram em ASCII.
+- Lição: conferir a contagem de cada arquivo contra um número medido antes, e não só a ausência de erro.
+- Dependências novas: nenhuma (`requests` já estava em `coleta/requirements.txt`). Tabelas novas: nenhuma.
+  Migrations novas: nenhuma.

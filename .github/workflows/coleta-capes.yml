@@ -1,0 +1,72 @@
+name: Coleta CAPES (produção intelectual)
+
+# ADR 007, etapa 1. A CAPES publica por quadriênio e corrige versões sem aviso: uma vez por mês o
+# coletor confere o portal e só baixa o recurso cuja URL ou data de modificação mudou.
+on:
+  schedule:
+    - cron: '0 7 5 * *' # dia 5 de cada mês, 04:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      somente:
+        description: Conjuntos separados por espaço (vazio = todos), ex. teses-2021a2024 producao-2021a2024
+        required: false
+      forcar:
+        description: Baixar de novo mesmo sem mudança no portal
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta-capes
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    # O portal da CAPES não fica atrás da RedeUFSC: o runner hospedado do GitHub alcança.
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: coleta/requirements.txt
+
+      - name: Instalar dependências da coleta
+        run: pip install -r coleta/requirements.txt
+
+      - name: Testar regras da coleta da CAPES
+        run: python coleta/test_coleta_capes.py
+
+      - name: Coletar da CAPES o que mudou
+        env:
+          PYTHONUNBUFFERED: '1'
+          SOMENTE: ${{ inputs.somente }}
+          FORCAR: ${{ inputs.forcar && '--forcar' || '' }}
+        # Falha num recurso não descarta os outros: o que veio é salvo e o job termina com erro.
+        run: |
+          python coleta/coletar_capes.py ${SOMENTE:+--somente $SOMENTE} $FORCAR || echo "FALHOU=1" >> "$GITHUB_ENV"
+
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A capes
+          if git diff --staged --quiet; then
+            echo "Nada novo para salvar."
+          else
+            git commit -m "dados: produção intelectual da UFSC nos dados abertos da CAPES"
+            # A coleta do RI pode ter commitado enquanto esta baixava; as pastas não se cruzam.
+            git pull --rebase
+            git push
+          fi
+
+      - name: Sinalizar falha de coleta
+        if: env.FALHOU == '1'
+        run: |
+          echo "::error::Algum recurso da CAPES não foi coletado; veja o passo de coleta."
+          exit 1
