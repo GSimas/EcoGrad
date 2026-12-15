@@ -575,3 +575,167 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   processo precisa continuar rodando até a autorização.
 - **Listar variáveis pelo MCP do Netlify devolve os segredos dos contextos `dev` e `dev-server`
   sem máscara.** Não usar `getAllEnvVars` para conferir uma variável só.
+
+## 2026-12-14 · Celular: barra à esquerda, menu no cabeçalho, título e busca da Home
+
+- **No celular a barra encosta à esquerda e o UFSCão fica no canto direito, na mesma linha** (pedido do dono).
+  Antes a barra ficava no centro e o botão subia para cima dela. Os dois ficam centrados na altura um do outro
+  (`navegacao.css`): a barra tem 3,75rem + 2 px de borda e o botão 3rem, por isso o botão fica a
+  `--barra-fundo + .375rem + 1px` do rodapé. Se a altura de um deles mudar, esse deslocamento muda junto.
+- **O nome "Sabemos" do cabeçalho das abas quebrava letra a letra no celular.** Os cinco botões (`shrink-0`)
+  ocupavam toda a largura e o nome ficava com quase nenhum espaço. Abaixo de 640 px eles vão para um menu
+  hambúrguer (`CabecalhoDaPagina`, `.eco-menu-cabecalho`). Os botões continuam montados e só ficam escondidos,
+  porque cada um é dono da própria janela do Radix: desmontar o menu fecharia a janela junto.
+- **A janela aberta pelo menu devolvia o foco ao `body`.** O Radix devolve o foco ao gatilho, e ele estava em
+  `display: none` porque o menu fechava no clique. Agora o menu fica aberto atrás da janela (z 35, abaixo do véu
+  z 40), e cliques e Escape dentro da janela ou do véu não o fecham. Ao fechar a janela, o foco volta ao item; o
+  Escape seguinte fecha o menu e leva o foco ao botão de menu.
+- **`.eco-cabecalho > * { overflow: hidden }` cortava o painel do menu.** Esse corte serve à animação de
+  recolher. Ele só é liberado com o menu aberto e o cabeçalho visível, via `:has(.eco-menu-cabecalho[data-aberto])`.
+- **No celular, `#conteudo-principal h1 { font-size: 1.25rem }` (index.css) também vale para o título da Home**,
+  por isso o `text-6xl` não aparece abaixo de 640 px. O "?" da Home tinha 36 px ao lado de um título de 22 px.
+  Agora tem 1,5rem e fica centrado com o título no celular; no desktop não mudou. Em aberto: se o título da Home
+  deve ser maior no celular, ele precisa sair dessa regra.
+- **O campo de busca da Home no celular** usa `max(16px, .875rem)` e a dica (placeholder) usa .8rem com "…". O
+  campo não desce abaixo de 16 px porque o iOS amplia a página ao focar um campo menor que isso. A dica inteira
+  não cabe em 375 px em nenhum tamanho legível.
+- **Home: o título "Sabemos" passou para cima de "Ecologia do Conhecimento · UFSC"** (pedido do dono), em todas as
+  larguras. No celular o sobretítulo perde o traço à esquerda (`max-sm:before:hidden`), que o empurrava para fora do
+  centro e o quebrava em duas linhas; no desktop o traço continua.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+- Lição: num menu que esconde gatilhos de diálogo, o gatilho precisa continuar visível enquanto o diálogo está
+  aberto, ou a devolução de foco do Radix se perde.
+
+## 2026-12-14 · Animação do menu do celular e alinhamento do título da Home
+
+- **O botão de menu anima: três traços viram um X** (`.eco-hamburguer`, `navegacao.css`). O painel desce do botão com
+  esmaecimento ao abrir e ao fechar. A entrada usa `@starting-style`; a saída usa `transition: display … allow-discrete`,
+  que segura o `display: none` até a transição acabar. Navegador sem suporte troca na hora. Não há regra própria
+  para movimento reduzido: a regra global do `index.css` zera a duração.
+- **Na saída o cabeçalho cortava o painel.** O `overflow: visible` dependia de `[data-aberto]`, que some no começo da
+  saída. O cabeçalho agora marca `data-fechando` por 400 ms (a transição dura 220 ms). O timer serve também quando
+  `transitionend` não dispara, e um `data-fechando` que ficasse preso não teria efeito visível.
+- **"Sabemos" parecia desalinhado do logo no celular, mas estava no mesmo eixo (centro em 182,5 px).** Era o "?"
+  pendurado à direita: o conjunto título + "?" ficava 15 px à direita do logo, e é o conjunto que o olho compara.
+  No celular o bloco do título reserva o espaço do botão (`pr-7`) e põe o botão dentro dele, e quem fica centrado
+  é o conjunto. Lição: quando alguém diz que algo está desalinhado, medir primeiro; se a geometria estiver certa,
+  procurar o que o olho está agrupando.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Fonte pequena por padrão no celular
+
+- **No celular (< 640 px) o tamanho de fonte de partida passou a ser o pequeno** (pedido do dono), com raiz de 16 px
+  em vez de 18 px. A regra está em dois lugares que precisam andar juntos: o `padrao` de `services/aparencia.ts` e
+  o script do `index.html`, que aplica a aparência antes da primeira pintura.
+- **Só vale para quem não tem tamanho salvo.** O `definir` grava todas as preferências de uma vez. Quem já mudou
+  qualquer opção de aparência (tema, fonte…) no celular tem `tamanho: "medio"` gravado, mesmo sem ter escolhido
+  tamanho, e continua no médio até trocar em Configurações. Em aberto, se incomodar: gravar só o que a pessoa mudou.
+- O padrão é lido uma vez, ao carregar: girar o aparelho ou mudar a largura da janela não troca o tamanho.
+- **O "?" da Home brilha no hover e no foco pelo teclado** (pedido do dono): `box-shadow` de 18 px na cor de destaque,
+  como o botão do UFSCão, só com o botão habilitado (`enabled:`). O vidro do Cristal não define `box-shadow` em
+  `[data-glass]`, então a classe do Tailwind basta. A borda não muda no hover: a regra do vidro fixa `border-color` e
+  é mais específica que o utilitário.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Logo da Home como marca d'água (desktop)
+
+- **Primeira tentativa recusada pelo dono:** o ladrilho do logo ampliado (11rem) atrás do título ficou pesado e
+  disputou com o texto. Ele escolheu, entre cinco opções, a marca d'água.
+- **A partir de 1024 px o ladrilho some e entra só a folha-rede, em SVG inline**, com 20rem e 14% de opacidade, atrás
+  do bloco do título. O traço usa `currentColor`, então acompanha os temas claro e escuro sem um arquivo por tema.
+  Com 9% ela quase não aparecia no fundo azul do Cristal.
+- **Pilha de camadas:** a marca é `absolute -z-10` dentro do cabeçalho `isolate`, então pinta antes do texto sem
+  precisar de `relative` no título e no sobretítulo, e não desce para baixo do fundo da página.
+- Com `-left-20`, a folha passava da borda esquerda da tela em 1280 px. `-left-6` a deixa inteira, sem rolagem
+  horizontal (`scrollWidth` = largura da janela).
+- **Depois, também no celular** (pedido do dono): o ladrilho saiu de vez e a folha (11rem) fica centrada atrás do
+  título. O cabeçalho ganha `py-14` para reservar a altura dela. Sem isso ela invadiria o cartão da busca: o
+  cabeçalho posicionado (`relative isolate`) pinta depois de irmãos estáticos.
+- Com o ladrilho fora, saíram junto `useAparencia` do componente e as regras `.intro-logo` de `index.css`
+  (transição, hover e movimento reduzido) e de `cristal.css` (canto). Os arquivos `sabemos-logo*.svg` continuam,
+  porque o cabeçalho das outras abas e o README usam.
+- Lição: para um ornamento, vale testar a ideia num esboço antes de implementar. As cinco opções lado a lado
+  resolveram em uma rodada o que a primeira implementação não resolveu.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Barra inferior centrada entre 480 e 640 px
+
+- **Entre 480 e 640 px (celular deitado, tablet pequeno) a barra encostada à esquerda deixava um vão grande até o
+  UFSCão** (relato do dono, com captura em ~607 px). A regra "barra à esquerda" usava o mesmo corte de 640 px que
+  desce o UFSCão para a linha da barra, mas só é necessária quando os dois não cabem lado a lado.
+- Agora são dois cortes em `navegacao.css`: abaixo de 640 px o UFSCão desce para a altura da barra; só abaixo de
+  480 px a barra encosta à esquerda. Medido: 375 px, à esquerda; 480 px, centrada com 39 px até o UFSCão; 607 e
+  768 px, centrada.
+- Lição: um corte que resolve uma colisão deve ficar na largura em que a colisão acontece, e não herdar o corte de
+  outra regra só porque as duas foram pedidas juntas.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Contraste do aviso de IA na Home
+
+- **O aviso "O Sabemos usa inteligência artificial" ficava ilegível sobre o brilho claro do fundo do Cristal**
+  (relato do dono). Era texto em `text-eco-accent` (lilás claro), em mono de .7rem e sem fundo, então o contraste
+  variava com o que passava atrás e caía perto de 1:1 nas manchas claras.
+- Agora vai numa pílula com o fundo do painel (`bg-eco-panel/85`, borda, `backdrop-blur-md`) e texto
+  `text-slate-100`; só o ícone mantém a cor de destaque. Medido contra o fundo da pílula: 14,05:1 no tema escuro e
+  13,72:1 no claro (o mínimo do WCAG AA é 4,5:1). No celular o texto quebra em duas linhas sem estourar a largura.
+- Lição: texto pequeno sobre fundo com gradiente ou brilho precisa de um fundo próprio. A cor de destaque sozinha
+  não garante contraste, porque o fundo muda de ponto a ponto.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Nome do eixo cortado nos rankings
+
+- **"Ocorrências (n)" saía cortado à direita nos rankings de barras horizontais** (orientadores, autores etc.;
+  relato do dono). `barrasHorizontais` (`components/ui/Chart.tsx`) punha o nome do eixo X na ponta, à direita do
+  último número, com 48 px de margem. `containLabel` do ECharts reserva espaço para os rótulos dos ticks, não para
+  o nome do eixo.
+- Agora o nome vai centrado sob os números (`nameLocation: 'middle'`, `nameGap: 26`), e o grid ganha
+  `bottom: 28` para ele. Como a função é a mesma, a correção vale para Destaques, Panorama UFSC, Panorama CAPES e o
+  relatório em PDF. Conferido no Panorama UFSC: "Registros (n)" aparece inteiro.
+- Lição: em ECharts, nome de eixo na ponta depende de margem fixa. Nome centrado com `nameGap` mais a margem do
+  grid é o que não corta em largura nenhuma.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Cartões de temas e orientadores: rolagem e ordem das coleções
+
+- **Com muitas coleções no recorte, cada cartão de "Trabalhos, temas e orientadores" ficava enorme** (relato do
+  dono: 20 coleções viravam 20 linhas por cartão). Agora, acima de 4 coleções, a lista rola dentro do cartão
+  (`max-h-[7.6rem]`, 4 linhas de 34 px com raiz de 18 px), com barra fina na cor da borda e `overscroll-y-contain`
+  para a roda não arrastar a janela ao chegar ao fim.
+- A lista fica dentro do `<button>` do cartão. Conferido: a roda do mouse rola a lista e não abre o dossiê. Os
+  navegadores não disparam `click` ao arrastar a barra de rolagem.
+- **Ordem decrescente por cartão** (pedido do dono): antes, todos os cartões listavam as coleções na mesma ordem
+  (a maior do recorte primeiro), e a coleção que mais importava para o nome podia ficar escondida lá embaixo.
+  Agora cada cartão ordena pela contagem daquele nome. No empate vale a ordem anterior, porque `sort` é estável.
+  Conferido nos 60 cartões da aba Temas, com "racismo" e 20 coleções: todos em ordem decrescente.
+- Lição: lista comparativa com ordem fixa ajuda a comparar cartões lado a lado. Quando o cartão é lido sozinho, a
+  ordem pelo próprio valor é a que responde "onde isto aparece mais".
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Botões ficavam transparentes no hover
+
+- **"Detalhes" na Home ficava quase ilegível no hover** (relato do dono, que pediu a correção para todos os botões).
+  A causa estava no `.btn` (`index.css`): o hover trocava o fundo `bg-eco-panel/70` por `bg-eco-accent/[.06]`,
+  quase transparente, e o texto por lilás. Sobre o brilho claro do Cristal, era texto lilás sobre quase branco.
+  Medido no navegador: o fundo caía de `rgba(22,28,56,.7)` para `rgba(169,189,255,.06)`.
+- Correção na origem, valendo para todo `.btn`: o fundo do painel fica, e a tinta do destaque entra por cima como
+  `background-image` (gradiente de uma cor). O texto clareia (`slate-100`) em vez de ficar lilás; a borda continua
+  em destaque. O mesmo padrão de trocar o fundo estava no estado selecionado (`aria-pressed`/`aria-current`) e no
+  pressionado (`:active`, também em `.btn-chip`), e esses também passaram para a tinta por cima.
+- Pior caso medido no hover, com o papel de parede quase branco atrás: 4,74:1 no tema escuro (o mínimo AA é 4,5) e
+  11,3:1 no claro. Sobre o azul escuro: 11,0:1 e 6,4:1.
+- Os outros `hover:bg-white/5` do código ficam em elementos sem fundo próprio, dentro de painéis, e não têm o
+  problema.
+- Lição: estado de interação deve somar uma camada ao fundo, nunca substituí-lo. Num tema translúcido, trocar o
+  fundo por uma tinta fraca deixa o elemento transparente.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-14 · Verde Luminoso claro: ação em verde, não em preto
+
+- **No Verde Luminoso com tema claro, os botões de ação (Carregar, Continuar análise, UFSCão, Fazer o tour) eram
+  blocos quase pretos com texto limão** (`--eco-action: 7 17 15`). O dono achou feio. Agora a ação usa o verde do
+  destaque do próprio tema (`35 110 94`), com texto cor de papel (`248 247 242`): 5,65:1, medido no navegador.
+- Só mudam os tokens `--eco-action`/`--eco-on-action` de `:root[data-tema="claro"]` em `index.css`. O Cristal tem
+  tokens próprios em `cristal-tokens.css` e não muda; o tema escuro do Verde também não.
+- Para testar o Verde no navegador, trocar `data-look` à mão não basta: o app reaplica a aparência. É preciso gravar
+  `ecograd.aparencia.v1` no localStorage e recarregar (depois, devolver o valor original).
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

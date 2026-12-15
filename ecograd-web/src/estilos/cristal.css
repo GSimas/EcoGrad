@@ -186,8 +186,6 @@
 @media (prefers-reduced-motion: reduce) { .wall-drift { animation: none; } }
 :root[data-movimento="reduzido"] .wall-drift { animation: none !important; }
 
-/* Moldura do logotipo na apresentação: acompanha o canto do ladrilho de vidro. */
-:root[data-look="glass"] .apresentacao .intro-logo { border-radius: var(--raio-cartao); }
 
 /* Abrir e fechar janela sem salto de desfoque. Opacidade animada na janela isola o vidro
    de dentro (o ::before e o cabeçalho só veriam a própria janela) até a animação acabar,

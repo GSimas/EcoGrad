@@ -29,10 +29,15 @@ function CartaoNome({ tipo, nome, n, max, posicao, partes }: { tipo: TipoBusca; 
       <span className="block break-words text-sm font-medium leading-snug text-slate-100 [overflow-wrap:break-word]">{nome}</span>
       <span className="mt-0.5 block font-mono text-[.68rem] uppercase tabular-nums tracking-[.08em] text-slate-400">{n} reg.</span>
       {max ? <span aria-hidden="true" className="mt-1.5 block h-1 overflow-hidden rounded-full bg-eco-border/60"><span className="block h-full rounded-full bg-eco-accent/70" style={{ width: `${Math.max(4, (n / max) * 100)}%` }} /></span> : null}
-      {max && partes ? partes.map((p) => <span key={p.colecao} className="mt-1.5 block" title={`${p.colecao}: ${p.n} reg.`}>
-        <span className="flex items-baseline justify-between gap-2 text-[.68rem] text-slate-400"><span className="min-w-0 truncate">{curto(p.colecao)}</span><span className="shrink-0 font-mono tabular-nums">{p.n}</span></span>
-        <span aria-hidden="true" className="mt-0.5 block h-1 overflow-hidden rounded-full bg-eco-border/60"><span className="block h-full rounded-full bg-eco-accent/40" style={{ width: p.n ? `${Math.max(4, (p.n / max) * 100)}%` : '0%' }} /></span>
-      </span>) : null}
+      {/* Mais de 4 coleções: a lista rola dentro do cartão (pedido do dono), para um
+          recorte com muitas coleções não esticar cada cartão. `data-rolagem` deixa o
+          clique no trilho da barra de rolagem fora da navegação (ver `onClick`). */}
+      {max && partes ? <span data-rolagem={partes.length > 4 || undefined} className={`block ${partes.length > 4 ? 'max-h-[7.6rem] [scrollbar-color:rgb(var(--eco-border))_transparent] [scrollbar-width:thin] overflow-y-auto overscroll-y-contain pr-1.5' : ''}`}>
+        {partes.map((p) => <span key={p.colecao} className="mt-1.5 block" title={`${p.colecao}: ${p.n} reg.`}>
+          <span className="flex items-baseline justify-between gap-2 text-[.68rem] text-slate-400"><span className="min-w-0 truncate">{curto(p.colecao)}</span><span className="shrink-0 font-mono tabular-nums">{p.n}</span></span>
+          <span aria-hidden="true" className="mt-0.5 block h-1 overflow-hidden rounded-full bg-eco-border/60"><span className="block h-full rounded-full bg-eco-accent/40" style={{ width: p.n ? `${Math.max(4, (p.n / max) * 100)}%` : '0%' }} /></span>
+        </span>)}
+      </span> : null}
     </span>
     <ChevronRight size={16} className="shrink-0 text-slate-500" aria-hidden="true" />
   </button>;
@@ -47,7 +52,9 @@ const LOTE = 60;
 export function PainelRelacionados({ docs, tipo, titulo, excluir, porColecao = false }: { docs: readonly Documento[]; tipo: TipoBusca; titulo: string; excluir?: string; porColecao?: boolean }) {
   const id = useId();
   // Com mais de uma coleção no recorte, cada cartão mostra também a contagem de cada uma
-  // (pedido do dono), da coleção com mais registros para a com menos.
+  // (pedido do dono). Em cada cartão, a coleção com mais registros daquele nome fica no
+  // alto; no empate vale a ordem daqui (`sort` é estável), da maior coleção do recorte
+  // para a menor.
   const colecoes = useMemo(() => {
     if (!porColecao) return null;
     const grupos = new Map<string, Documento[]>();
@@ -71,9 +78,9 @@ export function PainelRelacionados({ docs, tipo, titulo, excluir, porColecao = f
         <input id={id} type="search" className="input" value={busca} onChange={(e) => { setBusca(e.target.value); setMostrar(LOTE); }} /></label>
       <p className="pb-2 text-xs text-slate-400" aria-live="polite">{filtrados.length.toLocaleString('pt-BR')} de {itens.length.toLocaleString('pt-BR')}</p>
     </div>
-    <p className="text-xs text-slate-400">Do mais frequente ao menos. Registros: trabalhos do recorte em que o nome aparece, uma vez por trabalho. A frequência descreve o recorte; não mede qualidade nem disponibilidade para orientar.{colecoes && ' A barra de cima é o total; as de baixo, cada coleção, na mesma escala.'}</p>
+    <p className="text-xs text-slate-400">Do mais frequente ao menos. Registros: trabalhos do recorte em que o nome aparece, uma vez por trabalho. A frequência descreve o recorte; não mede qualidade nem disponibilidade para orientar.{colecoes && ' A barra de cima é o total; as de baixo, cada coleção, na mesma escala, da que tem mais registros do nome para a que tem menos.'}</p>
     {filtrados.length ? <ol className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
-      {filtrados.slice(0, mostrar).map(([nome, n, pos]) => <li key={nome} className="min-w-0"><CartaoNome tipo={tipo} nome={nome} n={n} max={max} posicao={pos} partes={colecoes?.map((c) => ({ colecao: c.colecao, n: c.contagem.get(nome) ?? 0 }))} /></li>)}
+      {filtrados.slice(0, mostrar).map(([nome, n, pos]) => <li key={nome} className="min-w-0"><CartaoNome tipo={tipo} nome={nome} n={n} max={max} posicao={pos} partes={colecoes?.map((c) => ({ colecao: c.colecao, n: c.contagem.get(nome) ?? 0 })).sort((a, b) => b.n - a.n)} /></li>)}
     </ol> : <p className="rounded-lg border border-eco-border p-4 text-sm">Nenhum nome com “{busca}”.</p>}
     {filtrados.length > mostrar && <button type="button" className="btn w-full" onClick={() => setMostrar((m) => m + LOTE)}>
       Mostrar mais {Math.min(LOTE, filtrados.length - mostrar)} de {(filtrados.length - mostrar).toLocaleString('pt-BR')} restantes</button>}

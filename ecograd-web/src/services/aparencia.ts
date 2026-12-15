@@ -14,7 +14,10 @@ export type Estilo = 'cristal' | 'verde';
 type Preferencias = { tema: Tema; fonte: Fonte; tamanho: Tamanho; movimento: Movimento; contraste: Contraste; estilo: Estilo };
 // Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const CHAVE = 'ecograd.aparencia.v1';
-const padrao: Preferencias = { tema: 'escuro', fonte: 'sem-serifa', tamanho: 'medio', movimento: 'sistema', contraste: 'padrao', estilo: 'cristal' };
+// No celular (< 640 px, a largura do `max-sm` do Tailwind) a fonte de partida é a pequena. Só vale para
+// quem não tem tamanho salvo; o `index.html` repete a regra antes da primeira pintura.
+const celular = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 639.98px)').matches;
+const padrao: Preferencias = { tema: 'escuro', fonte: 'sem-serifa', tamanho: celular ? 'pequeno' : 'medio', movimento: 'sistema', contraste: 'padrao', estilo: 'cristal' };
 const umDe = <T extends string>(valores: readonly T[], v: unknown, alternativa: T): T => (valores as readonly unknown[]).includes(v) ? v as T : alternativa;
 export function validarAparencia(valor: unknown): Preferencias {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Preferencias>;
