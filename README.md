@@ -378,6 +378,7 @@ sobre os anteriores:
 | [ADR 004](docs/ADR-004-UFSCAO-SOBRE-O-ACERVO.md) | o UFSCão sobre o acervo inteiro, em quatro fases (A0 a C) |
 | [ADR 005](docs/ADR-005-RECORTE-PELO-INDICE.md) | o recorte de um item vem do índice: "educação" em 3,9 MB em vez de ~45 MB de coleções |
 | [ADR 006](docs/ADR-006-BUSCA-PELO-INDICE.md) | a busca da Home responde pelo índice enquanto o catálogo local de 5,5 MB chega |
+| [ADR 007](docs/ADR-007-PRODUCAO-INTELECTUAL.md) | proposta: artigos e anais entram pelos dados abertos da CAPES, ligados às teses do RI obra a obra; o OpenAlex completa depois |
 | [Aferição](docs/AFERICAO-ETAPA-0.md) | as 25 perguntas, os gabaritos e todo número medido |
 
 Recuperação medida contra a triagem humana assinada, em k = 25 (revocação / precisão):

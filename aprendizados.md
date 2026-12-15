@@ -739,3 +739,88 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Para testar o Verde no navegador, trocar `data-look` à mão não basta: o app reaplica a aparência. É preciso gravar
   `ecograd.aparencia.v1` no localStorage e recarregar (depois, devolver o valor original).
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-15 · Sondagem do OpenAlex para publicações (artigos e congressos)
+
+- **Contexto:** o dono pensa em trazer ao Sabemos a produção científica da UFSC além do RI (artigos, anais,
+  capítulos). Foi feita só uma sondagem de leitura, com scripts fora do repositório; nenhum código mudou.
+- **A UFSC no OpenAlex é `I4104125` (ROR `041akq887`)**, com cerca de 128 mil obras: 94 mil artigos, 11 mil
+  trabalhos em congresso, 10 mil "dissertation", 2,8 mil capítulos; de 6,5 mil a 9,6 mil por ano desde 2019.
+- **O tipo "dissertation" do OpenAlex não distingue TCC de tese.** Das 10.064 atribuídas à UFSC, 93% já estão no
+  Sabemos (casadas por `identidadeObra` e pelo handle do RI), e 6.202 delas são TCCs de graduação. No sentido
+  inverso, só ~7% das 50.778 teses e dissertações do RI aparecem lá com esse tipo e a afiliação UFSC. Para teses o
+  RI segue como fonte; a ligação entre as bases sai pelo handle, que 98% desses registros trazem.
+- **Afiliação: 200 de 200 obras de uma amostra aleatória (2015–2026) têm UFSC no texto bruto** de algum autor, sem
+  confusão com UFSCar, UDESC ou IFSC. Cerca de 2,5% se ligam à UFSC só por título acadêmico ("Doutor em ... pela
+  UFSC"), o que é ex-aluno e não vínculo atual; 13 de 200 trazem algum texto de afiliação sem sentido (trecho do
+  resumo, códigos), sempre com outro autor confirmando.
+- **Orientadores: 59 de 60 ativos do RI foram achados** com vínculo UFSC, e o primeiro resultado era a pessoa certa.
+  O que faltou falhou pela ordem dos sobrenomes do RI ("Oliveira, Mauricio Roque Serva De"). Cerca de 17% têm a
+  mesma pessoa dividida em vários perfis; o ORCID, presente em quase todos, serve para juntá-los. O OpenAlex não
+  liga orientador a tese (97% dos registros só têm o autor): essa ligação teria de vir do RI.
+- **Não medido:** o que o OpenAlex deixa de fora (revistas nacionais sem DOI, anais brasileiros). 181 de 200 obras
+  da amostra tinham DOI, sinal de que esse buraco existe. A próxima medição é contra a produção intelectual dos
+  dados abertos da CAPES (Sucupira), que o Sabemos já consulta para a ficha do programa.
+- **API do OpenAlex sem chave:** US$ 0,10 por dia por IP, dividido com a rede toda; busca custa US$ 0,001 e
+  listagem US$ 0,0001; paginação por cursor exige chave, e sem ela `page` só alcança os primeiros 10 mil resultados
+  (contornado dividindo por ano). A sondagem gastou cerca de US$ 0,07. Uma coleta de verdade precisa de chave
+  gratuita (US$ 1 por dia), criada pelo dono em openalex.org/settings/api.
+- Lição: rótulo de tipo de obra vindo de agregador não vale como dado; conferir contra a fonte antes de usar como
+  faceta, e medir sobreposição antes de prometer volume novo.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-15 · Sondagem dos dados abertos da CAPES (produção intelectual) e ADR 007
+
+- **Contexto:** sequência da sondagem do OpenAlex. Medida a produção UFSC de 2021–24 declarada à CAPES e o
+  cruzamento com o RI e o OpenAlex; o desenho ficou no [ADR 007](docs/ADR-007-PRODUCAO-INTELECTUAL.md). Scripts
+  fora do repositório; nenhum código mudou.
+- **O `datastore_search` do CKAN da CAPES não tem as tabelas inteiras.** Um arquivo de 645 mil linhas tinha 1.000
+  no datastore; outro, 21 mil de 1,29 milhão. A consulta responde sem erro, com `total` pequeno, e parece
+  completa. Só o CSV inteiro serve.
+- **Os CSVs são latin-1, separados por `;`, com aspas, e têm centenas de MB.** O de anais respondeu 504 na
+  primeira tentativa e veio inteiro na segunda. Ler em fluxo e filtrar `SG_ENTIDADE_ENSINO = UFSC` resolve o
+  tamanho: as linhas da UFSC são cerca de 2% de cada arquivo (25.904 de 1,29 milhão nos artigos).
+- **Só 22% dos artigos declarados têm DOI**, e o DOI às vezes está em `DS_URL_DOI` e não em `DS_DOI`. Casar com
+  outras bases tem de usar o título normalizado também.
+- **O mesmo artigo é declarado por vários programas** (4.716 de 19.863 títulos). Contar declarações infla a
+  produção; a obra tem de ser deduplicada antes de qualquer número.
+- **64% dos artigos da CAPES estão no OpenAlex com afiliação UFSC, só 56% dos em português.** As duas bases se
+  completam; nenhuma substitui a outra.
+- **O catálogo de teses da CAPES casa com o RI:** 79% pelo título, mais 16% por discente e ano (260 de 270 com
+  títulos claramente parecidos; uma ou duas duvidosas). Isso dá uma ponte RI → orientador → artigos só com
+  identificadores da CAPES, sem casar nomes de pessoa.
+- **Campo de título com lixo:** há tese no catálogo cujo `NM_PRODUCAO` é a lista de palavras-chave
+  ("MONTAJE; MODERNIDAD; ..."). Casamento por autor e ano precisa marcar `provavel`, nunca `exato`.
+- Lição: API que responde sem erro pode estar respondendo com parte dos dados; conferir o `total` contra o
+  arquivo de origem antes de confiar.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-15 · Coletor da CAPES (ADR 007, etapa 1)
+
+- **Contexto:** `coleta/coletar_capes.py` baixa os CSVs da produção intelectual, dos detalhes bibliográficos,
+  dos autores e do catálogo de teses, filtra a UFSC em fluxo e grava `capes/<conjunto>/*.json.gz`, com
+  `capes/estado.json` guardando URL, data de modificação e SHA-256 de cada recurso. Testes em
+  `coleta/test_coleta_capes.py` (20, sem rede); workflow mensal em `.github/workflows/coleta-capes.yml`.
+- **Portão da etapa 1 atingido:** os 11 arquivos de 2021–24 bateram linha a linha com a sondagem (artigos
+  14.815 + 11.089, anais 13.811, detalhes de artigos 25.904, teses de 2022 1.726). Cada arquivo de detalhes tem
+  o mesmo número de linhas da UFSC que o de produção correspondente. 2,5 GB baixados viraram 18 MB em `capes/`.
+- **A API de pacotes do CKAN também cai, não só o download.** Ela ficou mais de 120 s sem responder duas vezes
+  seguidas e, um minuto depois, respondeu em 1,5 s. `obter_pacote` agora tenta de novo como o download; antes,
+  um conjunto inteiro falhava sem nenhuma nova tentativa.
+- **O servidor derruba conexões no meio do arquivo e às vezes estrangula a velocidade.** O catálogo de teses de
+  2022 caiu duas vezes (ConnectionResetError) e a terceira tentativa levou 2 h 46 min para 463 MB, contra
+  cerca de 1 min dos outros anos. O timeout de leitura por pacote não pega lentidão, só silêncio; o workflow
+  tem limite de 300 minutos.
+- **Programas em rede aparecem com a sigla UFSC e o código de outra instituição.** Todas as divergências entre
+  sigla e código são desse tipo (PROFBIO 32001010…, PROFNIT, PROFLETRAS, PROFHISTÓRIA, PROFMAT, o multicêntrico
+  de Ciências Fisiológicas): de 34 a 549 linhas por arquivo, nenhuma no sentido contrário. Filtrar só pelo
+  prefixo 41001010 perderia essa produção; na ponte com o RI (etapa 2), esses programas não casam pelo código.
+- **Testes:** um `dormir=time.sleep` como valor padrão é avaliado na definição da função, e o `mock.patch` de
+  `time.sleep` não o alcança (o teste esperou 90 s de verdade). Resolver na chamada (`dormir or time.sleep`).
+  E o gzip grava o nome do arquivo no cabeçalho: com o `.parcial` temporário, a mesma origem dava bytes
+  diferentes; `filename=''` resolve.
+- **Console do Windows:** `print` com seta (↓) quebra em cp1252 fora do terminal UTF-8; os marcadores de
+  progresso ficaram em ASCII.
+- Lição: conferir a contagem de cada arquivo contra um número medido antes, e não só a ausência de erro.
+- Dependências novas: nenhuma (`requests` já estava em `coleta/requirements.txt`). Tabelas novas: nenhuma.
+  Migrations novas: nenhuma.

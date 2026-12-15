@@ -1,0 +1,126 @@
+# ADR 007: a produção intelectual entra pelos dados abertos da CAPES
+
+**Status:** proposta. Nada implementado; os números abaixo vêm de uma sondagem só de leitura, com scripts
+fora do repositório.
+
+**Data:** 15/12/2026.
+
+## Contexto
+
+O Sabemos lê o Repositório Institucional: teses, dissertações e TCCs. A produção que sai desses trabalhos e
+dos grupos de pesquisa (artigos, trabalhos em anais, livros) fica de fora. A pergunta era de onde trazê-la
+sem quebrar o princípio de que **o dado é da fonte, não do Sabemos**.
+
+Duas fontes abertas filtram pela UFSC:
+
+- **OpenAlex** (`I4104125`, ROR `041akq887`): cerca de 128 mil obras, licença CC0, afiliação inferida do texto
+  do artigo.
+- **CAPES, dados abertos** (`dadosabertos.capes.gov.br`, CKAN): o que cada programa de pós-graduação declarou na
+  Plataforma Sucupira, por quadriênio (2004–12, 2013–16, 2017–20, 2021–24). Três conjuntos ligados pelo
+  `ID_ADD_PRODUCAO_INTELECTUAL`: **Produção** (título, subtipo, programa, ano-base, vínculo com tese),
+  **Detalhes** (DOI, ISSN, idioma, páginas) e **Autor** (ordem, tipo de autor, código de pessoa da CAPES).
+  O **Catálogo de Teses e Dissertações** usa o mesmo identificador e traz discente, orientador e o código de
+  pessoa do orientador.
+
+Scopus e Web of Science foram descartados por licença (o acesso pelo Portal de Periódicos não permite
+republicar), e o Lattes por não ter API pública. A coleta do RI não muda.
+
+## Medição (15/12/2026)
+
+**OpenAlex x RI.** Das 10.064 obras que o OpenAlex chama de "dissertation" na UFSC, 93% já estão no Sabemos
+(pelo título, com `identidadeObra`, ou pelo handle), e 6.202 são TCCs de graduação: o tipo do OpenAlex não
+separa TCC de tese. No sentido inverso, só ~7% das 50.778 teses e dissertações do RI aparecem lá com esse tipo.
+Numa amostra de 200 obras (2015–2026), 200 tinham UFSC no texto de afiliação; ~2,5% só por título acadêmico.
+De 60 orientadores ativos do RI, 59 foram achados, e ~17% estão divididos em mais de um perfil.
+
+**CAPES, produção UFSC de 2021 a 2024:**
+
+| | |
+|---|---|
+| Artigos em periódico | 25.904 declarações, **19.863 títulos distintos**, 83 programas, de 5,9 mil a 7,2 mil por ano |
+| Mesmo artigo declarado por mais de um programa | 4.716 títulos |
+| Trabalhos em anais | 13.811 declarações, **11.619 títulos distintos**, de 3,1 mil a 4,0 mil por ano |
+| Artigos com DOI | **22%** (5.687) |
+| Idioma (por título distinto) | 57% português, 42% inglês |
+| Artigos ligados a uma tese ou dissertação (`IN_PRODUCAO_COM_VINCULO_TCC`) | 17% (4.480) |
+
+**CAPES x OpenAlex.** Dos 19.863 artigos, **64%** estão no OpenAlex com afiliação UFSC, casando por DOI ou por
+título normalizado: 75% dos em inglês e **56% dos em português**. É um piso, porque título traduzido ou
+reescrito não casa. No sentido inverso, 10.081 dos 22.772 artigos UFSC de 2021–24 no OpenAlex não estão na
+CAPES: produção fora dos programas, HU, graduação, e títulos que não casaram.
+
+**Catálogo CAPES x RI.** Das 1.726 teses e dissertações UFSC do catálogo de 2022, **79% casam com o RI pelo
+título** e mais 16% por discente e ano. Destas 270, 260 têm títulos claramente parecidos; nas 10 restantes, a
+maioria é o mesmo trabalho com título traduzido ou reescrito, e uma ou duas são duvidosas. Das 320 teses de
+2022 com artigo vinculado, 258 já casam com o RI pelo título.
+
+## Decisão
+
+1. **A CAPES é a fonte principal da produção; o OpenAlex entra depois, como complemento.** A CAPES cobre a
+   produção nacional que o OpenAlex não vê (44% dos artigos em português ficam fora dele), diz quem é docente
+   e quem é discente, e liga artigo a tese. O OpenAlex completa resumo, citações, acesso aberto e o que está
+   fora dos programas, e é a única fonte para os anos que a CAPES ainda não publicou.
+2. **A ligação com o RI é obra a obra, nunca por nome de coleção.** A cadeia usa só identificadores da CAPES
+   e o título:
+
+   ```
+   tese do RI ──(título; ou discente + ano)──► tese do catálogo CAPES ──► código do orientador
+                                                    ▲                            │
+                   artigo ──(ID_ADD_TRABALHO_CONCLUSAO_CT)                       ▼
+                                                    autor DOCENTE com o mesmo código ──► produção dele
+   ```
+
+   O casamento por título é `exato`; por discente e ano é `provavel`, e a tela diz isso. A regra de
+   [VINCULOS-CAPES.md](VINCULOS-CAPES.md) continua valendo: a produção aparece sob o **código oficial do
+   programa**, e não é atribuída a uma coleção do RI por semelhança de nome. Quando muitas teses de uma coleção
+   casam com um mesmo programa, isso vira **sugestão para a curadoria**, separada da ficha, não um vínculo.
+3. **Coleta por versão, não por semana.** Um coletor em Python, em `coleta/`, ao lado do `coletar_ufsc.py`,
+   roda no GitHub Actions. Lê o `package_show` de cada conjunto e só baixa quando a data de modificação ou o
+   nome do recurso muda. Baixa o CSV inteiro **em fluxo** (latin-1, `;`, aspas), guarda só as linhas com
+   `SG_ENTIDADE_ENSINO = UFSC`, tenta de novo em erro 5xx e grava um lote versionado e comprimido, com o
+   SHA-256 de cada arquivo de origem. Não usa o `datastore_search` do CKAN: ele só tem parte das linhas
+   (1.000 de 645 mil linhas num arquivo, 21 mil de 1,29 milhão noutro).
+4. **Uma obra, várias declarações.** A obra é identificada pelo DOI quando houver, senão pela
+   `identidadeObra` do título (a mesma do resto do projeto, importada, nunca reescrita). Cada declaração guarda
+   programa, ano-base e os identificadores da CAPES. Tabelas no Supabase: `producao_obra`,
+   `producao_declaracao`, `producao_autor`, `producao_vinculo_tese` e `ponte_tese_ri`. Nada vai para o
+   pacote estático.
+5. **Primeiro escopo:** quadriênios 2017–20 e 2021–24; artigos, anais, livros e capítulos. Produção técnica e
+   artística, e os períodos anteriores (colunas diferentes), ficam para depois.
+6. **Pessoas.** O código de pessoa da CAPES serve para ligar, não para exibir. Produção aparece por obra, por
+   tese e por programa; na página do orientador, só quando a ligação veio pela cadeia acima. Sem ranking de
+   pessoas.
+7. **Procedência à vista.** Toda obra diz de onde veio: "declarado à CAPES por PROGRAMA, ano-base AAAA".
+   Artigos não ganham macrotema nem ecossistema inferidos nesta fase (ver Consequências).
+
+## Consequências
+
+- **A CAPES não traz resumo.** A busca semântica, os macrotemas e os ecossistemas dependem dele. Na primeira
+  fase, artigos entram buscáveis pelo título e sem classificação; com o OpenAlex, os 22% com DOI podem ganhar
+  resumo. Classificar pelo título sozinho seria inventar, e precisaria de aferição própria antes.
+- **Atraso de um a dois anos.** O quadriênio 2021–24 foi publicado em 12/2025. Os anos recentes só virão pelo
+  OpenAlex.
+- **Só a pós-graduação.** Produção de docente fora de programa, da graduação e do HU não aparece pela CAPES.
+- **Volume:** cerca de 31 mil obras distintas só em 2021–24 (artigos e anais), contra ~96 mil documentos do RI.
+  A coleta baixa vários GB por quadriênio (só artigos, anais e detalhes de artigos somam 1,4 GB; o catálogo
+  de teses de 2021–24, 1,9 GB), mas só quando a CAPES publica versão nova. O servidor às vezes responde 504
+  no meio do download.
+- **Dado declarado tem ruído.** Há título com palavras-chave no lugar, DOI fora do campo de DOI, nome de
+  revista com erro. O coletor normaliza o DOI de `DS_DOI` e `DS_URL_DOI`, e o que não casa fica como está.
+- **Dependências novas:** nenhuma prevista. `csv` e `gzip` da biblioteca padrão leem o CSV, e o `requests`
+  já está em `coleta/requirements.txt`.
+
+## Etapas
+
+Cada etapa tem uma porta de medição antes da próxima.
+
+1. **Coletor e lote.** `coleta/coletar_capes.py` com testes sobre um CSV de exemplo (latin-1, `;` dentro de
+   aspas, linha quebrada dentro de aspas). Porta: as contagens da UFSC batem com as da sondagem.
+2. **Ponte das teses.** Catálogos de 2017 a 2024 contra o RI, com `exato` e `provavel`. Porta: amostra
+   conferida à mão de pelo menos 100 casamentos `provavel`.
+3. **Tabelas e carga no Supabase**, com carimbo próprio conferido contra o `manifest.json`, como nos ADRs 005
+   e 006. Porta: `indice-conferir` cobre as tabelas novas.
+4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
+   do programa e do orientador. Porta: tour e testes de acessibilidade passam.
+5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
+   aberto por DOI, e a produção fora dos programas, marcada como inferida.
