@@ -623,6 +623,22 @@
       "so_pela_sigla": 50,
       "so_pelo_codigo": 0,
       "colunas_divergentes": 0
+    },
+    "8f4f2bce-2744-460a-8f14-f1648c7a16df": {
+      "conjunto": "teses-2017a2020",
+      "nome": "br-capes-btd-2019-2025-04-29",
+      "url": "https://dadosabertos.capes.gov.br/dataset/36d1c92c-f9e0-4da1-a4f0-633e6ebefe03/resource/8f4f2bce-2744-460a-8f14-f1648c7a16df/download/br-capes-btd-2019-2025-04-29.csv",
+      "modificado": "2025-04-30T12:15:48.603269",
+      "arquivo": "teses-2017a2020/br-capes-btd-2019-2025-04-29.json.gz",
+      "coletado_em": "2026-12-16T11:16:02+00:00",
+      "codificacao": "latin-1",
+      "bytes": 505605381,
+      "sha256": "695799bf41b49246aa6ab6eab0e736ec0b5223a057e1ecc09784a75f7590ac33",
+      "linhas": 94503,
+      "ufsc": 2130,
+      "so_pela_sigla": 67,
+      "so_pelo_codigo": 0,
+      "colunas_divergentes": 0
     }
   }
 }
