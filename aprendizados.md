@@ -1176,5 +1176,26 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - **Planilha coleção → programa:** o dono aceitou as 89 sugestões "aceitar" (89 coleções, 76 programas). As 10 "conferir"
   seguem sem decisão, e as 29 sem dados não têm o que decidir. `capes:programas` lê `indice-out/`, que não vai para o
   git: rodar antes `npm run indice:producao` (10 s).
-- **Chave do OpenAlex é gratuita** e sem cartão: US$ 1 de uso por dia (sem chave, US$ 0,10), renovado à meia-noite UTC.
+- **Chave do OpenAlex é gratuita** e sem cartão: US$ 1 de uso por dia (sem chave, US$ 0,10). Desde
+  16/12/2026 a renovação é num horário fixo de cada conta, não mais à meia-noite UTC: ler `resets_at` em `/rate-limit`.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Medição do OpenAlex para a etapa 5 e animação da troca de tipo (ADR 007)
+
+- **Contexto:** só leitura, com a chave do dono, sem tocar no banco; scripts fora do repositório. Custo: cerca de
+  US$ 0,07. Lidas as 12.204 obras com DOI e as 57.186 obras da UFSC de 2017 a 2024 no OpenAlex.
+- **Por DOI:** 11.558 achadas (94,7%). Em 637 (5,5%) o título não bate, e quase sempre é o mesmo artigo noutro idioma:
+  dois autores em comum confirmam 540. Nas que não confirmam há DOI de outro trabalho e DOI da revista. Regra para a
+  etapa 5: DOI declarado só vale se o título bate **ou** dois autores coincidem; DOI sozinho não basta.
+- **Entre as 10.921 com título igual ou parecido:** 74,8% têm resumo, 89,1% têm alguma citação, 70% são de acesso aberto.
+- **Sem DOI, por título igual e ano vizinho (até 1):** 61,5% dos artigos (16.877), 13,8% dos anais, 8,1% dos capítulos e
+  3,1% dos livros. Somando as duas vias, cerca de 71% dos artigos. A precisão desta via ainda não foi conferida por
+  autor, e 296 casos têm mais de um DOI candidato.
+- **Fora da CAPES:** até 26.321 obras da UFSC. É teto, e não contagem: inclui 2.661 "dissertation" e títulos traduzidos
+  que não casaram.
+- Filtro `doi:a|b|c` do OpenAlex: DOI com `:`, `,` ou `|` derruba o lote inteiro com erro 400. Buscar esses um a um
+  (grátis). Baixar a lista da UFSC por cursor sai por US$ 0,06; buscar título a título custaria 1.000 vezes mais por obra.
+- **Troca de tipo na produção declarada:** reusa `eco-step-content` com `key`. No programa a `key` vem do tipo que
+  chegou junto com os dados, e não do botão: com `keepPreviousData`, a `key` do botão animaria a lista antiga.
+- Evento `animationstart` falha no painel do navegador; para conferir animação, ler `getAnimations()` na montagem.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
