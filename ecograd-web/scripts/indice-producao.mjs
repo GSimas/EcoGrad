@@ -145,6 +145,18 @@ export function vinculos(producoes, teses) {
   return [...pares.values()];
 }
 
+/** Nome de cada programa: o do ano-base mais recente; no empate, o primeiro visto. */
+export function nomesDosProgramas(ocorrencias) {
+  const nomes = new Map();
+  for (const { codigo, nome, ano } of ocorrencias) {
+    const n = limpo(nome);
+    if (!codigo || !n) continue;
+    const antes = nomes.get(codigo);
+    if (!antes || ano > antes.ano) nomes.set(codigo, { nome: n, ano });
+  }
+  return new Map([...nomes].map(([c, { nome }]) => [c, nome]));
+}
+
 /** O primeiro código de pessoa preenchido: o mesmo espaço de `ID_PESSOA_ORIENTADOR` das teses. */
 const PESSOA = ['ID_PESSOA_DOCENTE', 'ID_PESSOA_DISCENTE', 'ID_PESSOA_POS_DOC', 'ID_PESSOA_EGRESSO', 'ID_PESSOA_PART_EXTERNO'];
 
@@ -181,7 +193,7 @@ function lerConjunto(prefixo, colunasPedidas, hashes) {
 }
 
 function lerProducao(hashes) {
-  const producao = lerConjunto('producao', ['ID_ADD_PRODUCAO_INTELECTUAL', 'CD_PROGRAMA_IES', 'AN_BASE', 'NM_PRODUCAO',
+  const producao = lerConjunto('producao', ['ID_ADD_PRODUCAO_INTELECTUAL', 'CD_PROGRAMA_IES', 'NM_PROGRAMA_IES', 'AN_BASE', 'NM_PRODUCAO',
     'NM_SUBTIPO_PRODUCAO', 'IN_GLOSA', 'ID_ADD_TRABALHO_CONCLUSAO_CT'], hashes);
   const detalhe = new Map(lerConjunto('detalhe', ['ID_ADD_PRODUCAO_INTELECTUAL', 'DS_DOI', 'DS_URL_DOI', 'DS_ISSN', 'DS_EVENTO',
     'NM_EDITORA', 'NM_TITULO', 'DS_TIPO_CONTRIBUICAO', 'DS_IDIOMA'], hashes).map((d) => [d.ID_ADD_PRODUCAO_INTELECTUAL, d]));
@@ -193,6 +205,7 @@ function lerProducao(hashes) {
     return {
       id: p.ID_ADD_PRODUCAO_INTELECTUAL,
       programa: p.CD_PROGRAMA_IES,
+      programaNome: p.NM_PROGRAMA_IES,
       ano: Number(p.AN_BASE),
       quadrienio: p.quadrienio,
       tipo,
@@ -258,8 +271,8 @@ async function principal() {
   const { autores, orfaos } = lerAutores(new Set(declaracoes.map((d) => d.id)), hashes);
   const tesesCapes = lerTesesCapes();
   // O catálogo de teses entra no carimbo também: a ponte e os vínculos saem dele.
-  const tesesVinculo = lerConjunto('teses', ['ID_ADD_PRODUCAO_INTELECTUAL', 'ID_ADD_PRODUCAO_VINCULO_CT'], hashes)
-    .map((t) => ({ id: t.ID_ADD_PRODUCAO_INTELECTUAL, vinculo: t.ID_ADD_PRODUCAO_VINCULO_CT }));
+  const tesesVinculo = lerConjunto('teses', ['ID_ADD_PRODUCAO_INTELECTUAL', 'ID_ADD_PRODUCAO_VINCULO_CT', 'CD_PROGRAMA', 'NM_PROGRAMA', 'AN_BASE'], hashes)
+    .map((t) => ({ id: t.ID_ADD_PRODUCAO_INTELECTUAL, vinculo: t.ID_ADD_PRODUCAO_VINCULO_CT, codigo: t.CD_PROGRAMA, nome: t.NM_PROGRAMA, ano: Number(t.AN_BASE) }));
   const ligacoes = vinculos(declaracoes, tesesVinculo);
 
   const { ppg, shaPos, shaLotes } = lerBases();
@@ -277,10 +290,15 @@ async function principal() {
   n.declaracoes = await gravar(destino, 'producao_declaracao.csv', declaracoes.map((d) => [d.id, d.obra, d.programa, d.ano, d.quadrienio, d.tipo, d.titulo, d.doi, d.glosada]));
   n.autores = await gravar(destino, 'producao_autor.csv', autores);
   n.vinculos = await gravar(destino, 'producao_vinculo_tese.csv', ligacoes.map((v) => [v.declaracao_id, v.tese_capes_id, v.origem]));
+  const programas = nomesDosProgramas([...declaracoes.map((d) => ({ codigo: d.programa, nome: d.programaNome, ano: d.ano })), ...tesesVinculo]);
+  const semNome = new Set([...declaracoes.map((d) => d.programa), ...pontes.map((p) => p.capes.programa)].filter((c) => !programas.has(c)));
+  if (semNome.size) throw new Error(`Programa(s) sem nome na CAPES: ${[...semNome].join(', ')}.`);
+  n.programas = await gravar(destino, 'producao_programa.csv', [...programas].sort(([a], [b]) => a.localeCompare(b)));
   n.pontes = await gravar(destino, 'ponte_tese_ri.csv', pontes.map((p) => [p.capes.id, p.ri.url, identidadeObra(p.ri.titulo), p.confianca, p.regra,
     p.capes.programa, p.capes.ano, limpo(p.capes.orientadorId), p.orientadorConfere, p.autorConfere, decisaoDe(p)]));
   await gravar(destino, 'producao_meta.csv', [[true, sha256(hashes.sort().join('\n')), shaPos, shaLotes, sha256(conferencia),
     new Date().toISOString(), n.obras, n.declaracoes, n.autores, n.vinculos, n.pontes]]);
+  // `producao_programa` fica fora do carimbo: ela não muda nenhuma contagem que a conferência compare.
 
   const porTipo = (lista) => Object.fromEntries(['artigo', 'anais', 'livro', 'capitulo'].map((t) => [t, lista.filter((x) => x.tipo === t).length]));
   console.table({ declaracoes: porTipo(declaracoes), obras: porTipo(obras) });

@@ -14,6 +14,8 @@ import { useSabemosStore } from '@/stores/useSabemosStore';
 import { BookOpenText, ChartColumn, ChevronRight, GraduationCap, Handshake, Layers3, Tag, UserRound, UsersRound } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { CarregarDoAcervo } from './CarregarDoAcervo';
+import { ProducaoDaTese } from '@/components/results/ProducaoDaTese';
+import { configProducaoCapes } from '@/lib/config-indice';
 import { NOTA_EXPORTACAO, NOTA_FILTROS } from '@/components/ui/Tabela';
 import { PAPEIS_PESSOA, type Documento, type PapelPessoa, type TipoBusca } from '@/types';
 export const JUSTIFICATIVA: Record<TipoBusca, string> = {
@@ -83,6 +85,7 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
   if (tipo === 'Documento') {
     const doc = docs[0];
     if (!doc) return null;
+    const producaoCapes = configProducaoCapes();
     const pessoas = [
       ...doc.autores.map((nome) => ({ nome, tipo: 'Autor' as TipoBusca, icone: UserRound })),
       ...(doc.orientador ? [{ nome: doc.orientador, tipo: 'Orientador' as TipoBusca, icone: GraduationCap }] : []),
@@ -121,6 +124,8 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
           </section>}
         </div>
       </Card>
+      {/* A ponte só cobre a pós-graduação: TCC nunca tem tese na CAPES. */}
+      {producaoCapes && doc.url && !tcc.includes(doc.programa_origem) && <ProducaoDaTese key={doc.url} config={producaoCapes} url={doc.url} />}
     </section><BotoesDossie termo={docs[0]?.titulo || termo} graficos={graficos} />{analises}</>;
   }
   const ehPapel = (PAPEIS_PESSOA as readonly string[]).includes(tipo);

@@ -227,6 +227,7 @@ const TABELAS_PRODUCAO = [
   ['producao_vinculo_tese', 'producao_vinculo_tese.csv', ['declaracao_id', 'tese_capes_id', 'origem'], { declaracao_id: 'int', tese_capes_id: 'int' }],
   ['ponte_tese_ri', 'ponte_tese_ri.csv', ['tese_capes_id', 'url_ri', 'documento_id', 'confianca', 'regra', 'programa', 'ano_base', 'orientador_capes_id', 'orientador_confere', 'autor_confere', 'conferencia'],
     { tese_capes_id: 'int', ano_base: 'int', orientador_capes_id: 'int', orientador_confere: 'bool', autor_confere: 'bool' }],
+  ['producao_programa', 'producao_programa.csv', ['codigo', 'nome'], {}],
   ['producao_meta', 'producao_meta.csv', ['id', 'sha256_capes', 'sha256_pos', 'sha256_lotes', 'sha256_conferencia', 'gerado_em', 'obras', 'declaracoes', 'autores', 'vinculos', 'pontes'],
     { id: 'bool', obras: 'int', declaracoes: 'int', autores: 'int', vinculos: 'int', pontes: 'int' }],
 ];
@@ -259,6 +260,11 @@ if (buscaInstalada) {
 const producaoInstalada = simular
   ? TABELAS_PRODUCAO.every(([, arquivo]) => existsSync(join(origem, arquivo)))
   : (await fetch(`${base}/rest/v1/producao_meta?select=id&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
+if (producaoInstalada && !simular
+  && !(await fetch(`${base}/rest/v1/producao_programa?select=codigo&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok) {
+  console.error('A produção da CAPES está instalada sem producao_programa. Aplique de novo indice/producao.sql.');
+  process.exit(1);
+}
 if (producaoInstalada) {
   const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
   if (faltam.length) {

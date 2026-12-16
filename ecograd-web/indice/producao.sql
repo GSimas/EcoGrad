@@ -109,6 +109,17 @@ create table if not exists producao_meta (
   pontes int not null
 );
 
+-- Nome do programa pelo código, como a CAPES o publicou no ano-base mais recente.
+-- É o que a procedência mostra ("declarado à CAPES por PROGRAMA"); o código continua
+-- sendo a única chave (docs/VINCULOS-CAPES.md).
+create table if not exists producao_programa (
+  codigo text primary key,
+  nome text not null
+);
+alter table producao_programa enable row level security;
+drop policy if exists leitura_publica on producao_programa;
+create policy leitura_publica on producao_programa for select to anon, authenticated using (true);
+
 alter table producao_obra enable row level security;
 alter table producao_declaracao enable row level security;
 alter table producao_autor enable row level security;
@@ -134,3 +145,53 @@ comment on table producao_autor is 'Autores de cada declaração, na ordem da CA
 comment on table producao_vinculo_tese is 'Produção ligada a uma tese ou dissertação do catálogo da CAPES.';
 comment on table ponte_tese_ri is 'Tese do catálogo da CAPES ligada à do RI, obra a obra (ADR 007, etapa 2).';
 comment on table producao_meta is 'Carimbo da produção: hashes da CAPES, das bases e lotes do RI e da conferência, gravados na mesma carga.';
+comment on table producao_programa is 'Nome de cada programa pelo código CAPES, do ano-base mais recente em que aparece.';
+
+-- Página da tese (ADR 007, etapa 4): a tese do catálogo da CAPES ligada a este
+-- registro do RI, e a produção ligada a ela, numa chamada só.
+--
+-- `tese_url` é a URL do registro no RI, a mesma de `ponte_tese_ri.url_ri`. A
+-- resposta leva o carimbo de `producao_meta`: o navegador só mostra a produção se
+-- ele bater com o manifesto publicado. Sem par na ponte, `teses` vem vazia.
+--
+-- Uma obra declarada por mais de um programa aparece uma vez, com todos os
+-- programas que a ligaram a esta tese; os autores são os da primeira declaração.
+create or replace function producao_da_tese(tese_url text)
+returns json
+language sql stable
+set search_path = public
+as $$
+  with pares as (
+    select p.* from ponte_tese_ri p where p.url_ri = tese_url
+  ), decl as (
+    select distinct d.* from pares p
+    join producao_vinculo_tese v on v.tese_capes_id = p.tese_capes_id
+    join producao_declaracao d on d.id = v.declaracao_id
+  ), obras as (
+    select o.id, o.tipo, o.titulo, o.doi, o.veiculo, o.declaracoes,
+           min(d.ano_base) as ano, bool_and(d.glosada) as glosada, min(d.id) as primeira,
+           json_agg(distinct jsonb_build_object('codigo', d.programa, 'nome', pg.nome, 'ano', d.ano_base)) as declarada_por
+    from decl d
+    join producao_obra o on o.id = d.obra_id
+    left join producao_programa pg on pg.codigo = d.programa
+    group by o.id
+  )
+  select json_build_object(
+    'sha256_pos', (select sha256_pos from producao_meta),
+    'sha256_lotes', (select sha256_lotes from producao_meta),
+    'teses', coalesce((
+      select json_agg(json_build_object(
+        'programa', p.programa, 'programa_nome', pg.nome, 'ano', p.ano_base,
+        'confianca', p.confianca, 'conferencia', p.conferencia) order by p.ano_base, p.tese_capes_id)
+      from pares p left join producao_programa pg on pg.codigo = p.programa), '[]'::json),
+    'obras', coalesce((
+      select json_agg(json_build_object(
+        'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
+        'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por,
+        'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
+                    from producao_autor a where a.declaracao_id = o.primeira))
+        order by o.ano desc, o.titulo)
+      from obras o), '[]'::json)
+  );
+$$;
+grant execute on function producao_da_tese(text) to anon, authenticated;

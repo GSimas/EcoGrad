@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, ExternalLink, Library } from 'lucide-react';
+import { Card, Dica } from '@/components/ui/primitives';
+import type { ConfigIndice } from '@/lib/recorte-remoto';
+import {
+  buscarProducaoDaTese, comoFoiLigada, hashesPublicados, papelDoAutor, procedencia, ROTULO_TIPO, TIPOS_OBRA,
+  type ObraDaTese, type ProducaoDaTese as Producao,
+} from '@/lib/producao-tese';
+
+/** Quantas obras aparecem antes de "mostrar todas": a tese com mais produção tem 59. */
+const INICIAIS = 8;
+
+/**
+ * Produção declarada à CAPES ligada a esta tese (ADR 007, etapa 4). O programa
+ * declara a obra e diz a que tese ela se liga; a ponte liga a tese da CAPES a
+ * este registro do RI. Falha de consulta nunca aparece como "sem produção".
+ */
+export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: string }) {
+  const consulta = useQuery({
+    queryKey: ['producao-da-tese', url],
+    queryFn: async ({ signal }) => buscarProducaoDaTese(config, url, await hashesPublicados(signal), signal),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const r = consulta.data;
+  return <Card className="space-y-4">
+    <header className="flex items-start gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
+      <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">Produção declarada à CAPES</h3>
+        <Dica rotulo="Como ler: produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p></Dica>
+      </div>
+    </header>
+    <div aria-live="polite">
+      {!r ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
+        : !r.ok ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({r.motivo}). Isso não quer dizer que a tese não tenha produção.</p>
+        : <Conteudo producao={r.producao} />}
+    </div>
+  </Card>;
+}
+
+function Conteudo({ producao }: { producao: Producao }) {
+  const [todas, setTodas] = useState(false);
+  const { teses, obras } = producao;
+  if (!teses.length) return <p className="text-sm text-slate-300">Este registro não foi ligado a uma tese do catálogo da CAPES de 2017 a 2024. Sem essa ligação, a produção declarada não pode ser associada a ele.</p>;
+  const visiveis = todas ? obras : obras.slice(0, INICIAIS);
+  const contagem = TIPOS_OBRA.map((t) => [t, obras.filter((o) => o.tipo === t).length] as const).filter(([, n]) => n > 0);
+  return <div className="space-y-4">
+    <ul className="space-y-1 text-sm text-slate-300">{teses.map((t) => <li key={`${t.programa}:${t.ano}`}>
+      Na CAPES: tese de {t.programa_nome ?? 'programa'} ({t.programa}), ano-base {t.ano}. {comoFoiLigada(t)}
+    </li>)}</ul>
+    {teses.some((t) => t.conferencia === 'duvida') && <p className="info flex items-start gap-2 text-sm">
+      <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>A ligação entre este registro e a tese da CAPES foi conferida à mão e ficou em dúvida. Confira a produção abaixo antes de atribuí-la a este trabalho.</span>
+    </p>}
+    {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES está ligada a esta tese.</p> : <>
+      <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra ligada' : 'obras ligadas'} a esta tese: {contagem.map(([t, n]) => `${n} ${n === 1 ? ROTULO_TIPO[t][0].toLowerCase() : ROTULO_TIPO[t][1].toLowerCase()}`).join(', ')}.</p>
+      <ul className="space-y-3">{visiveis.map((o) => <Obra key={o.id} obra={o} />)}</ul>
+      {obras.length > INICIAIS && <button type="button" className="btn min-h-11" aria-expanded={todas} onClick={() => setTodas((v) => !v)}>
+        {todas ? 'Mostrar só as primeiras' : `Mostrar todas as ${obras.length} obras`}
+      </button>}
+    </>}
+  </div>;
+}
+
+function Obra({ obra }: { obra: ObraDaTese }) {
+  const autores = obra.autores.map((a) => { const papel = papelDoAutor(a.tipo); return papel ? `${a.nome} (${papel})` : a.nome; });
+  return <li className="space-y-1.5 rounded-lg border border-eco-border bg-eco-bg/35 p-3">
+    <p className="text-[.68rem] font-semibold uppercase tracking-wide text-slate-400">{ROTULO_TIPO[obra.tipo][0]} · {obra.ano}</p>
+    <p className="break-words text-sm font-medium text-slate-100">{obra.titulo}</p>
+    {obra.veiculo && <p className="break-words text-xs text-slate-300">{obra.tipo === 'capitulo' ? 'No livro: ' : obra.tipo === 'anais' ? 'Evento: ' : obra.tipo === 'livro' ? 'Editora: ' : 'Periódico: '}{obra.veiculo}</p>}
+    {autores.length > 0 && <p className="break-words text-xs text-slate-300">Autoria declarada: {autores.join('; ')}</p>}
+    <p className="text-xs text-slate-400">Declarado à CAPES por {obra.declarada_por.map(procedencia).join('; ')}.
+      {obra.declaracoes > obra.declarada_por.length && ` A CAPES recebeu ${obra.declaracoes} declarações desta obra; ${obra.declarada_por.length === 1 ? 'só a citada aqui a liga' : 'só as citadas aqui a ligam'} a esta tese.`}
+      {obra.glosada && ' A CAPES desconsiderou esta declaração na avaliação (glosa).'}</p>
+    {obra.doi && <a className="inline-flex min-h-11 items-center gap-1 text-xs text-eco-accent underline-offset-2 hover:underline" href={`https://doi.org/${obra.doi}`} target="_blank" rel="noopener noreferrer">
+      DOI {obra.doi}<ExternalLink size={13} aria-hidden="true" /><span className="sr-only"> (nova aba)</span>
+    </a>}
+  </li>;
+}
