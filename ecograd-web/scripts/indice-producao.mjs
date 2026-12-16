@@ -13,6 +13,8 @@
  * - **DOI:** de `DS_DOI`, senão de `DS_URL_DOI`, em minúsculas. O que não tem a forma `10.xxxx/...` fica fora.
  * - **Ponte:** a mesma de `capes:ponte` (`ligar`), sem os pares que a conferência marcou como `outra`.
  *
+ * - **OpenAlex:** o que `openalex:coletar` achou, só para as obras que existem aqui (etapa 5).
+ *
  * Nada aqui inventa dado: sem resumo, sem macrotema, sem ecossistema (ADR 007, decisão 7).
  */
 import { createHash } from 'node:crypto';
@@ -248,6 +250,18 @@ function lerBases() {
   return { ppg, shaPos: pos.sha256, shaLotes: sha256(lotes.map((l) => `${l.nome}:${l.sha256}`).join('\n')) };
 }
 
+/**
+ * Linhas de `producao_openalex`, do arquivo de `openalex:coletar`. Obra que mudou de identidade desde a coleta
+ * fica sem par até a próxima; sem arquivo, a tabela sai vazia e o resto da produção segue igual.
+ */
+export function linhasDoOpenAlex(arquivo, existe) {
+  if (!arquivo) return [];
+  if (arquivo.schema !== 1) throw new Error(`openalex/producao.json.gz: esquema ${arquivo.schema}.`);
+  const i = Object.fromEntries(arquivo.colunas.map((c, n) => [c, n]));
+  return arquivo.linhas.filter((l) => existe.has(l[i.obra]))
+    .map((l) => [l[i.obra], l[i.openalex], l[i.via], l[i.doi], l[i.citacoes], l[i.acesso], l[i.url], l[i.resumo], l[i.retratado], arquivo.coletado_em.slice(0, 10)]);
+}
+
 // ------------------------------------------------------------------ escrita
 
 /** CSV do Postgres: aspas dobradas, tudo entre aspas, vazio vira \N (NULL); booleano vira t/f. */
@@ -296,9 +310,13 @@ async function principal() {
   n.programas = await gravar(destino, 'producao_programa.csv', [...programas].sort(([a], [b]) => a.localeCompare(b)));
   n.pontes = await gravar(destino, 'ponte_tese_ri.csv', pontes.map((p) => [p.capes.id, p.ri.url, identidadeObra(p.ri.titulo), p.confianca, p.regra,
     p.capes.programa, p.capes.ano, limpo(p.capes.orientadorId), p.orientadorConfere, p.orientadorPrincipalConfere, p.autorConfere, decisaoDe(p)]));
+  const caminhoOpenAlex = join(raizRepo, 'openalex', 'producao.json.gz');
+  const openalex = linhasDoOpenAlex(existsSync(caminhoOpenAlex) ? JSON.parse(gunzipSync(readFileSync(caminhoOpenAlex)).toString('utf8')) : null,
+    new Set(obras.map((o) => o.id)));
+  n.openalex = await gravar(destino, 'producao_openalex.csv', openalex);
   await gravar(destino, 'producao_meta.csv', [[true, sha256(hashes.sort().join('\n')), shaPos, shaLotes, sha256(conferencia),
     new Date().toISOString(), n.obras, n.declaracoes, n.autores, n.vinculos, n.pontes]]);
-  // `producao_programa` fica fora do carimbo: ela não muda nenhuma contagem que a conferência compare.
+  // `producao_programa` e `producao_openalex` ficam fora do carimbo: não mudam nenhuma contagem que ele guarda.
 
   const porTipo = (lista) => Object.fromEntries(['artigo', 'anais', 'livro', 'capitulo'].map((t) => [t, lista.filter((x) => x.tipo === t).length]));
   console.table({ declaracoes: porTipo(declaracoes), obras: porTipo(obras) });

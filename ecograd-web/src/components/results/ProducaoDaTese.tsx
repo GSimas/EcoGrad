@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ExternalLink, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
@@ -7,6 +7,8 @@ import {
   anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, hashesPublicados, papelDoAutor, procedencia,
   resumoPorTipo, ROTULO_TIPO, type ObraDaTese, type ProducaoDaTese as Producao, type TipoObra,
 } from '@/lib/producao-tese';
+import { detectarIdioma } from '@/lib/idioma';
+import { buscarResumo, descreverOpenAlex, openAlexDaObra } from '@/lib/obra-openalex';
 
 /** Quantas obras aparecem antes de "mostrar todas": a tese com mais produção tem 59. */
 const INICIAIS = 8;
@@ -98,6 +100,8 @@ export function FiltroTipo({ contagem, total, tipo, onTipo }: {
  */
 export function Obra({ obra, alvo = 'este trabalho' }: { obra: ObraDaTese; /** `null`: todas as declarações estão listadas, nada a explicar. */ alvo?: string | null }) {
   const autores = obra.autores.map((a) => { const papel = papelDoAutor(a.tipo); return papel ? `${a.nome} (${papel})` : a.nome; });
+  const openalex = openAlexDaObra(obra);
+  const doi = obra.doi ?? openalex?.doi;
   return <li className="space-y-1.5 rounded-lg border border-eco-border bg-eco-bg/35 p-3">
     <p className="text-[.68rem] font-semibold uppercase tracking-wide text-slate-400">{ROTULO_TIPO[obra.tipo][0]} · {obra.ano}</p>
     <p className="break-words text-sm font-medium text-slate-100">{obra.titulo}</p>
@@ -106,8 +110,33 @@ export function Obra({ obra, alvo = 'este trabalho' }: { obra: ObraDaTese; /** `
     <p className="text-xs text-slate-400">Declarado à CAPES por {obra.declarada_por.map(procedencia).join('; ')}.
       {alvo && obra.declaracoes > obra.declarada_por.length && ` A CAPES recebeu ${obra.declaracoes} declarações desta obra; ${obra.declarada_por.length === 1 ? 'só a citada aqui a liga' : 'só as citadas aqui a ligam'} a ${alvo}.`}
       {obra.glosada && ' A CAPES desconsiderou esta declaração na avaliação (glosa).'}</p>
-    {obra.doi && <a className="inline-flex min-h-11 items-center gap-1 text-xs text-eco-accent underline-offset-2 hover:underline" href={`https://doi.org/${obra.doi}`} target="_blank" rel="noopener noreferrer">
-      DOI {obra.doi}<ExternalLink size={13} aria-hidden="true" /><span className="sr-only"> (nova aba)</span>
-    </a>}
+    {openalex?.retratado && <p className="info flex items-start gap-2 text-xs"><AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" /><span>O OpenAlex marca esta obra como retratada.</span></p>}
+    {openalex && <p className="text-xs text-slate-300">{descreverOpenAlex(openalex)}</p>}
+    <div className="flex flex-wrap items-center gap-x-4">
+      {doi && <LinkExterno href={`https://doi.org/${doi}`}>DOI {doi}{!obra.doi && ' (do OpenAlex)'}</LinkExterno>}
+      {openalex?.url && <LinkExterno href={openalex.url}>Ler em acesso aberto</LinkExterno>}
+      {openalex && <LinkExterno href={`https://openalex.org/${openalex.id}`}>Ver no OpenAlex</LinkExterno>}
+    </div>
+    {openalex?.resumo && <ResumoDoOpenAlex id={openalex.id} />}
   </li>;
+}
+
+function LinkExterno({ href, children }: { href: string; children: ReactNode }) {
+  return <a className="inline-flex min-h-11 min-w-0 items-center gap-1 text-xs text-eco-accent underline-offset-2 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
+    <span className="min-w-0 break-words">{children}</span><ExternalLink size={13} className="shrink-0" aria-hidden="true" /><span className="sr-only"> (nova aba)</span>
+  </a>;
+}
+
+/** O resumo só é pedido ao OpenAlex quando alguém abre: ele não fica guardado no índice. */
+function ResumoDoOpenAlex({ id }: { id: string }) {
+  const [aberto, setAberto] = useState(false);
+  const consulta = useQuery({ queryKey: ['resumo-openalex', id], queryFn: ({ signal }) => buscarResumo(id, signal), enabled: aberto, staleTime: Infinity, retry: false });
+  return <div>
+    <button type="button" className="btn min-h-11 text-xs" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>{aberto ? 'Ocultar resumo' : 'Mostrar resumo'}</button>
+    <div aria-live="polite">{aberto && <div className="mt-2 text-xs leading-relaxed text-slate-300">
+      {consulta.isError ? <p>Não foi possível buscar o resumo agora ({consulta.error.message}).<TentarNovamente consulta={consulta} /></p>
+        : !consulta.data ? <p>Buscando o resumo no OpenAlex…</p>
+        : <p className="break-words"><span lang={detectarIdioma(consulta.data) ?? undefined}>{consulta.data}</span> <span className="text-slate-400">(Resumo: OpenAlex.)</span></p>}
+    </div>}</div>
+  </div>;
 }

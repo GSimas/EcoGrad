@@ -123,6 +123,21 @@ export async function conferirProducao(cliente) {
     if (r?.sha256_pos !== meta.sha256_pos) problemas.push('producao_do_programa devolve um carimbo diferente de producao_meta');
   }
 
+  // Complemento do OpenAlex: opcional até a tabela existir. Vazia é falta do arquivo da coleta, e a tela segue sem ele.
+  const { rows: [{ openalex }] } = await cliente.query("select to_regclass('public.producao_openalex') is not null as openalex");
+  if (openalex) {
+    const { rows: [x] } = await cliente.query(`
+      select count(*)::int as ligadas, count(*) filter (where via = 'doi')::int as por_doi, max(coletado_em)::text as em,
+             (select obra_id from producao_openalex order by obra_id limit 1) as amostra
+      from producao_openalex`);
+    linhas.push(`openalex             ${x.ligadas.toLocaleString('pt-BR')} obra(s), ${x.por_doi.toLocaleString('pt-BR')} pelo DOI, de ${x.em ?? 'nenhuma coleta'}`);
+    if (!x.ligadas) problemas.push('producao_openalex vazia: openalex/producao.json.gz não foi lido por indice:producao');
+    else {
+      const { rows: [{ bloco }] } = await cliente.query('select producao_openalex_da($1) as bloco', [x.amostra]);
+      if (!bloco?.id || typeof bloco.citacoes !== 'number') problemas.push('producao_openalex_da não devolve o bloco de uma obra que tem par');
+    }
+  } else linhas.push('openalex             não instalado (aplique de novo indice/producao.sql)');
+
   // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
   // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
   const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');

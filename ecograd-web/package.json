@@ -48,6 +48,8 @@
     "indice:conferir": "node scripts/indice-conferir.mjs",
     "indice:producao": "node --max-old-space-size=4096 scripts/indice-producao.mjs",
     "test:producao": "node tests/indice-producao.test.mjs",
+    "openalex:coletar": "node --max-old-space-size=4096 --env-file-if-exists=.env.local scripts/openalex-coletar.mjs",
+    "test:openalex": "node tests/openalex-coletar.test.mjs",
     "cf:dev": "wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy",
     "cf:tipos": "wrangler types worker/worker-configuration.d.ts"

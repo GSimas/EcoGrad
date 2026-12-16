@@ -125,6 +125,41 @@ alter table producao_programa enable row level security;
 drop policy if exists leitura_publica on producao_programa;
 create policy leitura_publica on producao_programa for select to anon, authenticated using (true);
 
+-- O que o OpenAlex sabe da obra (ADR 007, etapa 5): no máximo um trabalho por obra, ligado pelo DOI ou pelo
+-- título com autores conferidos (`scripts/openalex-coletar.mjs`). É complemento, com fonte e data próprias:
+-- nunca substitui o que foi declarado à CAPES, e obra sem linha aqui só quer dizer que o par não foi achado.
+create table if not exists producao_openalex (
+  obra_id text primary key references producao_obra (id) on delete cascade,
+  openalex_id text not null check (openalex_id ~ '^W[0-9]+$'),
+  via text not null check (via in ('doi', 'titulo')),
+  doi text,
+  citacoes int not null check (citacoes >= 0),
+  -- diamond, gold, hybrid, bronze, green ou closed, como o OpenAlex classifica.
+  acesso text,
+  url_aberta text check (url_aberta ~* '^https?://'),
+  -- O resumo não é guardado: a tela o busca no OpenAlex quando alguém pede.
+  tem_resumo boolean not null,
+  retratado boolean not null,
+  coletado_em date not null
+);
+alter table producao_openalex enable row level security;
+drop policy if exists leitura_publica on producao_openalex;
+create policy leitura_publica on producao_openalex for select to anon, authenticated using (true);
+comment on table producao_openalex is 'Citações, acesso aberto e DOI de cada obra segundo o OpenAlex (ADR 007, etapa 5). Derivado: npm run openalex:coletar e npm run indice:producao.';
+
+-- O bloco `openalex` de uma obra nas respostas abaixo; nulo se ela não foi achada.
+create or replace function producao_openalex_da(obra text)
+returns json
+language sql stable
+set search_path = public
+as $$
+  select json_build_object(
+    'id', x.openalex_id, 'via', x.via, 'doi', x.doi, 'citacoes', x.citacoes, 'acesso', x.acesso, 'url', x.url_aberta,
+    'resumo', x.tem_resumo, 'retratado', x.retratado, 'em', x.coletado_em)
+  from producao_openalex x where x.obra_id = obra;
+$$;
+grant execute on function producao_openalex_da(text) to anon, authenticated;
+
 alter table producao_obra enable row level security;
 alter table producao_declaracao enable row level security;
 alter table producao_autor enable row level security;
@@ -192,7 +227,7 @@ as $$
     'obras', coalesce((
       select json_agg(json_build_object(
         'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
-        'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por,
+        'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por, 'openalex', producao_openalex_da(o.id),
         'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
                     from producao_autor a where a.declaracao_id = o.primeira))
         order by o.ano desc, o.titulo)
@@ -247,7 +282,7 @@ as $$
         'obras', coalesce((
           select json_agg(json_build_object(
             'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
-            'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por,
+            'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por, 'openalex', producao_openalex_da(o.id),
             'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
                         from producao_autor a where a.declaracao_id = o.completa))
             order by o.ano desc, o.titulo)
@@ -301,7 +336,7 @@ as $$
     'obras', coalesce((
       select json_agg(json_build_object(
         'id', p.obra_id, 'tipo', p.tipo, 'titulo', p.titulo, 'doi', p.doi, 'veiculo', p.veiculo, 'ano', p.ano,
-        'glosada', p.glosada, 'declaracoes', p.declaracoes,
+        'glosada', p.glosada, 'declaracoes', p.declaracoes, 'openalex', producao_openalex_da(p.obra_id),
         'declarada_por', (select json_agg(distinct jsonb_build_object('codigo', d.programa, 'nome', pg.nome, 'ano', d.ano_base))
                           from producao_declaracao d left join producao_programa pg on pg.codigo = d.programa
                           where d.obra_id = p.obra_id),

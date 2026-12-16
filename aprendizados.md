@@ -1189,8 +1189,8 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   etapa 5: DOI declarado só vale se o título bate **ou** dois autores coincidem; DOI sozinho não basta.
 - **Entre as 10.921 com título igual ou parecido:** 74,8% têm resumo, 89,1% têm alguma citação, 70% são de acesso aberto.
 - **Sem DOI, por título igual e ano vizinho (até 1):** 61,5% dos artigos (16.877), 13,8% dos anais, 8,1% dos capítulos e
-  3,1% dos livros. Somando as duas vias, cerca de 71% dos artigos. A precisão desta via ainda não foi conferida por
-  autor, e 296 casos têm mais de um DOI candidato.
+  3,1% dos livros. Somando as duas vias, cerca de 71% dos artigos. Precisão medida depois, na
+  seção seguinte: 99,8% com as regras de autor, tipo e ISSN.
 - **Fora da CAPES:** até 26.321 obras da UFSC. É teto, e não contagem: inclui 2.661 "dissertation" e títulos traduzidos
   que não casaram.
 - Filtro `doi:a|b|c` do OpenAlex: DOI com `:`, `,` ou `|` derruba o lote inteiro com erro 400. Buscar esses um a um
@@ -1199,3 +1199,28 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   chegou junto com os dados, e não do botão: com `keepPreviousData`, a `key` do botão animaria a lista antiga.
 - Evento `animationstart` falha no painel do navegador; para conferir animação, ler `getAnimations()` na montagem.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · OpenAlex nas obras declaradas (ADR 007, etapa 5, primeira parte)
+
+- **Gabarito que já existe:** para medir a ligação por título, tirei o DOI das 11.508 obras de DOI confirmado e comparei o
+  par achado com o DOI real. 99,8% de acerto, 72% achadas. Exigir o ISSN declarado cortou os erros de 18 para 13 e
+  recusou 192 pares em que o mesmo título está em outra revista. O gabarito só tem obras com DOI.
+- **Obra retratada quase ficou sem aviso.** A editora põe "RETRACTED:" no título, e a igualdade de título falhava justo
+  nela. Lição: conferir à parte os casos raros que mais importam; a contagem geral (0 retratadas) parecia normal.
+- **783 trabalhos do OpenAlex estão ligados a duas ou mais obras nossas**:
+  a mesma obra declarada com DOI numa vez e sem DOI noutra, ou com ISSN impresso e digital. `agruparObras` não as junta.
+  O id do OpenAlex serviria para isso; não foi feito.
+- **Anais no OpenAlex como "article"** (877 casos com título e autores iguais) ficaram sem par de propósito: pode ser o
+  artigo publicado depois do congresso, que é outra obra.
+- **Um trabalho por vez na API é grátis e aceita o navegador (CORS).** Por isso o resumo não vai para o banco.
+- **Bloco novo na resposta é opcional na tela** (`openAlexDaObra` devolve `null`): conferido com o banco de hoje, sem a
+  tabela, e com ela. Site e banco podem ir ao ar em qualquer ordem.
+- **Testar no navegador sem Supabase:** Postgres 17 em contêiner, `producao.sql` e os CSV por `COPY`, e um servidor
+  mínimo que responde às funções `producao_*` e repassa o resto ao índice real, com `VITE_INDICE_URL` trocado em
+  `.env.development.local`. O Netlify Dev só lê a troca depois de reiniciar.
+- A coleta é manual: não há passo no GitHub Actions nem segredo lá. Obra nova da CAPES fica sem par até alguém rodar
+  `indice:producao`, `openalex:coletar` e `indice:producao` de novo.
+- Dependências novas: nenhuma. Tabela nova: `producao_openalex` (6,4 MB), com a função `producao_openalex_da`, em
+  `indice/producao.sql`. Migration nova: `adr007_producao_openalex`, aplicada no Supabase em 16/12/2026, com a tabela
+  vazia até a carga. Antes de aplicar, o `md5(prosrc)` das funções do banco foi comparado com o do repositório (iguais);
+  depois, o md5 das respostas sem o campo novo também ficou igual.

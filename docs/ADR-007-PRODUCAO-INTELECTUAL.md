@@ -212,3 +212,20 @@ Cada etapa tem uma porta de medição antes da próxima.
    conferir seguem sem decisão e sem bloco.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
+   **Primeira parte pronta em 16/12/2026, com a tabela aplicada no Supabase e ainda vazia:** as obras já declaradas
+   ganham citações, acesso aberto, DOI e resumo. `npm run openalex:coletar` (cerca de US$ 0,08 e 7 min) baixa as
+   obras com DOI e as da UFSC de 2016 a 2025, liga e grava `openalex/producao.json.gz`; `indice:producao` deriva
+   daí `producao_openalex`, no máximo um trabalho por obra, e as três funções devolvem o bloco `openalex`.
+   - **Regra de ligação.** Com DOI declarado: o título bate ou dois autores coincidem. Sem DOI: mesmo título, ano
+     vizinho, tipo compatível, autores coincidentes e, no artigo, o ISSN declarado. Com mais de um DOI possível,
+     fica sem par.
+   - **Porta de medição.** 31.141 das 81.850 obras têm par (70% dos artigos, 10% dos anais, 5% dos capítulos, 1%
+     dos livros), e 18,7 mil ganham o DOI que faltava. Precisão da via sem DOI, medida nas 11.508 obras de DOI
+     confirmado como se não o tivessem: 8.342 de 8.355 pares certos (99,8%), com 72% das obras achadas. O
+     gabarito só tem obras com DOI; nas sem DOI a precisão pode ser outra.
+   - **Na tela,** tudo diz "Segundo o OpenAlex", com o dia da coleta, e o DOI que veio dele diz isso. O resumo não é
+     guardado: a página o pede ao OpenAlex quando alguém abre. Obra retratada leva aviso (6 hoje).
+   - **Supabase:** migration `adr007_producao_openalex`, em 16/12/2026. Sem o campo novo (nulo até a carga), as três
+     funções respondem o mesmo de antes; como `anon`, de 0,1 a 0,5 s; escrita anônima recusada; advisors sem aviso novo.
+   - **Falta:** levar o código e `openalex/producao.json.gz` à `main` e rodar a carga do índice; e a produção fora dos programas, com
+     medição própria.
