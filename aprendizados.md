@@ -875,3 +875,32 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   `pointerenter` e ajustar `currentTime`. A captura depois do hover chega sempre com a animação terminada.
 - Lição: ao dimensionar texto pela tela, testar com barra de rolagem e com a fonte grande, não só na largura.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Primeira coleta da CAPES de 2017–20 terminou com uma falha
+
+- **Contexto:** execução manual `49670316153` do workflow `coleta-capes.yml` (15/12, 23h06 UTC). Gravou 28 arquivos e
+  fez push na `main` (`382dcce`), mas o catálogo de teses de 2019 (`br-capes-btd-2019-2025-04-29.csv`) falhou nas três
+  tentativas: duas conexões derrubadas antes do primeiro byte e um `IncompleteRead` com 5.717 bytes lidos. O job
+  terminou vermelho de propósito, pelo passo "Sinalizar falha de coleta".
+- **O estado salvo deixa a falha para a próxima execução.** `capes/estado.json` na `main` tem 3 dos 4 recursos de
+  `teses-2017a2020`; rodar de novo com `somente: teses-2017a2020` baixa só o de 2019 (os outros saem como "sem
+  mudança"). Até lá, a ponte CAPES x RI (`capes:ponte`) não tem as teses de 2019.
+- **Ponto de atenção: a execução levou 4 h 12 min do limite de 5 h.** Só o catálogo de 2020 levou 46 min (436 MB,
+  2.790 s); o de 2022, na etapa 1, levou 2 h 46 min. Uma coleta completa com `forcar` pode estourar o limite: nesse
+  caso, rodar por conjunto (`somente`).
+- **Os dados da coleta entram na `main`, não na `dev`.** A `dev` precisa de um merge da `main` para ver `capes/`
+  atualizado.
+
+## 2026-12-16 · Janela do UFSCão sem cabeçalho quando o índice não está no ar
+
+- **Relato do dono:** com o aviso "O UFSCão precisa do índice do acervo…", a janela flutuante ficava sem os botões
+  de tela cheia e de fechar (só o Esc fechava). O `PainelAcervo` de `ConsultorIA.tsx` não tem cabeçalho próprio: quem
+  monta tela cheia e Fechar é o `UFSCaoAcervo`. E o ramo sem índice (ou no modo "sem IA") saía mais cedo, antes do
+  cabeçalho.
+- **Correção:** o cabeçalho virou uma função local, `cabecalho(subtitulo, acoes)`, usada pelos dois ramos. No ramo sem
+  índice o subtítulo é "Respostas do catálogo, sem IA", sem Limpar nem Provedor; a janela do retrato também passou a
+  ser montada ali. Conferido no navegador local (onde o índice não está configurado): expandir, restaurar e fechar.
+- Lição: quando o contêiner delega o cabeçalho ao filho, todo retorno antecipado do filho também precisa dele.
+- No `npm run dev`, `/.netlify/functions/ia-cortesia` responde 500 (as funções do Netlify não rodam no Vite). A tela
+  trata o erro e só não oferece a cortesia: não é regressão.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

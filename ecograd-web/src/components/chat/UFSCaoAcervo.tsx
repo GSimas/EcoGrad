@@ -64,11 +64,28 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
   const estado = useQuery({ queryKey: ['indice-estado'], queryFn: estadoDoIndice, enabled: indiceConfigurado(), staleTime: 5 * 60 * 1000, retry: 0 });
   const catalogo = useQuery({ queryKey: ['indice-busca'], queryFn: ({ signal }) => carregarIndiceBusca(signal), staleTime: Infinity, gcTime: Infinity, retry: 1 });
 
+  // Os dois ramos abaixo usam o mesmo cabeçalho: no painel flutuante é ele que
+  // traz a tela cheia e o Fechar, e sem índice a janela ficava sem os dois.
+  const cabecalho = (subtitulo: string, acoes?: ReactNode) => <div className="flex items-center gap-2">
+    <button type="button" className="eco-retrato shrink-0 rounded-full" aria-label="Ver o retrato do UFSCão" title="Ver o retrato do UFSCão" onClick={() => setRetrato(true)}>
+      <RetratoUFSCao tamanho={36} className="text-eco-accent" />
+    </button>
+    <div className="min-w-0 flex-1">
+      <p className="font-semibold">UFSCão <span className="font-normal text-slate-400">· sobre o acervo inteiro</span></p>
+      <p className="truncate text-xs text-slate-400">{subtitulo}</p>
+    </div>
+    {acoes}
+    {aoAlternarCheia && <button type="button" className="btn h-10 w-10 px-0" aria-label={cheia ? 'Restaurar o tamanho do UFSCão' : 'Expandir o UFSCão para a tela cheia'} title={cheia ? 'Restaurar tamanho (Esc)' : 'Tela cheia'} onClick={aoAlternarCheia}>{cheia ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
+    {aoFechar && <button type="button" className="btn h-10 w-10 px-0" aria-label="Fechar o UFSCão" title="Fechar" onClick={aoFechar}><X size={16} /></button>}
+  </div>;
+
   if (!indiceConfigurado() || estado.data?.disponivel === false || semIA) {
     return <div className="mt-6 space-y-3 text-left">
+      {cabecalho('Respostas do catálogo, sem IA')}
       {!semIA && <Aviso tipo="aviso">O UFSCão precisa do índice do acervo, que não está disponível agora{estado.data?.motivo ? `: ${estado.data.motivo}` : '.'} As respostas abaixo vêm do catálogo, sem IA.</Aviso>}
       {semIA && <button type="button" className="btn text-xs" onClick={() => setSemIA(false)}>Voltar ao UFSCão</button>}
       <ConversaAcervo />
+      <JanelaRetratoUFSCao aberta={retrato} onOpenChange={setRetrato} />
     </div>;
   }
 
@@ -99,19 +116,10 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
     : `${provedorPorId(config.provedor).nome} · ${config.modelo}`;
 
   return <div className="mt-6 space-y-4 text-left">
-    <div className="flex items-center gap-2">
-      <button type="button" className="eco-retrato shrink-0 rounded-full" aria-label="Ver o retrato do UFSCão" title="Ver o retrato do UFSCão" onClick={() => setRetrato(true)}>
-        <RetratoUFSCao tamanho={36} className="text-eco-accent" />
-      </button>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">UFSCão <span className="font-normal text-slate-400">· sobre o acervo inteiro</span></p>
-        <p className="truncate text-xs text-slate-400">{configurado ? provedor : 'Configure seu provedor de IA para conversar'}</p>
-      </div>
+    {cabecalho(configurado ? provedor : 'Configure seu provedor de IA para conversar', <>
       {conversa.length > 0 && !etapa && <button type="button" className="btn h-10 w-10 px-0" aria-label="Limpar conversa" title="Limpar conversa" onClick={() => { setConversa([]); setErro(null); }}><Eraser size={16} /></button>}
       {configurado && <button type="button" className="btn h-10 w-10 px-0" aria-pressed={configurando} aria-label="Provedor e chave de API" title="Provedor e chave de API" onClick={() => setConfigurando((v) => !v)}><Settings size={16} /></button>}
-      {aoAlternarCheia && <button type="button" className="btn h-10 w-10 px-0" aria-label={cheia ? 'Restaurar o tamanho do UFSCão' : 'Expandir o UFSCão para a tela cheia'} title={cheia ? 'Restaurar tamanho (Esc)' : 'Tela cheia'} onClick={aoAlternarCheia}>{cheia ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
-      {aoFechar && <button type="button" className="btn h-10 w-10 px-0" aria-label="Fechar o UFSCão" title="Fechar" onClick={aoFechar}><X size={16} /></button>}
-    </div>
+    </>)}
 
     {(!configurado || configurando) ? <div className="card space-y-3">
       <ConfiguracaoIA inicial={cortesia ? null : config} onSalvo={(c) => { setConfig(c); setConfigurando(false); }} onEsquecer={() => setConfig(lerConfigIA())}>
