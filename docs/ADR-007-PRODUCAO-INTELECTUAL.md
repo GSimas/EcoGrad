@@ -181,8 +181,10 @@ Cada etapa tem uma porta de medição antes da próxima.
    A autoria mostrada é a da declaração com mais autores. Bloco em
    `src/components/results/ProducaoDoOrientador.tsx` (cliente em `src/lib/producao-orientador.ts`), 10 obras e
    depois de 20 em 20, mesma flag e mesmo carimbo. No banco local, 140 ms para o maior caso (377 obras, 262 KB).
-   Axe sem violações. **Falta aplicar no Supabase**: a coluna nova nasce falsa e só se enche com uma carga da
-   ponte feita pelo código novo (ou carga à mão conferida pelo carimbo); até lá, a página do orientador diz que
-   nenhuma tese foi ligada.
+   Axe sem violações. **Aplicado no Supabase em 16/12/2026** (migração `adr007_producao_do_orientador`: a
+   coluna e a função). A coluna foi preenchida à mão, sem recarregar a ponte: a do Supabase era idêntica à
+   local (14.545 linhas, mesmo md5 e mesmo carimbo), e a coluna é `orientador_confere` menos os 82 pares só de
+   coorientador; o md5 da coluna foi conferido dentro da transação. Como `anon`, 0,2 s no maior caso; pela API
+   pública, 0,3 s (1,2 s na primeira chamada). A tela só vai ao ar com o merge na `main`.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.

@@ -1088,5 +1088,11 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   `producao.sql`, para um banco antigo não quebrar, e o `indice-conferir-producao` reprova se nenhuma linha
   estiver verdadeira (carga feita antes da coluna existir).
 - Dependências novas: nenhuma. Tabela nova: nenhuma; coluna nova `ponte_tese_ri.orientador_principal_confere`;
-  função nova `producao_do_orientador`, ambas em `indice/producao.sql`. Migration: nenhuma ainda (falta aplicar
-  no Supabase, com recarga da ponte).
+  função nova `producao_do_orientador`, ambas em `indice/producao.sql`. Migration nova:
+  `adr007_producao_do_orientador`.
+- **Aplicado no Supabase no mesmo dia, sem recarga.** A coluna nova é derivável das que já estavam lá
+  (`orientador_confere` menos 82 pares), então bastou um `update` com a lista curta, em vez de reenviar as
+  14.545 linhas. Antes, conferido que a ponte do Supabase era a local (md5 das colunas, ordenado); dentro da
+  transação, um `do` que lança exceção se o md5 da coluna nova não for o local, para não gravar nada errado.
+  Lição: quando a coluna nova é função das antigas, mandar só a diferença e conferir por hash na mesma
+  transação. Atenção: até o merge, uma recarga pelo workflow (código da `main`) zera a coluna.
