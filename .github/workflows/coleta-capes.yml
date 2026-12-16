@@ -48,8 +48,10 @@ jobs:
           SOMENTE: ${{ inputs.somente }}
           FORCAR: ${{ inputs.forcar && '--forcar' || '' }}
         # Falha num recurso não descarta os outros: o que veio é salvo e o job termina com erro.
+        # O prazo (210 de 300 min) para de começar downloads a tempo de salvar: um job cancelado
+        # pelo timeout perde tudo o que baixou. O que ficou de fora vai para a próxima execução.
         run: |
-          python coleta/coletar_capes.py ${SOMENTE:+--somente $SOMENTE} $FORCAR || echo "FALHOU=1" >> "$GITHUB_ENV"
+          python coleta/coletar_capes.py ${SOMENTE:+--somente $SOMENTE} $FORCAR --prazo 210 || echo "FALHOU=1" >> "$GITHUB_ENV"
 
       - name: Salvar no repositório
         run: |

@@ -890,6 +890,13 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   caso, rodar por conjunto (`somente`).
 - **Os dados da coleta entram na `main`, não na `dev`.** A `dev` precisa de um merge da `main` para ver `capes/`
   atualizado.
+- **O servidor da CAPES ignora `Range`:** um pedido de 100 bytes recebeu `200` com o arquivo inteiro, sem
+  `Accept-Ranges`. Não há como retomar um download cortado; só recomeçar.
+- **Mudanças no coletor:** as esperas entre tentativas agora são 30 s, 1, 3 e 5 min (5 tentativas, antes 3 com 30 e
+  60 s); o que ainda falhar ganha uma segunda passada no fim da coleta, depois de 5 min. Erro de formato não é
+  repetido. E `--prazo` (210 min no workflow, de 300) para de começar downloads a tempo de salvar: se o GitHub
+  cancelar o job pelo timeout, o passo "Salvar no repositório" não roda e tudo o que foi baixado se perde.
+- Lição: com limite de tempo no job e gravação só no fim, mais tentativas exigem um prazo interno.
 
 ## 2026-12-16 · Janela do UFSCão sem cabeçalho quando o índice não está no ar
 
