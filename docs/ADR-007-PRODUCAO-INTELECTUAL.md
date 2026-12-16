@@ -1,7 +1,8 @@
 # ADR 007: a produção intelectual entra pelos dados abertos da CAPES
 
-**Status:** proposta. Nada implementado; os números abaixo vêm de uma sondagem só de leitura, com scripts
-fora do repositório.
+**Status:** em implementação. Etapa 1 (coletor) feita; etapa 2 (ponte das teses) com script e contagens de
+2021–24, à espera da conferência humana e dos catálogos de 2017–20. Os números da seção Medição vêm de uma
+sondagem só de leitura, anterior ao código.
 
 **Data:** 15/12/2026.
 
@@ -118,6 +119,11 @@ Cada etapa tem uma porta de medição antes da próxima.
    aspas, linha quebrada dentro de aspas). Porta: as contagens da UFSC batem com as da sondagem.
 2. **Ponte das teses.** Catálogos de 2017 a 2024 contra o RI, com `exato` e `provavel`. Porta: amostra
    conferida à mão de pelo menos 100 casamentos `provavel`.
+   Implementada em `ecograd-web/scripts/capes-ponte.mjs` (`npm run capes:ponte`). Das 7.117 teses de 2021–24,
+   5.786 (81,3%) são `exato`, 1.056 (14,8%) `provavel` e 275 (3,9%) ficam sem par. Duas regras foram além do
+   texto da decisão 2, porque a medição pediu: o título também casa ignorando pontuação e espaços (1.072 teses),
+   e o discente casa no ano vizinho quando o nível é o mesmo e o orientador ou o título concordam (111). A planilha
+   de conferência está em [`evidencias/ponte-capes/`](evidencias/ponte-capes/README.md).
 3. **Tabelas e carga no Supabase**, com carimbo próprio conferido contra o `manifest.json`, como nos ADRs 005
    e 006. Porta: `indice-conferir` cobre as tabelas novas.
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas

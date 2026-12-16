@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { adaptarGrafico } from '../src/lib/aparencia-graficos';
-import { useAparencia, validarAparencia, resolverAparencia } from '../src/services/aparencia';
+import { faviconDoEstilo, useAparencia, validarAparencia, resolverAparencia } from '../src/services/aparencia';
 import { useSabemosStore } from '../src/stores/useSabemosStore';
 
 test('chart theme and reduced motion preserve data, categories, functions and original options', () => {
@@ -24,6 +24,17 @@ test('invalid or old appearance preferences fall back without admitting arbitrar
   assert.equal(validarAparencia({estilo:'liquido'}).estilo,'cristal');
   assert.deepEqual(validarAparencia(null), padrao);
   assert.deepEqual(validarAparencia({fonte:'gotica',tamanho:'gigante',contraste:'medio'}), padrao);
+});
+test('the tab icon follows the style, back and forth, and every icon exists', () => {
+  const icones = [...readFileSync('index.html','utf8').matchAll(/<link rel="icon"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(icones.length,2);
+  for (const cristal of icones) {
+    const verde = faviconDoEstilo(cristal,'verde');
+    assert.match(verde,/-verde\.(svg|png)$/);
+    assert.equal(faviconDoEstilo(verde,'verde'),verde);
+    assert.equal(faviconDoEstilo(verde,'cristal'),cristal);
+    assert.ok(existsSync(`public${cristal}`) && existsSync(`public${verde}`));
+  }
 });
 test('changing appearance never changes documents, drafts, IA, history UI or worker states, including storage failure', () => {
   const previous=useSabemosStore.getState();
