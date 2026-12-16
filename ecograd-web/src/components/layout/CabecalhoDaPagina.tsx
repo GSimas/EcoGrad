@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Microscope, Search, Settings, type LucideIcon } from 'lucide-react';
 import { abaDaPagina, PAGE_LABELS, type Page } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
@@ -22,6 +22,28 @@ import type { Rota } from '@/types';
  */
 const botao = (rotulo: string, Icone: LucideIcon) => (
   <button type="button" className="btn h-11 w-11 px-0" aria-label={rotulo} title={rotulo}><Icone size={18} aria-hidden /><span className="eco-menu-rotulo">{rotulo}</span></button>
+);
+
+/**
+ * A folha-rede do logo, acesa por cima dele no hover (marca.css): mesmas coordenadas de
+ * `sabemos-logo*.svg`. Cada traço começa na raiz, que é o sentido em que a luz corre, e
+ * `--passo` é a ordem em que ela chega.
+ */
+const passo = (n: number) => ({ '--passo': n }) as CSSProperties;
+const Seiva = () => (
+  <svg viewBox="0 0 64 64" aria-hidden="true" className="eco-seiva">
+    <g>
+      <path pathLength={1} style={passo(0)} d="M7 57L52 12" />
+      <path pathLength={1} style={passo(2)} d="M25 39L18.2 29.1" /><path pathLength={1} style={passo(2)} d="M25 39L34.9 45.8" />
+      <path pathLength={1} style={passo(3)} d="M33 31L27.6 19.2" /><path pathLength={1} style={passo(3)} d="M33 31L44.8 36.4" />
+    </g>
+    <g className="eco-seiva-nos">
+      <circle style={passo(4)} cx="18.2" cy="29.1" r="3.4" /><circle style={passo(4)} cx="34.9" cy="45.8" r="3.4" />
+      <circle style={passo(5)} cx="27.6" cy="19.2" r="3.4" /><circle style={passo(5)} cx="44.8" cy="36.4" r="3.4" />
+      <circle style={passo(6)} cx="52" cy="12" r="6" />
+    </g>
+    <circle className="eco-seiva-onda" cx="52" cy="12" r="6" />
+  </svg>
 );
 
 /**
@@ -69,9 +91,12 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
     <header ref={cabecalho} className="relative flex items-center gap-3">
       <button type="button" onClick={() => navigatePage('inicio')} aria-label="Voltar à apresentação do Sabemos" title="Voltar à apresentação do Sabemos"
         className="eco-brand-home flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 text-left">
-        <img src={logo} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain" />
+        <span className="eco-marca-logo relative h-9 w-9 shrink-0">
+          <img src={logo} alt="" aria-hidden="true" className="h-full w-full object-contain" />
+          <Seiva />
+        </span>
         <span className="min-w-0 leading-tight">
-          <span className="block font-semibold tracking-tight text-slate-100">Sabemos</span>
+          <span className="eco-marca-nome block font-semibold tracking-tight text-slate-100">Sabemos</span>
           <span className="block truncate text-xs text-slate-400">{PAGE_LABELS[aba]}</span>
         </span>
       </button>

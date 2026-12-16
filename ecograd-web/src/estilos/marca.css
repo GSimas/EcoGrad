@@ -1,0 +1,76 @@
+/*
+ * A marca no cabeçalho das abas. No hover (ou no foco pelo teclado), a seiva sobe pela
+ * folha-rede do logo: corre da raiz à ponta, abre os ramos, acende os nós e, ao chegar ao
+ * nó do conhecimento novo, ele irradia. Um reflexo atravessa o nome no mesmo tempo.
+ *
+ * A luz é uma camada por cima do `<img>` (`Seiva`, CabecalhoDaPagina.tsx): o logo nunca some
+ * nem se move. Ao sair, a camada esmaece inteira e só depois os traços voltam ao início
+ * (o atraso de `--motion-slow`), para a seiva não ser vista descendo.
+ * O movimento reduzido é tratado em index.css: a folha acende de uma vez.
+ */
+.eco-brand-home { --seiva: 184 255 74; }
+:root[data-look="glass"] .eco-brand-home { --seiva: 242 179 91; }
+
+.eco-marca-logo img { transition: filter var(--motion-slow) var(--ease-standard); }
+
+.eco-seiva {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-standard);
+}
+.eco-seiva path {
+  fill: none;
+  stroke: rgb(var(--seiva));
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0s var(--motion-slow);
+}
+.eco-seiva-nos circle {
+  fill: rgb(var(--seiva));
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0s var(--motion-slow);
+}
+.eco-seiva-onda {
+  fill: none;
+  stroke: rgb(var(--seiva));
+  stroke-width: 1.6;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eco-brand-home:is(:hover, :focus-visible) .eco-marca-logo img { filter: drop-shadow(0 0 5px rgb(var(--seiva) / .45)); }
+  .eco-brand-home:is(:hover, :focus-visible) .eco-seiva { opacity: 1; transition-duration: var(--motion-fast); }
+  .eco-brand-home:is(:hover, :focus-visible) .eco-seiva path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 640ms cubic-bezier(.45, 0, .2, 1) calc(var(--passo) * 80ms);
+  }
+  .eco-brand-home:is(:hover, :focus-visible) .eco-seiva-nos circle {
+    transform: scale(1);
+    transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1) calc(var(--passo) * 80ms);
+  }
+  .eco-brand-home:is(:hover, :focus-visible) .eco-seiva-onda { animation: eco-seiva-onda 900ms var(--ease-emphasized) 520ms both; }
+  /* O mesmo reflexo do título da Home (`eco-titulo-reflexo`, index.css). */
+  .eco-brand-home:is(:hover, :focus-visible) .eco-marca-nome {
+    background: linear-gradient(100deg, rgb(var(--slate-100)) 40%, rgb(var(--eco-accent)) 50%, rgb(var(--slate-100)) 60%) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: eco-titulo-reflexo 900ms var(--ease-standard) 180ms both;
+  }
+}
+
+@keyframes eco-seiva-onda {
+  from { opacity: .9; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.6); }
+}

@@ -3,6 +3,7 @@
 @import './estilos/cristal.css';
 @import './estilos/barras.css';
 @import './estilos/navegacao.css';
+@import './estilos/marca.css';
 
 @tailwind base;
 @tailwind components;
@@ -672,8 +673,6 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
 .eco-entity-link { transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-base) var(--ease-standard), border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized); }
 .eco-related-table tbody tr { transition: background-color var(--motion-base) var(--ease-standard); }
 .eco-related-table tbody tr:nth-child(even) { background-color: rgb(var(--eco-bg) / .2); }
-.eco-brand-home { transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized); }
-.eco-brand-home img { transition: transform var(--motion-base) var(--ease-emphasized), filter var(--motion-base) var(--ease-standard); }
 .eco-analise-ativa { transition: border-color var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized); }
 .eco-entity-link > svg { transition: color var(--motion-fast) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized); }
 .eco-metric-help-trigger { transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-emphasized); }
@@ -693,8 +692,6 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
   opacity: 1; visibility: visible; transform: translateY(0) scale(1); transition-delay: 0s;
 }
 @media (hover: hover) and (pointer: fine) {
-  .eco-brand-home:hover { background-color: rgb(var(--eco-accent) / .08); transform: translateY(-1px); }
-  .eco-brand-home:hover img { filter: drop-shadow(0 4px 8px rgb(var(--eco-accent) / .22)); transform: rotate(-3deg) scale(1.04); }
   .eco-entity-link:hover { border-color: rgb(var(--eco-accent) / .5); background-color: rgb(var(--eco-accent) / .07); box-shadow: 0 8px 22px rgb(0 0 0 / .12); transform: translateY(-1px); }
   .eco-analise-ativa:hover { border-color: rgb(var(--eco-accent) / .65); background-color: rgb(var(--eco-accent) / .14); box-shadow: 0 8px 22px rgb(var(--eco-accent) / .12); transform: translateY(-1px); }
   .eco-related-table tbody tr:hover { background-color: rgb(var(--eco-accent) / .035); }

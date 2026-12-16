@@ -48,7 +48,7 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
             reserva a altura dela: sem isso ela invadiria o cartão da busca, que pinta
             antes do cabeçalho posicionado. Com a marca à esquerda (1024 px), ela cresce
             e encosta na margem esquerda. */}
-        <header className="relative isolate flex flex-col items-center py-14 text-center lg:items-start lg:self-center lg:py-0 lg:text-left">
+        <header className="relative isolate max-sm:w-full max-sm:[container-type:inline-size] flex flex-col items-center py-14 text-center lg:items-start lg:self-center lg:py-0 lg:text-left">
           <svg viewBox="0 0 64 64" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-44 w-44 -translate-x-1/2 -translate-y-1/2 opacity-[.14] lg:-left-6 lg:h-80 lg:w-80 lg:translate-x-0"
             fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 52C12 28 28 12 52 12C52 36 36 52 12 52Z" strokeWidth="2.6" />
@@ -60,13 +60,17 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
             </g>
           </svg>
           {/* Ajuda: botão redondo de vidro no alto, à direita do título. Absoluto, para o
-              título continuar centrado no celular. Lá o título cai para 1,25rem
-              (`#conteudo-principal h1`, index.css), e o botão encolhe e centra com ele.
+              título continuar centrado no celular, onde o botão encolhe. Lá o título precisa
+              do `!` para vencer o 1,25rem de `#conteudo-principal h1` (index.css): 4,8rem o
+              deixa mais largo que o sobretítulo. O outro limite é o espaço livre (o cabeçalho
+              menos 1,75rem do "?") dividido pela largura do nome, 3,7em: sem ele o nome quebra
+              em duas linhas em 320 px ou com a fonte grande. `cqw` e não `vw`, que conta a barra
+              de rolagem como espaço livre.
               No celular o bloco reserva o espaço do botão (`pr-7`, botão de 1,5rem mais
               .25rem de folga) e o põe dentro dele: quem fica centrado sobre a folha é o
               conjunto título + "?", que é o que o olho compara, e não só o título. */}
           <div className="relative max-sm:pr-7">
-            <h1 className="text-6xl leading-[.95] lg:text-7xl"><span className="intro-titulo">Sabe<span className="eco-destaque eco-brilho">mos</span></span></h1>
+            <h1 className="text-6xl leading-[.95] max-sm:!text-[length:min(4.8rem,calc((100cqw-1.75rem)/3.75))] lg:text-7xl"><span className="intro-titulo">Sabe<span className="eco-destaque eco-brilho">mos</span></span></h1>
             <TutorialModal aoFazerTour={tour.comecar}>
               <button type="button" data-glass disabled={carregando} aria-label="Ajuda e tutorial" title="Ajuda e tutorial"
                 className="absolute left-full top-0 ml-1 flex h-8 w-8 items-center justify-center rounded-full border border-eco-border text-slate-300 transition hover:text-eco-accent disabled:opacity-50 enabled:hover:shadow-[0_0_18px_rgb(var(--eco-accent)/.55)] enabled:focus-visible:shadow-[0_0_18px_rgb(var(--eco-accent)/.55)] max-sm:left-auto max-sm:right-0 max-sm:top-1/2 max-sm:ml-0 max-sm:h-6 max-sm:w-6 max-sm:-translate-y-1/2">

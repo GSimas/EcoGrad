@@ -594,8 +594,8 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   recolher. Ele só é liberado com o menu aberto e o cabeçalho visível, via `:has(.eco-menu-cabecalho[data-aberto])`.
 - **No celular, `#conteudo-principal h1 { font-size: 1.25rem }` (index.css) também vale para o título da Home**,
   por isso o `text-6xl` não aparece abaixo de 640 px. O "?" da Home tinha 36 px ao lado de um título de 22 px.
-  Agora tem 1,5rem e fica centrado com o título no celular; no desktop não mudou. Em aberto: se o título da Home
-  deve ser maior no celular, ele precisa sair dessa regra.
+  Agora tem 1,5rem e fica centrado com o título no celular; no desktop não mudou. O título da Home saiu
+  dessa regra em 15/12/2026 (entrada daquela data).
 - **O campo de busca da Home no celular** usa `max(16px, .875rem)` e a dica (placeholder) usa .8rem com "…". O
   campo não desce abaixo de 16 px porque o iOS amplia a página ao focar um campo menor que isso. A dica inteira
   não cabe em 375 px em nenhum tamanho legível.
@@ -850,3 +850,28 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Lição: um percentual de sondagem só vale com a regra exata que o produziu; registrar a normalização junto do
   número.
 - Dependências novas: nenhuma (`papaparse` já era do projeto). Tabelas novas: nenhuma. Migrations novas: nenhuma.
+- **Refeita em 15/12/2026 com o lote `2026-12-14T235551Z` vindo da `main`:** contagens iguais (o lote traz 2 itens de
+  pós-graduação e 400 TCCs). A coleta da CAPES de 2017–20 ainda rodava no GitHub.
+
+## 2026-12-15 · Título da Home no celular, hover da marca e favicon por estilo
+
+- **"Sabemos" no celular ficava menor que "Ecologia do Conhecimento · UFSC"** (pedido do dono). Agora tem 4,8rem,
+  76,8 px em 375 px de largura, e passa da largura do sobretítulo nessa tela. O `!` vence
+  `#conteudo-principal h1`. O sobretítulo em 320 px, ou com a fonte média ou grande, ainda pode ser mais largo, mas
+  nunca mais alto.
+- **O nome quebrava em duas linhas com `vw`.** `100vw` inclui a barra de rolagem (10 px), e em 320 px ou com a fonte
+  grande isso bastava para o "s" cair. Com `cqw` (o cabeçalho da Home é o contêiner) o limite é o espaço que existe
+  de fato. Conferido em 320 e 375 px, com raiz de 16 a 22 px: uma linha, sem rolagem lateral.
+- **Hover da marca no cabeçalho** (pedido do dono, no lugar da inclinação com fundo): a seiva sobe pela folha-rede,
+  acende ramos e nós, e o nó da ponta irradia; um reflexo atravessa o nome. Estilo em `src/estilos/marca.css`, sobre
+  uma camada SVG (`Seiva`) acima do `<img>`, que nunca some. Vale também no foco por teclado. No movimento
+  reduzido, a folha acende de uma vez. As coordenadas repetem as de `sabemos-logo*.svg`: se o logo mudar, muda
+  também a camada.
+- **O favicon segue o estilo:** `favicon*.svg/png` no Cristal e `favicon*-verde` no Verde Luminoso. O script do
+  `index.html` troca antes da pintura, e `aparencia.ts` troca ao mudar a escolha. Os verdes são os de antes do
+  Cristal, recuperados do git. O ícone da tela de início do celular (`apple-touch-icon`) continua o do Cristal: o
+  sistema o copia ao instalar e não aceita troca.
+- Para ver quadros de uma animação de hover no navegador: pausar `el.getAnimations({ subtree: true })` no
+  `pointerenter` e ajustar `currentTime`. A captura depois do hover chega sempre com a animação terminada.
+- Lição: ao dimensionar texto pela tela, testar com barra de rolagem e com a fonte grande, não só na largura.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

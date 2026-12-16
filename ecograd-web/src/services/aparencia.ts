@@ -47,6 +47,8 @@ export const useAparencia = create<Preferencias & { claro: boolean; reduzir: boo
 export function resolverAparencia(s: Preferencias, sistemaClaro: boolean, sistemaReduzido: boolean) {
   return { claro: s.tema === 'claro' || (s.tema === 'sistema' && sistemaClaro), reduzir: s.movimento === 'reduzido' || sistemaReduzido };
 }
+/** O ícone da aba segue o estilo: `favicon.svg` é o do Cristal, e `favicon-verde.svg`, o do Verde Luminoso (o PNG também). */
+export const faviconDoEstilo = (href: string, estilo: Estilo) => href.replace(/(-verde)?(\.\w+)$/, estilo === 'verde' ? '-verde$2' : '$2');
 function aplicar() {
   const s = useAparencia.getState();
   const { claro, reduzir } = resolverAparencia(s, !!sistemaClaro?.matches, !!sistemaReduzido?.matches);
@@ -60,6 +62,10 @@ function aplicar() {
     // O script do <head> (index.html) já pôs estes atributos antes da primeira pintura; aqui eles seguem a escolha.
     if (s.estilo === 'cristal') document.documentElement.dataset.look = 'glass';
     else delete document.documentElement.dataset.look;
+    for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
+      const href = faviconDoEstilo(l.href, s.estilo);
+      if (l.href !== href) l.href = href;
+    }
   }
 }
 // Presentation preferences are independent of analysis/history: changing them never restarts work.
