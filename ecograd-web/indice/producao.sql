@@ -125,6 +125,41 @@ alter table producao_programa enable row level security;
 drop policy if exists leitura_publica on producao_programa;
 create policy leitura_publica on producao_programa for select to anon, authenticated using (true);
 
+-- O que o OpenAlex sabe da obra (ADR 007, etapa 5): no máximo um trabalho por obra, ligado pelo DOI ou pelo
+-- título com autores conferidos (`scripts/openalex-coletar.mjs`). É complemento, com fonte e data próprias:
+-- nunca substitui o que foi declarado à CAPES, e obra sem linha aqui só quer dizer que o par não foi achado.
+create table if not exists producao_openalex (
+  obra_id text primary key references producao_obra (id) on delete cascade,
+  openalex_id text not null check (openalex_id ~ '^W[0-9]+$'),
+  via text not null check (via in ('doi', 'titulo')),
+  doi text,
+  citacoes int not null check (citacoes >= 0),
+  -- diamond, gold, hybrid, bronze, green ou closed, como o OpenAlex classifica.
+  acesso text,
+  url_aberta text check (url_aberta ~* '^https?://'),
+  -- O resumo não é guardado: a tela o busca no OpenAlex quando alguém pede.
+  tem_resumo boolean not null,
+  retratado boolean not null,
+  coletado_em date not null
+);
+alter table producao_openalex enable row level security;
+drop policy if exists leitura_publica on producao_openalex;
+create policy leitura_publica on producao_openalex for select to anon, authenticated using (true);
+comment on table producao_openalex is 'Citações, acesso aberto e DOI de cada obra segundo o OpenAlex (ADR 007, etapa 5). Derivado: npm run openalex:coletar e npm run indice:producao.';
+
+-- O bloco `openalex` de uma obra nas respostas abaixo; nulo se ela não foi achada.
+create or replace function producao_openalex_da(obra text)
+returns json
+language sql stable
+set search_path = public
+as $$
+  select json_build_object(
+    'id', x.openalex_id, 'via', x.via, 'doi', x.doi, 'citacoes', x.citacoes, 'acesso', x.acesso, 'url', x.url_aberta,
+    'resumo', x.tem_resumo, 'retratado', x.retratado, 'em', x.coletado_em)
+  from producao_openalex x where x.obra_id = obra;
+$$;
+grant execute on function producao_openalex_da(text) to anon, authenticated;
+
 alter table producao_obra enable row level security;
 alter table producao_declaracao enable row level security;
 alter table producao_autor enable row level security;
@@ -192,7 +227,7 @@ as $$
     'obras', coalesce((
       select json_agg(json_build_object(
         'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
-        'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por,
+        'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por, 'openalex', producao_openalex_da(o.id),
         'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
                     from producao_autor a where a.declaracao_id = o.primeira))
         order by o.ano desc, o.titulo)
@@ -247,7 +282,7 @@ as $$
         'obras', coalesce((
           select json_agg(json_build_object(
             'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
-            'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por,
+            'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por, 'openalex', producao_openalex_da(o.id),
             'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
                         from producao_autor a where a.declaracao_id = o.completa))
             order by o.ano desc, o.titulo)
@@ -257,3 +292,58 @@ as $$
   );
 $$;
 grant execute on function producao_do_orientador(text[]) to anon, authenticated;
+
+-- Página da coleção (ADR 007, etapa 4): a produção que um programa da CAPES declarou. A coleção chega ao
+-- programa pela ligação pelas teses aprovada (docs/VINCULOS-CAPES.md); aqui só entra o código.
+--
+-- Um programa chega a 4 mil obras: a lista vem em páginas de 20, do ano mais recente para o mais antigo,
+-- e o filtro de tipo é feito aqui. A ordem do título ignora aspas e pontuação do começo.
+-- `ano` é o primeiro ano-base em que este programa declarou a obra;
+-- `declarada_por` traz todos os programas que a declararam (decisão 7); a autoria é a da declaração
+-- deste programa com mais autores, porque os papéis (docente, discente...) são relativos a ele.
+create or replace function producao_do_programa(codigo text, tipo text default null, pagina int default 0)
+returns json
+language sql stable
+set search_path = public
+as $$
+  with deste as (
+    select d.obra_id, min(d.ano_base) as ano, bool_and(d.glosada) as glosada
+    from producao_declaracao d
+    where d.programa = producao_do_programa.codigo
+    group by d.obra_id
+  ), lista as (
+    select s.*, o.tipo, o.titulo, o.doi, o.veiculo, o.declaracoes
+    from deste s join producao_obra o on o.id = s.obra_id
+  ), filtrada as (
+    select l.*, regexp_replace(l.titulo, '^[^[:alnum:]]+', '') as ordem from lista l
+    where producao_do_programa.tipo is null or l.tipo = producao_do_programa.tipo
+  ), pagina as (
+    -- A declaração com mais autores só para as 20 da página: para o programa inteiro, custava 0,3 s.
+    select f.*, (select d.id from producao_declaracao d
+                 where d.obra_id = f.obra_id and d.programa = producao_do_programa.codigo
+                 order by (select count(*) from producao_autor x where x.declaracao_id = d.id) desc, d.id limit 1) as completa
+    from (select * from filtrada order by ano desc, ordem, obra_id
+          limit 20 offset 20 * greatest(least(producao_do_programa.pagina, 500), 0)) f
+  )
+  select json_build_object(
+    'sha256_pos', (select sha256_pos from producao_meta),
+    'sha256_lotes', (select sha256_lotes from producao_meta),
+    'nome', (select nome from producao_programa where producao_programa.codigo = producao_do_programa.codigo),
+    'total', (select count(*) from lista),
+    'filtradas', (select count(*) from filtrada),
+    'anos', (select json_build_array(min(ano), max(ano)) from lista),
+    'por_tipo', coalesce((select json_object_agg(t.tipo, t.n) from (select l.tipo, count(*) as n from lista l group by 1) t), '{}'::json),
+    'obras', coalesce((
+      select json_agg(json_build_object(
+        'id', p.obra_id, 'tipo', p.tipo, 'titulo', p.titulo, 'doi', p.doi, 'veiculo', p.veiculo, 'ano', p.ano,
+        'glosada', p.glosada, 'declaracoes', p.declaracoes, 'openalex', producao_openalex_da(p.obra_id),
+        'declarada_por', (select json_agg(distinct jsonb_build_object('codigo', d.programa, 'nome', pg.nome, 'ano', d.ano_base))
+                          from producao_declaracao d left join producao_programa pg on pg.codigo = d.programa
+                          where d.obra_id = p.obra_id),
+        'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
+                    from producao_autor a where a.declaracao_id = p.completa))
+        order by p.ano desc, p.ordem, p.obra_id)
+      from pagina p), '[]'::json)
+  );
+$$;
+grant execute on function producao_do_programa(text, text, int) to anon, authenticated;

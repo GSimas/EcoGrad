@@ -1096,3 +1096,131 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   transação, um `do` que lança exceção se o md5 da coluna nova não for o local, para não gravar nada errado.
   Lição: quando a coluna nova é função das antigas, mandar só a diferença e conferir por hash na mesma
   transação. Atenção: até o merge, uma recarga pelo workflow (código da `main`) zera a coluna.
+
+## 2026-12-16 · Filtro por tipo de obra na produção da CAPES (ADR 007, etapa 4)
+
+- Os blocos de produção tinham `aria-live="polite"` em volta de tudo, para anunciar o fim da consulta. Com o
+  filtro, trocar o tipo substituiria a lista inteira dentro da região viva, e o leitor de tela leria dezenas de
+  obras. Solução: `aria-live="off"` na lista (uma região aninhada manda na sua subárvore) e uma linha
+  `sr-only` dentro do grupo de botões com o que a lista mostra. O "mostrar mais" já tinha o mesmo problema e
+  ficou resolvido junto.
+  Lição: antes de pôr conteúdo que muda dentro de uma região `aria-live`, ver o que será lido a cada mudança.
+- Contagem por tipo, resumo em palavras e filtro foram para `producao-tese.ts` (`contarPorTipo`,
+  `resumoPorTipo`, `filtrarPorTipo`, `anuncioDoFiltro`), em vez de repetidos nos dois componentes.
+- Dependências novas: nenhuma. Tabelas, funções e migrations novas: nenhuma.
+
+## 2026-12-16 · Proposta coleção → programa da CAPES (ADR 007, etapa 4)
+
+- Antes de propor ligação de coleção a programa, ler `docs/VINCULOS-CAPES.md`: o projeto já proíbe gerar
+  `vinculos-capes.json` por pontuação. A proposta pelas teses foi feita como sugestão separada, em planilha
+  de decisão, e o vínculo documentado existente serviu de teste (saiu igual).
+- O dado é muito mais limpo do que se esperava: 99 coleções com teses ligadas, todas com pelo menos 95% num
+  só programa. Ele resolve casos que o nome não resolve (Direito acadêmico 11P1 e profissional 158P2, ambos
+  "DIREITO" na CAPES) e mostra renomeações (Sociologia Política → Sociologia e Ciência Política).
+- A base sem os lotes da coleta tem 129 coleções; com eles, 128 (saem três que não são de teses, entram
+  "Saúde da Família", com um registro de 2026, e uma de vídeos). Contar coleções sempre com
+  `aplicarColetas`, como a ponte faz; sem isso, 51 pares da ponte ficavam sem coleção.
+- Programa em rede (PROFMAT, PROFBIO, PROFNIT...) tem código de outra instituição, mas a coleta só guarda
+  linhas da UFSC: a produção desses códigos é a que a UFSC declarou como polo.
+- Dependências novas: nenhuma (`papaparse` já era usado). Tabelas, funções e migrations novas: nenhuma.
+  Script novo `capes:programas`; teste `test:programas`.
+
+## 2026-12-16 · Produção do programa na página das coleções (ADR 007, etapa 4)
+
+- Regra decidida pelo dono: a ligação pelas teses, aprovada linha a linha, pode levar à produção declarada do
+  programa, dita como tal na tela; não dá nota nem ficha e não entra em `vinculos-capes.json`.
+- Medir antes de desenhar: um programa chega a 4.128 obras, então a lista veio paginada e filtrada no banco,
+  e não inteira como na tese e no orientador. Calcular a autoria mais completa só para as 20 da página levou a
+  função de 308 para 124 ms (15 ms com cache quente).
+- Ordenar por título põe primeiro os que começam com aspas ou "?". Ordenar pelo título sem a pontuação do
+  começo (`regexp_replace(titulo, '^[^[:alnum:]]+', '')`).
+- `useInfiniteQuery` com chave por filtro: se a consulta de um tipo falha, os dados somem e, com eles, o
+  filtro, e quem lê fica preso. Os totais não dependem do filtro: lidos do cache de qualquer filtro já
+  consultado (`getQueriesData`), o filtro fica, e o erro aparece só no lugar da lista, com "Tentar novamente".
+  Guardar o resumo num `useState` dentro de `queryFn` não basta: com dado em cache, `queryFn` não roda.
+- Para testar o bloco sem decisão na planilha, gravei 3 ligações temporárias no JSON e o restaurei com
+  `npm run capes:programas` (que o refaz a partir das decisões). O JSON publicado continua vazio até a decisão.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Função nova `producao_do_programa`, aplicada no
+  Supabase com ok do dono (migration `adr007_producao_do_programa`); advisors com os mesmos 13 avisos antigos.
+- A página 3 dos livros do Direito deu md5 diferente entre o banco local e o Supabase: o local usa collation
+  `C` (ordem de bytes) e o Supabase `en_US.UTF-8`, que põe "COLEÇÃO" antes de "COLETÂNEA". As mesmas 20 obras,
+  em ordem diferente. Lição: comparar páginas ordenadas por texto entre bancos só vale com a mesma collation;
+  para conferir, comparar o conjunto (ids) ou os totais, não o md5 da página.
+
+## 2026-12-16 · Teste das telas de produção da CAPES no navegador (ADR 007, etapa 4)
+
+- **Contexto:** as três telas testadas em dev contra o Supabase, com a coleção de Ciência e Engenharia de Materiais
+  e uma ligação temporária em `programas-pelas-teses.json` (restaurado). Totais da tela iguais aos do banco (tese 7,
+  orientador 265, programa 1.267 obras); estados de dúvida, glosa, sem ponte e sem obras certos; axe sem violações.
+- **Corrigido: na tese e no orientador, uma falha momentânea ficava na tela até recarregar a página.** A consulta
+  devolvia `{ ok: false }` em vez de lançar, e o React Query guardava isso como sucesso (`staleTime: Infinity`,
+  `gcTime` de 24 h). Agora as duas lançam, como o bloco do programa, e as três usam o mesmo botão `TentarNovamente`.
+  Conferido no navegador com 500 simulado: recupera pelo botão e também ao reabrir a tese ou o orientador.
+  Lição: em `queryFn`, falha tem de ser exceção; devolvida como dado, ela vai para o cache.
+- **Corrigido, anterior a esta entrega: com um dossiê aberto, a busca do Motor perdia letras** (ver a seção seguinte).
+- Corrigidos também: "tese de ..." em dissertação (a RPC não devolve o nível, então o texto diz "trabalho de ...");
+  "Mostrar mais 11 das 11 obras restantes" (`rotuloMostrarMais`, agora um só para orientador e programa); e o texto
+  para leitor de tela, que dizia "Mostrando 31 capítulos" com 20 na lista e agora diz "Filtro: 31 capítulos de ...".
+- A CAPES publica DOI errado: `10.3390/min1309115` responde 404 no doi.org. O link sai como foi declarado.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Busca do Motor que perdia letras e as 89 ligações aceitas
+
+- **Duas causas para o mesmo sintoma**, as duas só com um dossiê aberto. (1) A primeira tecla limpa `buscaTermo`, isso
+  é uma visita nova, e `useNavigationPosition` levava o foco do campo para o painel. Agora, em visita nova sem termo,
+  o foco fica no campo de quem digita; escolher um item ainda leva ao painel. (2) Num dossiê aberto por link de outra
+  categoria (pessoa → trabalho), limpar o termo devolvia a categoria antiga, a `key` do `SelectBusca` mudava e o campo
+  era recriado, perdendo todas as letras. Editar o campo agora fixa a categoria que está na tela.
+  Lição: depois da primeira correção, testar o mesmo gesto por outro caminho de chegada; a segunda só apareceu assim.
+- Testar digitação com teclas reais, uma a uma: preencher `value` por script não reproduz perda de foco.
+- **Planilha coleção → programa:** o dono aceitou as 89 sugestões "aceitar" (89 coleções, 76 programas). As 10 "conferir"
+  seguem sem decisão, e as 29 sem dados não têm o que decidir. `capes:programas` lê `indice-out/`, que não vai para o
+  git: rodar antes `npm run indice:producao` (10 s).
+- **Chave do OpenAlex é gratuita** e sem cartão: US$ 1 de uso por dia (sem chave, US$ 0,10). Desde
+  16/12/2026 a renovação é num horário fixo de cada conta, não mais à meia-noite UTC: ler `resets_at` em `/rate-limit`.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Medição do OpenAlex para a etapa 5 e animação da troca de tipo (ADR 007)
+
+- **Contexto:** só leitura, com a chave do dono, sem tocar no banco; scripts fora do repositório. Custo: cerca de
+  US$ 0,07. Lidas as 12.204 obras com DOI e as 57.186 obras da UFSC de 2017 a 2024 no OpenAlex.
+- **Por DOI:** 11.558 achadas (94,7%). Em 637 (5,5%) o título não bate, e quase sempre é o mesmo artigo noutro idioma:
+  dois autores em comum confirmam 540. Nas que não confirmam há DOI de outro trabalho e DOI da revista. Regra para a
+  etapa 5: DOI declarado só vale se o título bate **ou** dois autores coincidem; DOI sozinho não basta.
+- **Entre as 10.921 com título igual ou parecido:** 74,8% têm resumo, 89,1% têm alguma citação, 70% são de acesso aberto.
+- **Sem DOI, por título igual e ano vizinho (até 1):** 61,5% dos artigos (16.877), 13,8% dos anais, 8,1% dos capítulos e
+  3,1% dos livros. Somando as duas vias, cerca de 71% dos artigos. Precisão medida depois, na
+  seção seguinte: 99,8% com as regras de autor, tipo e ISSN.
+- **Fora da CAPES:** até 26.321 obras da UFSC. É teto, e não contagem: inclui 2.661 "dissertation" e títulos traduzidos
+  que não casaram.
+- Filtro `doi:a|b|c` do OpenAlex: DOI com `:`, `,` ou `|` derruba o lote inteiro com erro 400. Buscar esses um a um
+  (grátis). Baixar a lista da UFSC por cursor sai por US$ 0,06; buscar título a título custaria 1.000 vezes mais por obra.
+- **Troca de tipo na produção declarada:** reusa `eco-step-content` com `key`. No programa a `key` vem do tipo que
+  chegou junto com os dados, e não do botão: com `keepPreviousData`, a `key` do botão animaria a lista antiga.
+- Evento `animationstart` falha no painel do navegador; para conferir animação, ler `getAnimations()` na montagem.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · OpenAlex nas obras declaradas (ADR 007, etapa 5, primeira parte)
+
+- **Gabarito que já existe:** para medir a ligação por título, tirei o DOI das 11.508 obras de DOI confirmado e comparei o
+  par achado com o DOI real. 99,8% de acerto, 72% achadas. Exigir o ISSN declarado cortou os erros de 18 para 13 e
+  recusou 192 pares em que o mesmo título está em outra revista. O gabarito só tem obras com DOI.
+- **Obra retratada quase ficou sem aviso.** A editora põe "RETRACTED:" no título, e a igualdade de título falhava justo
+  nela. Lição: conferir à parte os casos raros que mais importam; a contagem geral (0 retratadas) parecia normal.
+- **783 trabalhos do OpenAlex estão ligados a duas ou mais obras nossas**:
+  a mesma obra declarada com DOI numa vez e sem DOI noutra, ou com ISSN impresso e digital. `agruparObras` não as junta.
+  O id do OpenAlex serviria para isso; não foi feito.
+- **Anais no OpenAlex como "article"** (877 casos com título e autores iguais) ficaram sem par de propósito: pode ser o
+  artigo publicado depois do congresso, que é outra obra.
+- **Um trabalho por vez na API é grátis e aceita o navegador (CORS).** Por isso o resumo não vai para o banco.
+- **Bloco novo na resposta é opcional na tela** (`openAlexDaObra` devolve `null`): conferido com o banco de hoje, sem a
+  tabela, e com ela. Site e banco podem ir ao ar em qualquer ordem.
+- **Testar no navegador sem Supabase:** Postgres 17 em contêiner, `producao.sql` e os CSV por `COPY`, e um servidor
+  mínimo que responde às funções `producao_*` e repassa o resto ao índice real, com `VITE_INDICE_URL` trocado em
+  `.env.development.local`. O Netlify Dev só lê a troca depois de reiniciar.
+- A coleta é manual: não há passo no GitHub Actions nem segredo lá. Obra nova da CAPES fica sem par até alguém rodar
+  `indice:producao`, `openalex:coletar` e `indice:producao` de novo.
+- Dependências novas: nenhuma. Tabela nova: `producao_openalex` (6,4 MB), com a função `producao_openalex_da`, em
+  `indice/producao.sql`. Migration nova: `adr007_producao_openalex`, aplicada no Supabase em 16/12/2026, com a tabela
+  vazia até a carga. Antes de aplicar, o `md5(prosrc)` das funções do banco foi comparado com o do repositório (iguais);
+  depois, o md5 das respostas sem o campo novo também ficou igual.

@@ -111,6 +111,33 @@ export async function conferirProducao(cliente) {
     if (resposta?.sha256_pos !== meta.sha256_pos) problemas.push('producao_do_orientador devolve um carimbo diferente de producao_meta');
   }
 
+  // Página da coleção: o programa com mais obras, a primeira página e o filtro de tipo.
+  const { rows: [maior] } = await cliente.query('select programa from producao_declaracao group by 1 order by count(distinct obra_id) desc limit 1');
+  if (maior) {
+    t = Date.now();
+    const { rows: [{ resposta: r }] } = await cliente.query('select producao_do_programa($1) as resposta', [maior.programa]);
+    const { rows: [{ resposta: f }] } = await cliente.query("select producao_do_programa($1, 'artigo', 1) as resposta", [maior.programa]);
+    linhas.push(`producao_do_programa ${r?.total ?? 0} obra(s) de ${maior.programa}, páginas de ${r?.obras?.length ?? 0}, em ${Date.now() - t} ms`);
+    if (!r?.total || r.obras?.length !== Math.min(20, r.total)) problemas.push('producao_do_programa não devolveu a primeira página do maior programa');
+    if (f?.filtradas !== r?.por_tipo?.artigo) problemas.push('producao_do_programa filtrou por tipo com contagem diferente de por_tipo');
+    if (r?.sha256_pos !== meta.sha256_pos) problemas.push('producao_do_programa devolve um carimbo diferente de producao_meta');
+  }
+
+  // Complemento do OpenAlex: opcional até a tabela existir. Vazia é falta do arquivo da coleta, e a tela segue sem ele.
+  const { rows: [{ openalex }] } = await cliente.query("select to_regclass('public.producao_openalex') is not null as openalex");
+  if (openalex) {
+    const { rows: [x] } = await cliente.query(`
+      select count(*)::int as ligadas, count(*) filter (where via = 'doi')::int as por_doi, max(coletado_em)::text as em,
+             (select obra_id from producao_openalex order by obra_id limit 1) as amostra
+      from producao_openalex`);
+    linhas.push(`openalex             ${x.ligadas.toLocaleString('pt-BR')} obra(s), ${x.por_doi.toLocaleString('pt-BR')} pelo DOI, de ${x.em ?? 'nenhuma coleta'}`);
+    if (!x.ligadas) problemas.push('producao_openalex vazia: openalex/producao.json.gz não foi lido por indice:producao');
+    else {
+      const { rows: [{ bloco }] } = await cliente.query('select producao_openalex_da($1) as bloco', [x.amostra]);
+      if (!bloco?.id || typeof bloco.citacoes !== 'number') problemas.push('producao_openalex_da não devolve o bloco de uma obra que tem par');
+    }
+  } else linhas.push('openalex             não instalado (aplique de novo indice/producao.sql)');
+
   // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
   // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
   const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');

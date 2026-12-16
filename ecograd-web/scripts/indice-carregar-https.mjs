@@ -231,6 +231,9 @@ const TABELAS_PRODUCAO = [
   ['producao_meta', 'producao_meta.csv', ['id', 'sha256_capes', 'sha256_pos', 'sha256_lotes', 'sha256_conferencia', 'gerado_em', 'obras', 'declaracoes', 'autores', 'vinculos', 'pontes'],
     { id: 'bool', obras: 'int', declaracoes: 'int', autores: 'int', vinculos: 'int', pontes: 'int' }],
 ];
+// O complemento do OpenAlex (etapa 5): só entra se a tabela existir.
+const TABELA_OPENALEX = ['producao_openalex', 'producao_openalex.csv', ['obra_id', 'openalex_id', 'via', 'doi', 'citacoes', 'acesso', 'url_aberta', 'tem_resumo', 'retratado', 'coletado_em'],
+  { citacoes: 'int', tem_resumo: 'bool', retratado: 'bool' }];
 const recorteInstalado = simular
   ? TABELAS_RECORTE.every(([, arquivo]) => existsSync(join(origem, arquivo)))
   : (await fetch(`${base}/rest/v1/registro_publicado?select=posicao&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
@@ -266,6 +269,9 @@ if (producaoInstalada && !simular
   process.exit(1);
 }
 if (producaoInstalada) {
+  if (simular || (await fetch(`${base}/rest/v1/producao_openalex?select=obra_id&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok) {
+    TABELAS_PRODUCAO.splice(TABELAS_PRODUCAO.length - 1, 0, TABELA_OPENALEX);
+  }
   const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
   if (faltam.length) {
     console.error(`A produção da CAPES está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:producao`);

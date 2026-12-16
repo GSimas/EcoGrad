@@ -185,6 +185,47 @@ Cada etapa tem uma porta de medição antes da próxima.
    coluna e a função). A coluna foi preenchida à mão, sem recarregar a ponte: a do Supabase era idêntica à
    local (14.545 linhas, mesmo md5 e mesmo carimbo), e a coluna é `orientador_confere` menos os 82 pares só de
    coorientador; o md5 da coluna foi conferido dentro da transação. Como `anon`, 0,2 s no maior caso; pela API
-   pública, 0,3 s (1,2 s na primeira chamada). A tela só vai ao ar com o merge na `main`.
+   pública, 0,3 s (1,2 s na primeira chamada). No ar desde o merge do #38, no mesmo dia.
+   **Filtro "tipo de obra" feito** (16/12/2026) nos dois blocos, no cliente, sem mudar o banco: botões
+   "Todas (N)", "Artigos (N)"… com `aria-pressed`, só quando há dois tipos ou mais; trocar o filtro volta a lista
+   ao começo. A lista não é anunciada (`aria-live="off"` dentro da região viva do bloco); o leitor de tela ouve
+   só "Filtro: 77 artigos de 377 obras.".
+   **Proposta coleção → programa** (16/12/2026), a "sugestão para a curadoria" da decisão 2:
+   `npm run capes:programas` conta para que programa da CAPES vão as teses de cada coleção que a ponte ligou,
+   sem usar nome, e grava `docs/evidencias/programa-capes/proposta-colecao-programa.csv` para decisão
+   (`aceitar`, `recusar`, `duvida`; rodar de novo mantém as decisões). Das 128 coleções de pós-graduação, 99
+   têm teses ligadas, e em todas elas pelo menos 95% vão para um só programa: 89 sugeridas para aceitar e 10
+   para conferir (9 programas em rede, com código de outra instituição, e 1 com só 5 teses ligadas). As
+   outras 29 não têm tese ligada de 2017 a 2024 (acervos antigos, ou que não são de teses). O único vínculo
+   documentado (Odontologia 74720) sai igual. A proposta não mexe em `vinculos-capes.json`.
+   **Decidido em 16/12/2026:** a página do programa usa a ligação pelas teses, aprovada linha a linha nesta
+   planilha e mostrada como tal (regra em `VINCULOS-CAPES.md`, seção "Ligação pelas teses"). As linhas
+   `aceitar` vão para `src/data/programas-pelas-teses.json`; a ficha e `vinculos-capes.json` seguem
+   documentais. **Produção do programa**: janela "Produção declarada à CAPES" no painel das coleções, um cartão
+   por programa (coleções antiga e nova do mesmo programa juntas), com a evidência da ligação de cada coleção.
+   Função `producao_do_programa(codigo, tipo, pagina)`: totais, contagem por tipo e páginas de 20, filtro de
+   tipo no banco (Direito, o maior, tem 4.128 obras; 15 a 95 ms). Falha numa página ou num filtro deixa o
+   filtro e os totais na tela, com "Tentar novamente". Função aplicada no Supabase em 16/12/2026 (migration
+   `adr007_producao_do_programa`): como `anon`, de 0,2 a 1,1 s pela API (38 ms no banco para o Direito
+   inteiro), mesmo carimbo e mesmos totais do banco local; advisors sem aviso novo. **Planilha decidida**
+   em 16/12/2026: o dono aceitou as 89 sugeridas (76 programas), e o bloco aparece nessas coleções. As 10 para
+   conferir seguem sem decisão e sem bloco.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
+   **Primeira parte pronta em 16/12/2026, com a tabela aplicada no Supabase e ainda vazia:** as obras já declaradas
+   ganham citações, acesso aberto, DOI e resumo. `npm run openalex:coletar` (cerca de US$ 0,08 e 7 min) baixa as
+   obras com DOI e as da UFSC de 2016 a 2025, liga e grava `openalex/producao.json.gz`; `indice:producao` deriva
+   daí `producao_openalex`, no máximo um trabalho por obra, e as três funções devolvem o bloco `openalex`.
+   - **Regra de ligação.** Com DOI declarado: o título bate ou dois autores coincidem. Sem DOI: mesmo título, ano
+     vizinho, tipo compatível, autores coincidentes e, no artigo, o ISSN declarado. Com mais de um DOI possível,
+     fica sem par.
+   - **Porta de medição.** 31.141 das 81.850 obras têm par (70% dos artigos, 10% dos anais, 5% dos capítulos, 1%
+     dos livros), e 18,7 mil ganham o DOI que faltava. Precisão da via sem DOI, medida nas 11.508 obras de DOI
+     confirmado como se não o tivessem: 8.342 de 8.355 pares certos (99,8%), com 72% das obras achadas. O
+     gabarito só tem obras com DOI; nas sem DOI a precisão pode ser outra.
+   - **Na tela,** tudo diz "Segundo o OpenAlex", com o dia da coleta, e o DOI que veio dele diz isso. O resumo não é
+     guardado: a página o pede ao OpenAlex quando alguém abre. Obra retratada leva aviso (6 hoje).
+   - **Supabase:** migration `adr007_producao_openalex`, em 16/12/2026. Sem o campo novo (nulo até a carga), as três
+     funções respondem o mesmo de antes; como `anon`, de 0,1 a 0,5 s; escrita anônima recusada; advisors sem aviso novo.
+   - **Falta:** levar o código e `openalex/producao.json.gz` à `main` e rodar a carga do índice; e a produção fora dos programas, com
+     medição própria.
