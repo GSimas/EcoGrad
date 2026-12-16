@@ -1,1 +1,981 @@
-[]
+[
+  {
+    "colecao": "Programa de Pós-Graduação em Administração",
+    "codigo": "41001010010P5",
+    "nomeCapes": "ADMINISTRAÇÃO",
+    "tesesLigadas": 149,
+    "registros": 841,
+    "anos": [
+      2019,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Administração (ID: 74711)",
+    "codigo": "41001010010P5",
+    "nomeCapes": "ADMINISTRAÇÃO",
+    "tesesLigadas": 88,
+    "registros": 648,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Administração Universitária (Mestrado Profissional)",
+    "codigo": "41001010078P9",
+    "nomeCapes": "ADMINISTRAÇÃO UNIVERSITÁRIA",
+    "tesesLigadas": 192,
+    "registros": 348,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Agroecossistemas (ID: 214126)",
+    "codigo": "41001010038P7",
+    "nomeCapes": "AGROECOSSISTEMAS",
+    "tesesLigadas": 165,
+    "registros": 486,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Antropologia Social",
+    "codigo": "41001010017P0",
+    "nomeCapes": "ANTROPOLOGIA SOCIAL",
+    "tesesLigadas": 157,
+    "registros": 578,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Antropologia Social (ID: 214146)",
+    "codigo": "41001010017P0",
+    "nomeCapes": "ANTROPOLOGIA SOCIAL",
+    "tesesLigadas": 34,
+    "registros": 36,
+    "anos": [
+      2019,
+      2020
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Aquicultura",
+    "codigo": "41001010019P2",
+    "nomeCapes": "AQUICULTURA",
+    "tesesLigadas": 219,
+    "registros": 602,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Arquitetura e Urbanismo",
+    "codigo": "41001010048P2",
+    "nomeCapes": "ARQUITETURA E URBANISMO",
+    "tesesLigadas": 286,
+    "registros": 575,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Biologia Celular e do Desenvolvimento",
+    "codigo": "41001010074P3",
+    "nomeCapes": "BIOLOGIA CELULAR E DO DESENVOLVIMENTO",
+    "tesesLigadas": 120,
+    "registros": 193,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Biologia de Fungos, Algas e Plantas",
+    "codigo": "41001010043P0",
+    "nomeCapes": "BIOLOGIA DE FUNGOS, ALGAS E PLANTAS",
+    "tesesLigadas": 98,
+    "registros": 159,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Bioquímica",
+    "codigo": "41001010069P0",
+    "nomeCapes": "BIOQUÍMICA",
+    "tesesLigadas": 109,
+    "registros": 220,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Biotecnologia e Biociências",
+    "codigo": "41001010035P8",
+    "nomeCapes": "BIOTECNOLOGIA E BIOCIÊNCIAS",
+    "tesesLigadas": 133,
+    "registros": 229,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ciência da Computação",
+    "codigo": "41001010025P2",
+    "nomeCapes": "CIÊNCIAS DA COMPUTAÇÃO",
+    "tesesLigadas": 206,
+    "registros": 1149,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ciência da Informação",
+    "codigo": "41001010052P0",
+    "nomeCapes": "CIÊNCIA DA INFORMAÇÃO",
+    "tesesLigadas": 229,
+    "registros": 410,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ciência dos Alimentos",
+    "codigo": "41001010021P7",
+    "nomeCapes": "CIÊNCIAS DOS ALIMENTOS",
+    "tesesLigadas": 143,
+    "registros": 404,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ciência e Engenharia de Materiais",
+    "codigo": "41001010031P2",
+    "nomeCapes": "CIÊNCIA E ENGENHARIA DE MATERIAIS",
+    "tesesLigadas": 225,
+    "registros": 617,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ciências da Reabilitação",
+    "codigo": "41001010160P7",
+    "nomeCapes": "CIÊNCIAS DA REABILITAÇÃO",
+    "tesesLigadas": 92,
+    "registros": 109,
+    "anos": [
+      2018,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ciências Médicas",
+    "codigo": "41001010070P8",
+    "nomeCapes": "CIÊNCIAS MÉDICAS",
+    "tesesLigadas": 142,
+    "registros": 330,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Contabilidade",
+    "codigo": "41001010054P2",
+    "nomeCapes": "CONTABILIDADE",
+    "tesesLigadas": 176,
+    "registros": 328,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Controle de Gestão (Mestrado Profissional)",
+    "codigo": "41001010163P6",
+    "nomeCapes": "PLANEJAMENTO E CONTROLE DE GESTÃO",
+    "tesesLigadas": 108,
+    "registros": 131,
+    "anos": [
+      2020,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Cuidados Intensivos e Paliativos (Mestrado Profissional)",
+    "codigo": "41001010081P0",
+    "nomeCapes": "CUIDADOS INTENSIVOS E PALIATIVOS",
+    "tesesLigadas": 30,
+    "registros": 67,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Desastres Naturais (Mestrado Profissional)",
+    "codigo": "41001010157P6",
+    "nomeCapes": "DESASTRES NATURAIS",
+    "tesesLigadas": 31,
+    "registros": 40,
+    "anos": [
+      2018,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Design",
+    "codigo": "41001010064P8",
+    "nomeCapes": "DESIGN",
+    "tesesLigadas": 151,
+    "registros": 195,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Direito",
+    "codigo": "41001010011P1",
+    "nomeCapes": "DIREITO",
+    "tesesLigadas": 502,
+    "registros": 1749,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Direito (Mestrado Profissional)",
+    "codigo": "41001010158P2",
+    "nomeCapes": "DIREITO",
+    "tesesLigadas": 130,
+    "registros": 171,
+    "anos": [
+      2018,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ecologia",
+    "codigo": "41001010071P4",
+    "nomeCapes": "ECOLOGIA",
+    "tesesLigadas": 143,
+    "registros": 271,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Economia",
+    "codigo": "41001010032P9",
+    "nomeCapes": "ECONOMIA",
+    "tesesLigadas": 105,
+    "registros": 379,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Ecossistemas Agrícolas e Naturais",
+    "codigo": "41001010161P3",
+    "nomeCapes": "ECOSSISTEMAS AGRÍCOLAS E NATURAIS",
+    "tesesLigadas": 59,
+    "registros": 70,
+    "anos": [
+      2018,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Educação",
+    "codigo": "41001010015P7",
+    "nomeCapes": "EDUCAÇÃO",
+    "tesesLigadas": 520,
+    "registros": 1811,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Educação Científica e Tecnológica",
+    "codigo": "41001010050P7",
+    "nomeCapes": "EDUCAÇÃO CIENTIFICA E TECNOLÓGICA",
+    "tesesLigadas": 279,
+    "registros": 658,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Educação Física",
+    "codigo": "41001010039P3",
+    "nomeCapes": "EDUCAÇÃO FÍSICA",
+    "tesesLigadas": 168,
+    "registros": 686,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Educação Física (ID: 214197)",
+    "codigo": "41001010039P3",
+    "nomeCapes": "EDUCAÇÃO FÍSICA",
+    "tesesLigadas": 47,
+    "registros": 48,
+    "anos": [
+      2019,
+      2020
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Energia e Sustentabilidade",
+    "codigo": "41001010159P9",
+    "nomeCapes": "ENERGIA E SUSTENTABILIDADE",
+    "tesesLigadas": 72,
+    "registros": 94,
+    "anos": [
+      2018,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Enfermagem",
+    "codigo": "41001010009P7",
+    "nomeCapes": "ENFERMAGEM",
+    "tesesLigadas": 355,
+    "registros": 1170,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Ambiental",
+    "codigo": "41001010033P5",
+    "nomeCapes": "ENGENHARIA AMBIENTAL",
+    "tesesLigadas": 216,
+    "registros": 696,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Civil",
+    "codigo": "41001010023P0",
+    "nomeCapes": "ENGENHARIA CIVIL",
+    "tesesLigadas": 199,
+    "registros": 1225,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Civil (ID: 75892)",
+    "codigo": "41001010023P0",
+    "nomeCapes": "ENGENHARIA CIVIL",
+    "tesesLigadas": 114,
+    "registros": 957,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia de Alimentos",
+    "codigo": "41001010046P0",
+    "nomeCapes": "ENGENHARIA DE ALIMENTOS",
+    "tesesLigadas": 115,
+    "registros": 460,
+    "anos": [
+      2019,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia de Alimentos (ID: 82463)",
+    "codigo": "41001010046P0",
+    "nomeCapes": "ENGENHARIA DE ALIMENTOS",
+    "tesesLigadas": 60,
+    "registros": 329,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia de Automação e Sistemas",
+    "codigo": "41001010065P4",
+    "nomeCapes": "ENGENHARIA DE AUTOMAÇÃO E SISTEMAS",
+    "tesesLigadas": 223,
+    "registros": 462,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia de Produção",
+    "codigo": "41001010051P3",
+    "nomeCapes": "ENGENHARIA DE PRODUÇÃO",
+    "tesesLigadas": 240,
+    "registros": 4387,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia de Sistemas Eletrônicos",
+    "codigo": "41001010162P0",
+    "nomeCapes": "ENGENHARIA DE SISTEMAS ELETRÔNICOS",
+    "tesesLigadas": 28,
+    "registros": 34,
+    "anos": [
+      2019,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia de Transportes e Gestão Territorial",
+    "codigo": "41001010088P4",
+    "nomeCapes": "ENGENHARIA DE TRANSPORTES E GESTÃO TERRITORIAL",
+    "tesesLigadas": 147,
+    "registros": 174,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia e Ciências Mecânicas",
+    "codigo": "41001010090P9",
+    "nomeCapes": "ENGENHARIA E CIÊNCIAS MECÂNICAS",
+    "tesesLigadas": 154,
+    "registros": 180,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia e Gestão do Conhecimento",
+    "codigo": "41001010055P9",
+    "nomeCapes": "ENGENHARIA, GESTÃO E MÍDIA DO CONHECIMENTO",
+    "tesesLigadas": 383,
+    "registros": 933,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Elétrica",
+    "codigo": "41001010005P1",
+    "nomeCapes": "ENGENHARIA ELÉTRICA",
+    "tesesLigadas": 420,
+    "registros": 2066,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Elétrica (ID: 214151)",
+    "codigo": "41001010005P1",
+    "nomeCapes": "ENGENHARIA ELÉTRICA",
+    "tesesLigadas": 70,
+    "registros": 71,
+    "anos": [
+      2019,
+      2020
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Mecânica (ID: 74817)",
+    "codigo": "41001010006P8",
+    "nomeCapes": "ENGENHARIA MECÂNICA",
+    "tesesLigadas": 561,
+    "registros": 1894,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Química",
+    "codigo": "41001010028P1",
+    "nomeCapes": "ENGENHARIA QUÍMICA",
+    "tesesLigadas": 199,
+    "registros": 971,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Engenharia Química (ID: 77883)",
+    "codigo": "41001010028P1",
+    "nomeCapes": "ENGENHARIA QUÍMICA",
+    "tesesLigadas": 148,
+    "registros": 695,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Estudos da Tradução",
+    "codigo": "41001010053P6",
+    "nomeCapes": "ESTUDOS DA TRADUÇÃO",
+    "tesesLigadas": 279,
+    "registros": 676,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Farmácia",
+    "codigo": "41001010044P7",
+    "nomeCapes": "FARMÁCIA",
+    "tesesLigadas": 78,
+    "registros": 415,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Farmácia (ID: 214147)",
+    "codigo": "41001010044P7",
+    "nomeCapes": "FARMÁCIA",
+    "tesesLigadas": 118,
+    "registros": 565,
+    "anos": [
+      2019,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Farmacologia",
+    "codigo": "41001010024P6",
+    "nomeCapes": "FARMACOLOGIA",
+    "tesesLigadas": 133,
+    "registros": 476,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Farmacologia (Mestrado Profissional)",
+    "codigo": "41001010076P6",
+    "nomeCapes": "FARMACOLOGIA",
+    "tesesLigadas": 63,
+    "registros": 86,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Filosofia",
+    "codigo": "41001010029P8",
+    "nomeCapes": "FILOSOFIA",
+    "tesesLigadas": 219,
+    "registros": 507,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Física",
+    "codigo": "41001010020P0",
+    "nomeCapes": "FÍSICA",
+    "tesesLigadas": 156,
+    "registros": 414,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Fonoaudiologia",
+    "codigo": "41001010165P9",
+    "nomeCapes": "FONOAUDIOLOGIA",
+    "tesesLigadas": 25,
+    "registros": 30,
+    "anos": [
+      2022,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Geografia",
+    "codigo": "41001010016P3",
+    "nomeCapes": "GEOGRAFIA",
+    "tesesLigadas": 73,
+    "registros": 556,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Geografia (ID: 214131)",
+    "codigo": "41001010016P3",
+    "nomeCapes": "GEOGRAFIA",
+    "tesesLigadas": 112,
+    "registros": 741,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Geologia",
+    "codigo": "41001010164P2",
+    "nomeCapes": "GEOLOGIA",
+    "tesesLigadas": 24,
+    "registros": 32,
+    "anos": [
+      2022,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Gestão do Cuidado em Enfermagem",
+    "codigo": "41001010079P5",
+    "nomeCapes": "GESTÃO DO CUIDADO EM ENFERMAGEM",
+    "tesesLigadas": 61,
+    "registros": 95,
+    "anos": [
+      2022,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Gestão do Cuidado em Enfermagem (Mestrado Profissional)",
+    "codigo": "41001010079P5",
+    "nomeCapes": "GESTÃO DO CUIDADO EM ENFERMAGEM",
+    "tesesLigadas": 91,
+    "registros": 156,
+    "anos": [
+      2017,
+      2022
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em História",
+    "codigo": "41001010004P5",
+    "nomeCapes": "HISTÓRIA",
+    "tesesLigadas": 244,
+    "registros": 784,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Informática em Saúde (Mestrado Profissional)",
+    "codigo": "41001010156P0",
+    "nomeCapes": "INFORMÁTICA EM SAÚDE",
+    "tesesLigadas": 71,
+    "registros": 89,
+    "anos": [
+      2018,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Inglês: Estudos Linguísticos e Literários",
+    "codigo": "41001010012P8",
+    "nomeCapes": "INGLÊS:ESTUDOS LINGÜÍSTICOS E LITERÁRIOS",
+    "tesesLigadas": 170,
+    "registros": 280,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Jornalismo",
+    "codigo": "41001010073P7",
+    "nomeCapes": "JORNALISMO",
+    "tesesLigadas": 121,
+    "registros": 233,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Linguística",
+    "codigo": "41001010014P0",
+    "nomeCapes": "LINGÜÍSTICA",
+    "tesesLigadas": 272,
+    "registros": 933,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Literatura",
+    "codigo": "41001010013P4",
+    "nomeCapes": "LITERATURA",
+    "tesesLigadas": 275,
+    "registros": 870,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Matemática Pura e Aplicada",
+    "codigo": "41001010001P6",
+    "nomeCapes": "MATEMÁTICA PURA E APLICADA",
+    "tesesLigadas": 103,
+    "registros": 201,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Métodos e Gestão em Avaliação (Mestrado Profissional)",
+    "codigo": "41001010086P1",
+    "nomeCapes": "MÉTODOS E GESTÃO EM AVALIAÇÃO",
+    "tesesLigadas": 51,
+    "registros": 79,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Neurociências",
+    "codigo": "41001010027P5",
+    "nomeCapes": "NEUROCIÊNCIAS",
+    "tesesLigadas": 123,
+    "registros": 408,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Nutrição",
+    "codigo": "41001010049P9",
+    "nomeCapes": "NUTRIÇÃO",
+    "tesesLigadas": 179,
+    "registros": 375,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Oceanografia",
+    "codigo": "41001010089P0",
+    "nomeCapes": "OCEANOGRAFIA",
+    "tesesLigadas": 75,
+    "registros": 94,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Odontologia",
+    "codigo": "41001010008P0",
+    "nomeCapes": "ODONTOLOGIA",
+    "tesesLigadas": 34,
+    "registros": 38,
+    "anos": [
+      2017,
+      2020
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Odontologia (ID: 74720)",
+    "codigo": "41001010008P0",
+    "nomeCapes": "ODONTOLOGIA",
+    "tesesLigadas": 216,
+    "registros": 783,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Perícias Criminais Ambientais (Mestrado Profissional)",
+    "codigo": "41001010085P5",
+    "nomeCapes": "PERICIAS CRIMINAIS AMBIENTAIS",
+    "tesesLigadas": 41,
+    "registros": 69,
+    "anos": [
+      2017,
+      2023
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Psicologia",
+    "codigo": "41001010036P4",
+    "nomeCapes": "PSICOLOGIA",
+    "tesesLigadas": 360,
+    "registros": 1055,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Química",
+    "codigo": "41001010022P3",
+    "nomeCapes": "QUÍMICA",
+    "tesesLigadas": 315,
+    "registros": 949,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Recursos Genéticos Vegetais",
+    "codigo": "41001010041P8",
+    "nomeCapes": "RECURSOS GENÉTICOS VEGETAIS",
+    "tesesLigadas": 152,
+    "registros": 380,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Relações Internacionais",
+    "codigo": "41001010083P2",
+    "nomeCapes": "RELAÇÕES INTERNACIONAIS",
+    "tesesLigadas": 97,
+    "registros": 159,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Saúde Coletiva",
+    "codigo": "41001010040P1",
+    "nomeCapes": "SAÚDE COLETIVA",
+    "tesesLigadas": 214,
+    "registros": 416,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Saúde Mental e Atenção Psicossocial (Mestrado Profissional)",
+    "codigo": "41001010084P9",
+    "nomeCapes": "SAÚDE MENTAL E ATENÇÃO PSICOSSOCIAL",
+    "tesesLigadas": 73,
+    "registros": 129,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Serviço Social",
+    "codigo": "41001010047P6",
+    "nomeCapes": "SERVIÇO SOCIAL",
+    "tesesLigadas": 106,
+    "registros": 358,
+    "anos": [
+      2019,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Serviço Social (ID: 85345)",
+    "codigo": "41001010047P6",
+    "nomeCapes": "SERVIÇO SOCIAL",
+    "tesesLigadas": 50,
+    "registros": 216,
+    "anos": [
+      2017,
+      2019
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Sociologia e Ciência Política",
+    "codigo": "41001010018P6",
+    "nomeCapes": "SOCIOLOGIA E CIÊNCIA POLÍTICA",
+    "tesesLigadas": 89,
+    "registros": 132,
+    "anos": [
+      2020,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Sociologia Política",
+    "codigo": "41001010018P6",
+    "nomeCapes": "SOCIOLOGIA E CIÊNCIA POLÍTICA",
+    "tesesLigadas": 106,
+    "registros": 584,
+    "anos": [
+      2017,
+      2020
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação em Tecnologias da Informação e Comunicação",
+    "codigo": "41001010087P8",
+    "nomeCapes": "TECNOLOGIAS DA INFORMAÇÃO E COMUNICAÇÃO",
+    "tesesLigadas": 165,
+    "registros": 225,
+    "anos": [
+      2017,
+      2024
+    ]
+  },
+  {
+    "colecao": "Programa de Pós-Graduação Interdisciplinar em Ciências Humanas",
+    "codigo": "41001010037P0",
+    "nomeCapes": "INTERDISCIPLINAR EM CIÊNCIAS HUMANAS",
+    "tesesLigadas": 117,
+    "registros": 281,
+    "anos": [
+      2017,
+      2024
+    ]
+  }
+]

@@ -189,7 +189,7 @@ Cada etapa tem uma porta de medição antes da próxima.
    **Filtro "tipo de obra" feito** (16/12/2026) nos dois blocos, no cliente, sem mudar o banco: botões
    "Todas (N)", "Artigos (N)"… com `aria-pressed`, só quando há dois tipos ou mais; trocar o filtro volta a lista
    ao começo. A lista não é anunciada (`aria-live="off"` dentro da região viva do bloco); o leitor de tela ouve
-   só "Mostrando 77 artigos de 377 obras.". Falta da etapa 4: a página do programa.
+   só "Filtro: 77 artigos de 377 obras.".
    **Proposta coleção → programa** (16/12/2026), a "sugestão para a curadoria" da decisão 2:
    `npm run capes:programas` conta para que programa da CAPES vão as teses de cada coleção que a ponte ligou,
    sem usar nome, e grava `docs/evidencias/programa-capes/proposta-colecao-programa.csv` para decisão
@@ -207,7 +207,8 @@ Cada etapa tem uma porta de medição antes da próxima.
    tipo no banco (Direito, o maior, tem 4.128 obras; 15 a 95 ms). Falha numa página ou num filtro deixa o
    filtro e os totais na tela, com "Tentar novamente". Função aplicada no Supabase em 16/12/2026 (migration
    `adr007_producao_do_programa`): como `anon`, de 0,2 a 1,1 s pela API (38 ms no banco para o Direito
-   inteiro), mesmo carimbo e mesmos totais do banco local; advisors sem aviso novo. **Falta**: preencher a
-   coluna `decisao` da planilha; enquanto ela estiver vazia, o bloco não aparece.
+   inteiro), mesmo carimbo e mesmos totais do banco local; advisors sem aviso novo. **Planilha decidida**
+   em 16/12/2026: o dono aceitou as 89 sugeridas (76 programas), e o bloco aparece nessas coleções. As 10 para
+   conferir seguem sem decisão e sem bloco.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
