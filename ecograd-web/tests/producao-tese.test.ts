@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, papelDoAutor, procedencia, producaoConfere,
-  producaoValida, resumoPorTipo,
+  producaoValida, resumoPorTipo, rotuloMostrarMais,
 } from '../src/lib/producao-tese';
 import { shaDosLotes } from '../src/lib/idade-indice';
 
@@ -74,7 +74,7 @@ test('procedência, papel do autor e a ligação aparecem em palavras', () => {
   assert.equal(papelDoAutor('PARTICIPANTE EXTERNO'), 'participante externo');
   assert.equal(papelDoAutor('-'), null);
   assert.match(comoFoiLigada({ ...tese, confianca: 'provavel', conferencia: 'duvida' } as never), /com dúvida/);
-  assert.equal(comoFoiLigada(tese as never), 'Ligada pelo mesmo título.');
+  assert.equal(comoFoiLigada(tese as never), 'Ligado pelo mesmo título.');
 });
 
 test('filtro por tipo: contagem na ordem dos tipos, resumo em palavras e anúncio', () => {
@@ -83,6 +83,9 @@ test('filtro por tipo: contagem na ordem dos tipos, resumo em palavras e anúnci
   assert.equal(resumoPorTipo(contarPorTipo(obras)), '1 artigo em periódico, 2 anais');
   assert.equal(filtrarPorTipo(obras, 'anais').length, 2);
   assert.equal(filtrarPorTipo(obras, null).length, 3);
-  assert.equal(anuncioDoFiltro('artigo', 1, 3), 'Mostrando 1 artigo em periódico de 3 obras.');
-  assert.equal(anuncioDoFiltro(null, 3, 3), 'Mostrando todas as 3 obras.');
+  assert.equal(anuncioDoFiltro('artigo', 1, 3), 'Filtro: 1 artigo em periódico de 3 obras.');
+  assert.equal(anuncioDoFiltro(null, 3, 3), 'Sem filtro: 3 obras.');
+  assert.equal(rotuloMostrarMais(255, 20), 'Mostrar mais 20 das 255 obras restantes');
+  assert.equal(rotuloMostrarMais(11, 20), 'Mostrar as 11 obras restantes');
+  assert.equal(rotuloMostrarMais(1, 20), 'Mostrar a obra restante');
 });

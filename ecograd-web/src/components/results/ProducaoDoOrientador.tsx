@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Info, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
-import { contarPorTipo, filtrarPorTipo, hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
+import { contarPorTipo, filtrarPorTipo, hashesPublicados, resumoPorTipo, rotuloMostrarMais, type TipoObra } from '@/lib/producao-tese';
 import { buscarProducaoDoOrientador, urlsDasTeses, type PessoaCapes } from '@/lib/producao-orientador';
 import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
@@ -71,8 +71,7 @@ function Pessoa({ pessoa, teses, varias }: { pessoa: PessoaCapes; teses: number;
       <FiltroTipo contagem={contagem} total={obras.length} tipo={tipo} onTipo={(t) => { setTipo(t); setQuantas(POR_VEZ); }} />
       <ul className="space-y-3" aria-live="off">{filtradas.slice(0, quantas).map((o) => <Obra key={o.id} obra={o} alvo="esta pessoa" />)}</ul>
       {restantes > 0 && <button type="button" className="btn min-h-11" onClick={() => setQuantas((n) => n + POR_VEZ * 2)}>
-        {restantes === 1 ? 'Mostrar a obra restante' : restantes <= POR_VEZ * 2 ? `Mostrar as ${restantes} obras restantes`
-          : `Mostrar mais ${POR_VEZ * 2} das ${restantes.toLocaleString('pt-BR')} obras restantes`}
+        {rotuloMostrarMais(restantes, POR_VEZ * 2)}
       </button>}
     </>}
   </section>;

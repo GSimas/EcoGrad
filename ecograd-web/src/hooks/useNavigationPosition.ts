@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { checkpointPosition, registerPosition, restauracaoDeRolagemAtiva, useNavigation } from '@/services/navigation';
 import { abaDaPagina, type Page, type Position } from '@/lib/navigation';
+import { useSabemosStore } from '@/stores/useSabemosStore';
 const interactive = 'button, a, input, select, textarea, [role="tab"], summary';
 function focusDescription(root: HTMLElement): Position['focus'] {
   const active = document.activeElement;
@@ -55,7 +56,11 @@ export function useNavigationPosition(visivel?: string) {
     const f = restore?.focus;
     const target = f ? [...root.querySelectorAll<HTMLElement>(interactive)].filter((el) => el.tagName === f.tag && (el.getAttribute('aria-label') ?? '') === f.label
       && (['INPUT', 'TEXTAREA', 'SELECT'].includes(f.tag) ? '' : (el.textContent ?? '').trim().slice(0, 240)) === f.text)[f.ordinal] : null;
-    (target ?? root).focus({ preventScroll: true });
+    // Editar o campo do Motor com um dossiê aberto limpa o termo, e isso é uma visita nova: tirar o foco
+    // do campo aqui engolia as teclas seguintes. Escolher um item (termo não nulo) ainda leva ao painel.
+    const digitando = !restore && useSabemosStore.getState().buscaTermo === null
+      && document.activeElement instanceof HTMLInputElement && root.contains(document.activeElement);
+    if (!digitando) (target ?? root).focus({ preventScroll: true });
     apply();
     const timeout = window.setTimeout(stop, 1500);
     return () => { stop(); clearTimeout(timeout); root.removeEventListener('wheel', stop); root.removeEventListener('touchstart', stop); root.removeEventListener('pointerdown', stop); root.removeEventListener('keydown', stop); };

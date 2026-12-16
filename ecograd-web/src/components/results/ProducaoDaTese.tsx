@@ -32,11 +32,11 @@ export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: str
     <header className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
       <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">Produção declarada à CAPES</h3>
-        <Dica rotulo="Como ler: produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p></Dica>
+        <Dica rotulo="Como ler: produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese ou dissertação. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p></Dica>
       </div>
     </header>
     <div aria-live="polite">
-      {consulta.isError ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({consulta.error.message}). Isso não quer dizer que a tese não tenha produção.<TentarNovamente consulta={consulta} /></p>
+      {consulta.isError ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({consulta.error.message}). Isso não quer dizer que o trabalho não tenha produção.<TentarNovamente consulta={consulta} /></p>
         : !consulta.data ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
         : <Conteudo producao={consulta.data} />}
     </div>
@@ -52,20 +52,20 @@ function Conteudo({ producao }: { producao: Producao }) {
   const [todas, setTodas] = useState(false);
   const [tipo, setTipo] = useState<TipoObra | null>(null);
   const { teses, obras } = producao;
-  if (!teses.length) return <p className="text-sm text-slate-300">Este registro não foi ligado a uma tese do catálogo da CAPES de 2017 a 2024. Sem essa ligação, a produção declarada não pode ser associada a ele.</p>;
+  if (!teses.length) return <p className="text-sm text-slate-300">Este registro não foi ligado a nenhuma tese ou dissertação do catálogo da CAPES de 2017 a 2024. Sem essa ligação, a produção declarada não pode ser associada a ele.</p>;
   const filtradas = filtrarPorTipo(obras, tipo);
   const visiveis = todas ? filtradas : filtradas.slice(0, INICIAIS);
   const contagem = contarPorTipo(obras);
   return <div className="space-y-4">
     <ul className="space-y-1 text-sm text-slate-300">{teses.map((t) => <li key={`${t.programa}:${t.ano}`}>
-      Na CAPES: tese de {t.programa_nome ?? 'programa'} ({t.programa}), ano-base {t.ano}. {comoFoiLigada(t)}
+      Na CAPES: trabalho de {t.programa_nome ?? 'programa'} ({t.programa}), ano-base {t.ano}. {comoFoiLigada(t)}
     </li>)}</ul>
     {teses.some((t) => t.conferencia === 'duvida') && <p className="info flex items-start gap-2 text-sm">
       <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
-      <span>A ligação entre este registro e a tese da CAPES foi conferida à mão e ficou em dúvida. Confira a produção abaixo antes de atribuí-la a este trabalho.</span>
+      <span>A ligação entre este registro e o trabalho da CAPES foi conferida à mão e ficou em dúvida. Confira a produção abaixo antes de atribuí-la a este trabalho.</span>
     </p>}
-    {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES está ligada a esta tese.</p> : <>
-      <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra ligada' : 'obras ligadas'} a esta tese: {resumoPorTipo(contagem)}.</p>
+    {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES está ligada a este trabalho.</p> : <>
+      <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra ligada' : 'obras ligadas'} a este trabalho: {resumoPorTipo(contagem)}.</p>
       <FiltroTipo contagem={contagem} total={obras.length} tipo={tipo} onTipo={(t) => { setTipo(t); setTodas(false); }} />
       <ul className="space-y-3" aria-live="off">{visiveis.map((o) => <Obra key={o.id} obra={o} />)}</ul>
       {filtradas.length > INICIAIS && <button type="button" className="btn min-h-11" aria-expanded={todas} onClick={() => setTodas((v) => !v)}>
@@ -94,9 +94,9 @@ export function FiltroTipo({ contagem, total, tipo, onTipo }: {
 
 /**
  * Uma obra declarada, com a procedência da decisão 7. `alvo` diz a que a obra está
- * ligada nesta página ("esta tese", "esta pessoa"); na página do programa, `null`.
+ * ligada nesta página ("este trabalho", "esta pessoa"); na página do programa, `null`.
  */
-export function Obra({ obra, alvo = 'esta tese' }: { obra: ObraDaTese; /** `null`: todas as declarações estão listadas, nada a explicar. */ alvo?: string | null }) {
+export function Obra({ obra, alvo = 'este trabalho' }: { obra: ObraDaTese; /** `null`: todas as declarações estão listadas, nada a explicar. */ alvo?: string | null }) {
   const autores = obra.autores.map((a) => { const papel = papelDoAutor(a.tipo); return papel ? `${a.nome} (${papel})` : a.nome; });
   return <li className="space-y-1.5 rounded-lg border border-eco-border bg-eco-bg/35 p-3">
     <p className="text-[.68rem] font-semibold uppercase tracking-wide text-slate-400">{ROTULO_TIPO[obra.tipo][0]} · {obra.ano}</p>

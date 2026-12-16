@@ -3,7 +3,7 @@ import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData }
 import { Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
-import { hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
+import { hashesPublicados, resumoPorTipo, rotuloMostrarMais, type TipoObra } from '@/lib/producao-tese';
 import { buscarPaginaDoPrograma, POR_PAGINA, type PaginaDoPrograma, type ProgramaDasColecoes } from '@/lib/producao-programa';
 import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
@@ -69,7 +69,7 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
             : <p className="text-sm text-slate-300">Consultando…</p>}
           {consulta.isError && primeira && <p className="text-sm text-slate-300">Não foi possível trazer mais obras agora ({consulta.error.message}).</p>}
           {restantes > 0 && <button type="button" className="btn min-h-11" disabled={consulta.isFetchingNextPage} onClick={() => void consulta.fetchNextPage()}>
-            {consulta.isFetchingNextPage ? 'Trazendo mais obras…' : `Mostrar mais ${Math.min(restantes, POR_PAGINA)} das ${n(restantes)} obras restantes`}
+            {consulta.isFetchingNextPage ? 'Trazendo mais obras…' : rotuloMostrarMais(restantes, POR_PAGINA)}
           </button>}
         </div>}
     </div>

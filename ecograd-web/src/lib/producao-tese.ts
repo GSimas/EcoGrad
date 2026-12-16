@@ -157,10 +157,15 @@ export const resumoPorTipo = (contagem: ReturnType<typeof contarPorTipo>) =>
 export const filtrarPorTipo = <T extends { tipo: TipoObra }>(obras: readonly T[], tipo: TipoObra | null): T[] =>
   tipo ? obras.filter((o) => o.tipo === tipo) : [...obras];
 
-/** O que a lista mostra, para leitor de tela: "Mostrando 77 artigos de 377 obras." */
-export const anuncioDoFiltro = (tipo: TipoObra | null, mostradas: number, total: number) => tipo
-  ? `Mostrando ${mostradas.toLocaleString('pt-BR')} ${(mostradas === 1 ? ROTULO_TIPO[tipo][0] : ROTULO_TIPO[tipo][1]).toLowerCase()} de ${total.toLocaleString('pt-BR')} obras.`
-  : `Mostrando todas as ${total.toLocaleString('pt-BR')} obras.`;
+/** O filtro em uso, para leitor de tela: "Filtro: 77 artigos de 377 obras." Não diz quantas estão na lista, que vem aos poucos. */
+export const anuncioDoFiltro = (tipo: TipoObra | null, filtradas: number, total: number) => tipo
+  ? `Filtro: ${filtradas.toLocaleString('pt-BR')} ${(filtradas === 1 ? ROTULO_TIPO[tipo][0] : ROTULO_TIPO[tipo][1]).toLowerCase()} de ${total.toLocaleString('pt-BR')} obras.`
+  : `Sem filtro: ${total.toLocaleString('pt-BR')} obras.`;
+
+/** Texto do botão que traz mais obras: "Mostrar mais 20 das 255 obras restantes", "Mostrar as 11 obras restantes". */
+export const rotuloMostrarMais = (restantes: number, porVez: number) => restantes === 1 ? 'Mostrar a obra restante'
+  : restantes <= porVez ? `Mostrar as ${restantes} obras restantes`
+    : `Mostrar mais ${porVez} das ${restantes.toLocaleString('pt-BR')} obras restantes`;
 
 /** "CONTABILIDADE (41001010054P2), ano-base 2023": a procedência que toda obra mostra (ADR 007, decisão 7). */
 export const procedencia = (p: ProgramaDeclarante) => `${p.nome ?? 'programa'} (${p.codigo}), ano-base ${p.ano}`;
@@ -168,7 +173,7 @@ export const procedencia = (p: ProgramaDeclarante) => `${p.nome ?? 'programa'} (
 /** Como a tese do RI foi ligada à da CAPES, em palavras. */
 export function comoFoiLigada(t: TeseCapes): string {
   const regra = t.confianca === 'exato' ? 'pelo mesmo título' : 'pelo nome do discente e pelo ano (o mesmo ou o vizinho), com título diferente';
-  if (t.conferencia === 'mesma') return `Ligada ${regra}; conferida à mão.`;
-  if (t.conferencia === 'duvida') return `Ligada ${regra}; conferida à mão, com dúvida.`;
-  return `Ligada ${regra}.`;
+  if (t.conferencia === 'mesma') return `Ligado ${regra}; conferido à mão.`;
+  if (t.conferencia === 'duvida') return `Ligado ${regra}; conferido à mão, com dúvida.`;
+  return `Ligado ${regra}.`;
 }

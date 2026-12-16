@@ -87,6 +87,9 @@ export function MotorBusca() {
           valor={buscaTermo !== null ? `${buscaTermo} (${etiqueta(buscaTipo, buscaTermo, indices)})` : null}
           onChange={(v) => {
             const item = v ? catalogo.get(v) : undefined;
+            // Sem termo a categoria volta à escolhida; se o dossiê veio de um link de outra, o campo seria
+            // recriado no meio da digitação. Quem edita o campo fica na categoria que está vendo.
+            setCategoria(categoria);
             navegarPara(item?.tipo ?? buscaTipo, item?.nome ?? null);
           }}
         />

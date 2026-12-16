@@ -1157,9 +1157,24 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   `gcTime` de 24 h). Agora as duas lançam, como o bloco do programa, e as três usam o mesmo botão `TentarNovamente`.
   Conferido no navegador com 500 simulado: recupera pelo botão e também ao reabrir a tese ou o orientador.
   Lição: em `queryFn`, falha tem de ser exceção; devolvida como dado, ela vai para o cache.
-- **Em aberto, anterior a esta entrega: com um dossiê aberto, a busca do Motor perde letras.** A primeira tecla limpa
-  o termo, a navegação muda e `useNavigationPosition` leva o foco para o painel: digitar "pla" deixa só "p".
-- Menores, em aberto: o bloco da tese diz "tese de ..." também para dissertação; o botão do programa diz "Mostrar mais
-  11 das 11 obras restantes"; o texto para leitor de tela diz "Mostrando 31 capítulos" com 20 na lista.
+- **Corrigido, anterior a esta entrega: com um dossiê aberto, a busca do Motor perdia letras** (ver a seção seguinte).
+- Corrigidos também: "tese de ..." em dissertação (a RPC não devolve o nível, então o texto diz "trabalho de ...");
+  "Mostrar mais 11 das 11 obras restantes" (`rotuloMostrarMais`, agora um só para orientador e programa); e o texto
+  para leitor de tela, que dizia "Mostrando 31 capítulos" com 20 na lista e agora diz "Filtro: 31 capítulos de ...".
 - A CAPES publica DOI errado: `10.3390/min1309115` responde 404 no doi.org. O link sai como foi declarado.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Busca do Motor que perdia letras e as 89 ligações aceitas
+
+- **Duas causas para o mesmo sintoma**, as duas só com um dossiê aberto. (1) A primeira tecla limpa `buscaTermo`, isso
+  é uma visita nova, e `useNavigationPosition` levava o foco do campo para o painel. Agora, em visita nova sem termo,
+  o foco fica no campo de quem digita; escolher um item ainda leva ao painel. (2) Num dossiê aberto por link de outra
+  categoria (pessoa → trabalho), limpar o termo devolvia a categoria antiga, a `key` do `SelectBusca` mudava e o campo
+  era recriado, perdendo todas as letras. Editar o campo agora fixa a categoria que está na tela.
+  Lição: depois da primeira correção, testar o mesmo gesto por outro caminho de chegada; a segunda só apareceu assim.
+- Testar digitação com teclas reais, uma a uma: preencher `value` por script não reproduz perda de foco.
+- **Planilha coleção → programa:** o dono aceitou as 89 sugestões "aceitar" (89 coleções, 76 programas). As 10 "conferir"
+  seguem sem decisão, e as 29 sem dados não têm o que decidir. `capes:programas` lê `indice-out/`, que não vai para o
+  git: rodar antes `npm run indice:producao` (10 s).
+- **Chave do OpenAlex é gratuita** e sem cartão: US$ 1 de uso por dia (sem chave, US$ 0,10), renovado à meia-noite UTC.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
