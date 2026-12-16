@@ -161,5 +161,15 @@ Cada etapa tem uma porta de medição antes da próxima.
    concluída.**
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
    do programa e do orientador. Porta: tour e testes de acessibilidade passam.
+   **Página da tese feita no código** (16/12/2026): a função `producao_da_tese(tese_url)`, em `producao.sql`,
+   traz numa chamada a tese da CAPES ligada ao registro do RI e as obras ligadas a ela, com o carimbo de
+   `producao_meta`; o bloco "Produção declarada à CAPES" (`src/components/results/ProducaoDaTese.tsx`, cliente em
+   `src/lib/producao-tese.ts`) só aparece se o carimbo bater com o `manifest.json`. Cada obra diz tipo, ano,
+   veículo, autoria declarada com o papel (docente, discente, egresso…), DOI e a procedência da decisão 7, com o
+   nome do programa vindo de uma tabela nova, `producao_programa`. Pares `duvida` aparecem com aviso. Fica atrás
+   de `VITE_PRODUCAO_CAPES=1`. Axe sem violações no bloco e nos estados do `medir-desempenho`; tour e suíte
+   passam. Aplicado no Supabase em 16/12/2026 (migração `adr007_producao_da_tese`, só a tabela e a função
+   novas), com os 86 nomes de programa carregados da derivação local, conferida pelos três hashes de
+   `producao_meta`. Pela API pública, 0,2 s por tese (1,3 s na primeira chamada). A flag foi ligada nas variáveis de build do Cloudflare (Workers Builds) antes do merge na `main`.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.

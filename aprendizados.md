@@ -1014,3 +1014,47 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   trigramas, 3,4 s. `indice-conferir` aprovou contagens, carimbo (mesma base que `indice_meta`), a cadeia
   ponte → vínculo → declaração (3.589 teses, 163 ms) e a busca no título (163 ms). As tabelas ocupam 127 MB e o
   banco foi a 2,1 GB.
+
+## 2026-12-16 · Produção da CAPES na página da tese (ADR 007, etapa 4)
+
+- **Uma chamada só por tese:** `producao_da_tese(tese_url)` vai da URL do RI à ponte, aos vínculos, às
+  declarações e às obras, e devolve o carimbo de `producao_meta` junto. Leva 10–30 ms no Postgres local, a
+  tese com mais produção tem 59 obras (média 2,1). O navegador só mostra se `sha256_pos` e `sha256_lotes`
+  baterem com o `manifest.json`; aqui `sha256_lotes` nulo **não** confere, porque a produção já nasceu com a
+  coluna (o índice antigo aceita nulo por compatibilidade).
+- **Falha não é ausência.** Índice fora do ar ou de outra versão diz "não foi possível consultar", nunca "sem
+  produção"; tese sem par na ponte e tese sem obras têm frases próprias.
+- **O nome do programa vem da própria CAPES** (`NM_PROGRAMA_IES` e `NM_PROGRAMA`, o do ano-base mais recente),
+  numa tabela nova, `producao_programa` (86 linhas). A derivação para se algum código ficar sem nome. Ela fica
+  fora do carimbo, mas as duas cargas recusam um banco que tem a produção sem ela: aplicar `producao.sql` de
+  novo **antes** da próxima carga.
+- **Pares em `duvida` aparecem**, com o aviso de que a ligação foi conferida à mão e ficou em dúvida. Só
+  `outra` tira o par (decisão da etapa 2).
+- **Atrás de `VITE_PRODUCAO_CAPES=1`, desligada por padrão.** Ligar antes de aplicar a função no Supabase faria
+  toda página de tese dizer que não conseguiu consultar.
+- A produção de egressos é ligada à tese anos depois (tese de 2017, artigos de 2023): é a CAPES que liga, e a
+  procedência de cada obra mostra o ano-base.
+- Verificação no navegador sem a função em produção: `.env.development.local` (ignorado pelo git) com a flag,
+  e a chamada respondida na página com a saída real do Postgres local. O axe deu zero violações no bloco, com o
+  botão de mostrar todas aberto, e nos estados do `medir-desempenho`.
+- `node` com `str.replace` de várias linhas falha em arquivo CRLF (`VisaoEntidade.tsx`, `.env.example`): para
+  trecho de mais de uma linha, o editor. E o Vite do projeto escuta só em 127.0.0.1: `curl localhost` cai no
+  IPv6 e parece servidor fora do ar (a causa é a da entrada do `netlify:dev`).
+- Dependências novas: nenhuma. Tabela nova: `producao_programa`; função nova: `producao_da_tese`, ambas em
+  `indice/producao.sql`. Migration nova: `adr007_producao_da_tese`.
+- **Aplicado no Supabase no mesmo dia**, só com o que era novo (o resto do arquivo já estava lá, idêntico).
+  O workflow não podia recarregar: ele roda o código publicado, que ainda não grava `producao_programa`. Os 86
+  nomes entraram por `insert ... on conflict`, a partir da derivação local, depois de conferir que os três
+  hashes (`sha256_capes`, `sha256_pos`, `sha256_lotes`) eram os de `producao_meta`. Testado como `anon` e pela
+  API pública: 0,2 s por tese, 1,3 s na primeira chamada. Os avisos de segurança seguem os 13 antigos.
+  Lição: mudança que acrescenta tabela à carga precisa do código publicado antes de o workflow servir para
+  recarregar; até lá, carga à mão conferida pelo carimbo.
+- **O site não está mais no Netlify: está no Cloudflare** (Worker `sabemos` com arquivos estáticos, desde
+  14/12/2026, entrada daquele dia). Nesta sessão a flag foi indicada "na Netlify" por engano; o dono corrigiu.
+  O build é do **Workers Builds**: cada push na `main` roda `npm run build` e `npx wrangler deploy` em
+  `/ecograd-web`. As `VITE_*` entram no pacote na hora do build, então ficam nas **variáveis de build do
+  gatilho** (Workers Builds), não nas variáveis do Worker nem em `wrangler secret`. Nenhuma das duas mudaria o
+  site. `VITE_PRODUCAO_CAPES=1` entrou lá antes do merge, para o build do merge já sair com ela.
+  Lição: antes de falar de deploy, conferir `ecograd-web/wrangler.jsonc` e o gatilho de build; o `netlify.toml` da
+  raiz ainda está no repositório, mas não publica nada; já `ecograd-web/netlify/functions/` continua em uso,
+  importado pelo Worker (`worker/index.ts`).

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agruparObras, campo, chaveTitulo, extrairDoi, extrairIssn, idDaObra, ids, limpo, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
+import { agruparObras, campo, chaveTitulo, extrairDoi, extrairIssn, idDaObra, ids, limpo, nomesDosProgramas, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
 
 const decl = (o) => ({ id: '1', programa: '41001010001P1', ano: 2022, tipo: 'artigo', titulo: 'Redes e água', doi: null, issn: null, idioma: 'PORTUGUES', veiculo: '(0000-0000) REVISTA', livro: null, ...o });
 
@@ -62,4 +62,15 @@ test('vínculos dos dois lados, com vários ids num campo só', () => {
 
 test('CSV do Postgres: NULL, booleano e aspas', () => {
   assert.deepEqual([null, '', true, false, 'a"b', 3].map(campo), ['\\N', '\\N', 't', 'f', '"a""b"', '"3"']);
+});
+
+test('o nome do programa é o do ano-base mais recente, e código sem nome fica de fora', () => {
+  const nomes = nomesDosProgramas([
+    { codigo: 'A', nome: 'ENGENHARIA', ano: 2018 },
+    { codigo: 'A', nome: 'ENGENHARIA E GESTÃO', ano: 2023 },
+    { codigo: 'A', nome: 'OUTRO', ano: 2023 },
+    { codigo: 'B', nome: '-', ano: 2024 },
+    { codigo: '', nome: 'SEM CÓDIGO', ano: 2024 },
+  ]);
+  assert.deepEqual([...nomes], [['A', 'ENGENHARIA E GESTÃO']]);
 });

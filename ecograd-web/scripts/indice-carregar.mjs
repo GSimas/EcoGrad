@@ -91,6 +91,7 @@ const TABELAS_PRODUCAO = [
   ['producao_autor', 'producao_autor.csv', '(declaracao_id, ordem, nome, tipo, pessoa_capes, categoria_docente)'],
   ['producao_vinculo_tese', 'producao_vinculo_tese.csv', '(declaracao_id, tese_capes_id, origem)'],
   ['ponte_tese_ri', 'ponte_tese_ri.csv', '(tese_capes_id, url_ri, documento_id, confianca, regra, programa, ano_base, orientador_capes_id, orientador_confere, autor_confere, conferencia)'],
+  ['producao_programa', 'producao_programa.csv', '(codigo, nome)'],
   ['producao_meta', 'producao_meta.csv', '(id, sha256_capes, sha256_pos, sha256_lotes, sha256_conferencia, gerado_em, obras, declaracoes, autores, vinculos, pontes)'],
 ];
 const INDICES_PRODUCAO = [
@@ -149,9 +150,11 @@ try {
     console.warn('  busca servida pelo índice não instalada (indice/busca.sql): tabelas da busca puladas.');
   }
 
-  const { rows: [{ producaoInstalada }] } = await cliente.query(
-    "select to_regclass('public.producao_obra') is not null and to_regclass('public.producao_meta') is not null as \"producaoInstalada\"",
+  const { rows: [{ producaoInstalada, programaInstalado }] } = await cliente.query(
+    "select to_regclass('public.producao_obra') is not null and to_regclass('public.producao_meta') is not null as \"producaoInstalada\", to_regclass('public.producao_programa') is not null as \"programaInstalado\"",
   );
+  // O banco tem a produção de antes da etapa 4: sem `producao_programa` o COPY falharia no meio.
+  if (producaoInstalada && !programaInstalado) throw new Error('A produção da CAPES está instalada sem producao_programa. Aplique de novo indice/producao.sql.');
   if (producaoInstalada) {
     const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
     if (faltam.length) throw new Error(`A produção da CAPES está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:producao`);

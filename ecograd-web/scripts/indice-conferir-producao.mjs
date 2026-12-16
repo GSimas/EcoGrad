@@ -72,6 +72,27 @@ export async function conferirProducao(cliente) {
   linhas.push(`teses com produção  ${teses.toLocaleString('pt-BR')} (ponte → vínculo → declaração) em ${Date.now() - t} ms`);
   if (!teses) problemas.push('nenhuma tese do RI chega a uma produção pela ponte e pelos vínculos');
 
+  // A procedência mostra o nome do programa: código sem nome sairia como código cru na tela.
+  const { rows: [{ programas, sem_nome: semNome }] } = await cliente.query(`
+    select (select count(*)::int from producao_programa) as programas,
+           (select count(*)::int from (select programa from producao_declaracao union select programa from ponte_tese_ri) p
+             where not exists (select 1 from producao_programa g where g.codigo = p.programa)) as sem_nome
+  `);
+  linhas.push(`programas com nome   ${programas}`);
+  if (semNome) problemas.push(`${semNome} código(s) de programa sem nome em producao_programa`);
+
+  // A função que a página da tese chama, numa tese que tem produção: precisa trazer obras e o carimbo certo.
+  const { rows: [alvo] } = await cliente.query(
+    'select p.url_ri from ponte_tese_ri p join producao_vinculo_tese v on v.tese_capes_id = p.tese_capes_id order by p.url_ri limit 1',
+  );
+  if (alvo) {
+    t = Date.now();
+    const { rows: [{ resposta }] } = await cliente.query('select producao_da_tese($1) as resposta', [alvo.url_ri]);
+    linhas.push(`producao_da_tese     ${resposta?.obras?.length ?? 0} obra(s) para ${alvo.url_ri} em ${Date.now() - t} ms`);
+    if (!resposta?.teses?.length || !resposta?.obras?.length) problemas.push(`producao_da_tese não trouxe a tese e as obras de ${alvo.url_ri}`);
+    if (resposta?.sha256_pos !== meta.sha256_pos || resposta?.sha256_lotes !== meta.sha256_lotes) problemas.push('producao_da_tese devolve um carimbo diferente de producao_meta');
+  }
+
   // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
   // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
   const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');

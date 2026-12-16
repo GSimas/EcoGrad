@@ -24,5 +24,13 @@ export const configRecorteRemoto = (): ConfigIndice | undefined =>
  * Desligada por padrão: só com `VITE_BUSCA_REMOTA=1`. Desligada, a busca espera
  * o catálogo, como sempre.
  */
+/**
+ * Produção declarada à CAPES na página da tese (ADR 007, etapa 4). Desligada por
+ * padrão: só com `VITE_PRODUCAO_CAPES=1`, depois de `indice/producao.sql` aplicado e
+ * carregado. Desligada, a página da tese fica como era.
+ */
+export const configProducaoCapes = (): ConfigIndice | undefined =>
+  import.meta.env.VITE_PRODUCAO_CAPES === '1' && indiceConfigurado() ? { url: URL_INDICE, chave: CHAVE_INDICE } : undefined;
+
 export const configBuscaRemota = (): ConfigIndice | undefined =>
   import.meta.env.VITE_BUSCA_REMOTA === '1' && indiceConfigurado() ? { url: URL_INDICE, chave: CHAVE_INDICE } : undefined;
