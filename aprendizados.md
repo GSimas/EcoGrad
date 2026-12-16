@@ -952,4 +952,32 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   precisa intercalá-los, ou a porta precisa contar cada grupo.
 - `capes:ponte` relido depois da conferência: a planilha saiu idêntica byte a byte (conferido com `cmp`).
 - Dependências novas: nenhuma (`papaparse` já era do projeto). Tabelas novas: nenhuma. Migrations novas: nenhuma.
-- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Produção da CAPES: esquema e derivação (ADR 007, etapa 3)
+
+- **`indice/producao.sql` e `npm run indice:producao`** (`scripts/indice-producao.mjs`). A derivação lê `capes/` e
+  as bases do RI e grava seis CSV em `indice-out/`: 81.850 obras, 99.229 declarações, 324.242 autores, 9.097
+  vínculos produção–tese e os 14.545 pares da ponte. Roda em ~35 s.
+- **No arquivo de livros, `NM_TITULO` é o título do livro e `NM_PRODUCAO` o do capítulo.** O tipo sai de
+  `DS_TIPO_CONTRIBUICAO`: `OBRA COMPLETA` é livro; capítulo, prefácio, apresentação e verbete são `capitulo`
+  (14.701 declarações). Os capítulos já estavam coletados, dentro dos livros.
+- **O coletor não normaliza o DOI**, ao contrário do que o ADR dizia. A derivação tira o DOI de `DS_DOI` e, se ele
+  falta, de `DS_URL_DOI`, que às vezes vem como `HTTP://DX.DOI.ORG/...` em maiúsculas.
+- **Título genérico juntava obras diferentes.** Sem DOI, "Apresentação" de 7 revistas virava uma obra só, com 11
+  declarações. Agora o artigo sem DOI leva o ISSN na chave, e o capítulo leva o título do livro. Custo: o mesmo
+  artigo declarado com ISSN diferente (impresso e eletrônico) fica em duas obras (+431 obras).
+  Lição: chave de identidade por título precisa de um teste com os títulos mais repetidos do próprio dado.
+- **Medido num Postgres local descartável:** o SQL aplica duas vezes sem erro e os seis CSV entram pelo `COPY`.
+  Com a chave por extenso (título inteiro) como id da obra, o conjunto ocupava 170 MB; com 16 hex do SHA-256
+  da chave, 132 MB. A derivação para se dois ids colidirem.
+- **Substituição de texto por Python em heredoc estragou uma regex:** `\b` virou o caractere de controle
+  backspace dentro do `.mjs`, e o ISSN nunca casava, sem erro nenhum. Lição: regex em código se edita com o
+  editor, não por script de substituição.
+- **`ponte_tese_ri.csv` mudou de dono.** O `capes:ponte` gravava a ponte com cabeçalho e vazio como texto
+  vazio, que o `COPY` do carregador (sem cabeçalho, `\N` para NULL) recusaria. Agora só `indice:producao` grava a
+  tabela; o `capes:ponte` cuida da planilha de conferência.
+- Falta para fechar a etapa: carregar as tabelas em `indice-carregar` (opcional até `producao.sql` ser aplicado,
+  como no recorte e na busca), estender `indice-conferir` e o workflow, e medir o espaço livre no Supabase antes.
+- Dependências novas: nenhuma. Tabelas novas: `producao_obra`, `producao_declaracao`, `producao_autor`,
+  `producao_vinculo_tese`, `ponte_tese_ri` e `producao_meta`, em `indice/producao.sql`, ainda não aplicadas no
+  Supabase. Migrations novas: nenhuma além desse arquivo.

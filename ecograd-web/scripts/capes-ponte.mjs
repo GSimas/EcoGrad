@@ -14,8 +14,8 @@
  * Na dúvida não liga: mais de um candidato, ou tese do RI que outra já ocupa por título, fica sem par.
  * Nunca usa nome de programa nem de coleção (docs/VINCULOS-CAPES.md).
  *
- * Saídas: `indice-out/ponte_tese_ri.csv` (derivada, fora do git) e a amostra para conferência humana em
- * `docs/evidencias/ponte-capes/`. Rodar de novo não apaga decisão nenhuma.
+ * Saída: a amostra para conferência humana em `docs/evidencias/ponte-capes/`. Rodar de novo não apaga
+ * decisão nenhuma. A tabela `ponte_tese_ri` sai de `indice:producao`, que liga com este mesmo `ligar`.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -186,7 +186,7 @@ const raizApp = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const raizRepo = resolve(raizApp, '..');
 const lerGz = (caminho) => JSON.parse(gunzipSync(readFileSync(caminho)).toString('utf8'));
 
-function lerTesesCapes() {
+export function lerTesesCapes() {
   const teses = [];
   const raiz = join(raizRepo, 'capes');
   for (const pasta of readdirSync(raiz).filter((n) => n.startsWith('teses-')).sort()) {
@@ -253,18 +253,7 @@ function principal() {
   if (perdidas.length) throw new Error(`${perdidas.length} decisão(ões) sobre pares que não existem mais; nada foi gravado:\n${perdidas.join('\n')}`);
   mkdirSync(pastaAmostra, { recursive: true });
   writeFileSync(caminhoAmostra, planilha(amostra, decisoes));
-
-  const destino = join(raizApp, 'indice-out');
-  mkdirSync(destino, { recursive: true });
-  const decisaoDe = (p) => decisoes.get(`${p.capes.id}|${p.ri.url}`)?.decisao ?? '';
-  // Quem conferiu disse que é outro trabalho: o par não entra na ponte.
-  const ligados = pares.filter((p) => p.ri && decisaoDe(p) !== 'outra');
-  writeFileSync(join(destino, 'ponte_tese_ri.csv'), `${Papa.unparse(ligados.map((p) => ({
-    id_capes: p.capes.id, url_ri: p.ri.url, documento_id: identidadeObra(p.ri.titulo), confianca: p.confianca, regra: p.regra,
-    codigo_programa: p.capes.programa, ano_base: p.capes.ano, orientador_capes_id: p.capes.orientadorId,
-    orientador_confere: p.orientadorConfere, autor_confere: p.autorConfere, conferencia: decisaoDe(p),
-  })), { newline: '\n' })}\n`);
-  console.log(`\n${ligados.length} pares em indice-out/ponte_tese_ri.csv\n${amostra.length} casos para conferir em docs/evidencias/ponte-capes/conferencia-provaveis.csv`);
+  console.log(`\n${amostra.length} casos para conferir em docs/evidencias/ponte-capes/conferencia-provaveis.csv`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) principal();

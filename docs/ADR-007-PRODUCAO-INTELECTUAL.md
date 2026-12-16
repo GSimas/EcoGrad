@@ -107,7 +107,7 @@ maioria é o mesmo trabalho com título traduzido ou reescrito, e uma ou duas s�
   de teses de 2021–24, 1,9 GB), mas só quando a CAPES publica versão nova. O servidor às vezes responde 504
   no meio do download.
 - **Dado declarado tem ruído.** Há título com palavras-chave no lugar, DOI fora do campo de DOI, nome de
-  revista com erro. O coletor normaliza o DOI de `DS_DOI` e `DS_URL_DOI`, e o que não casa fica como está.
+  revista com erro. A derivação (`indice:producao`) normaliza o DOI de `DS_DOI` e `DS_URL_DOI`, e o que não casa fica sem DOI.
 - **Dependências novas:** nenhuma prevista. `csv` e `gzip` da biblioteca padrão leem o CSV, e o `requests`
   já está em `coleta/requirements.txt`.
 
@@ -141,6 +141,14 @@ Cada etapa tem uma porta de medição antes da próxima.
    em `duvida` continuam na ponte, marcados na coluna `conferencia`; só `outra` tira um par.
 3. **Tabelas e carga no Supabase**, com carimbo próprio conferido contra o `manifest.json`, como nos ADRs 005
    e 006. Porta: `indice-conferir` cobre as tabelas novas.
+   Esquema em `ecograd-web/indice/producao.sql` e derivação em `scripts/indice-producao.mjs`
+   (`npm run indice:producao`), testados num Postgres local: 81.850 obras de 99.229 declarações (51.400
+   artigos, 29.462 anais, 3.666 livros e 14.701 capítulos, que vêm dentro do arquivo de livros), 324.242
+   autores, 9.097 vínculos produção–tese e os 14.545 pares da ponte; 132 MB no banco, com índices. Sem DOI,
+   a obra leva o ISSN (artigo) ou o título do livro (capítulo) na chave, para títulos genéricos como
+   "Apresentação" não juntarem obras diferentes. O carimbo `producao_meta` guarda os hashes dos arquivos da
+   CAPES, da base e dos lotes do RI e da planilha de conferência. Faltam a carga, o `indice-conferir` e o
+   workflow.
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
    do programa e do orientador. Porta: tour e testes de acessibilidade passam.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { agruparObras, campo, chaveTitulo, extrairDoi, extrairIssn, idDaObra, ids, limpo, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
+
+const decl = (o) => ({ id: '1', programa: '41001010001P1', ano: 2022, tipo: 'artigo', titulo: 'Redes e água', doi: null, issn: null, idioma: 'PORTUGUES', veiculo: '(0000-0000) REVISTA', livro: null, ...o });
+
+test('DOI: do primeiro campo que tiver um, em minúsculas e sem pontuação final', () => {
+  assert.equal(extrairDoi('', 'HTTP://DX.DOI.ORG/10.18316/SDH.V9I1.6850'), '10.18316/sdh.v9i1.6850');
+  assert.equal(extrairDoi('10.1016/J.JMMM.2017.02.015.', 'https://doi.org/10.9999/outro'), '10.1016/j.jmmm.2017.02.015');
+  assert.equal(extrairDoi('-', '-'), null);
+  assert.equal(extrairDoi('doi 10.12/x'), null, 'prefixo curto demais não é DOI');
+});
+
+test('ISSN do nome da revista; vazio e "-" viram null', () => {
+  assert.equal(extrairIssn('(2316-286x) REVISTA SAÚDE'), '2316-286X');
+  assert.equal(extrairIssn('REVISTA SEM ISSN'), null);
+  assert.equal(limpo(' - '), null);
+  assert.equal(limpo(' PORTUGUES '), 'PORTUGUES');
+});
+
+test('tipo: livro inteiro é livro, o resto do arquivo de livros é capítulo', () => {
+  assert.equal(tipoDaDeclaracao('ARTIGO EM PERIÓDICO', ''), 'artigo');
+  assert.equal(tipoDaDeclaracao('TRABALHO EM ANAIS', ''), 'anais');
+  assert.equal(tipoDaDeclaracao('LIVRO', 'OBRA COMPLETA'), 'livro');
+  for (const c of ['CAPÍTULO', 'PREFÁCIO', 'APRESENTAÇÃO', 'VERBETE']) assert.equal(tipoDaDeclaracao('LIVRO', c), 'capitulo');
+  assert.throws(() => tipoDaDeclaracao('PATENTE', ''), /fora do escopo/);
+});
+
+test('chave sem DOI: título genérico não junta revistas nem livros diferentes', () => {
+  assert.notEqual(chaveTitulo(decl({ titulo: 'Apresentação', issn: '1111-1111' })), chaveTitulo(decl({ titulo: 'Apresentação', issn: '2222-2222' })));
+  assert.notEqual(chaveTitulo(decl({ tipo: 'capitulo', titulo: 'Prefácio', livro: 'Livro A' })), chaveTitulo(decl({ tipo: 'capitulo', titulo: 'Prefácio', livro: 'Livro B' })));
+  assert.notEqual(chaveTitulo(decl({ tipo: 'anais' })), chaveTitulo(decl({ tipo: 'artigo' })), 'anais e artigo de mesmo título são obras diferentes');
+  assert.equal(chaveTitulo(decl({ titulo: 'REDES E ÁGUA' })), chaveTitulo(decl({ titulo: 'Redes e  agua' })));
+});
+
+test('obra: pelo DOI, e quem não tem DOI entra na obra do único DOI das irmãs', () => {
+  const ds = [
+    decl({ id: '1', doi: '10.1000/a', programa: 'P1', ano: 2021 }),
+    decl({ id: '2', programa: 'P2', ano: 2023, titulo: 'REDES E ÁGUA' }),
+    decl({ id: '3', programa: 'P1', ano: 2022 }),
+    decl({ id: '4', titulo: 'Outra obra', doi: '10.1000/b' }),
+    decl({ id: '5', titulo: 'Outra obra', doi: '10.1000/c' }),
+    decl({ id: '6', titulo: 'Outra obra' }),
+  ];
+  const obras = new Map(agruparObras(ds).map((o) => [o.chave, o]));
+  const a = obras.get('doi:10.1000/a');
+  assert.match(a.id, /^[0-9a-f]{16}$/);
+  assert.equal(a.id, idDaObra('doi:10.1000/a'), 'o id é estável entre execuções');
+  assert.deepEqual(ds.slice(0, 3).map((d) => d.obra), [a.id, a.id, a.id]);
+  assert.deepEqual([a.declaracoes, a.programas, a.ano_min, a.ano_max, a.doi, a.titulo], [3, 2, 2021, 2023, '10.1000/a', 'Redes e água']);
+  assert.equal(ds[5].obra, obras.get(chaveTitulo(ds[5]))?.id, 'com dois DOIs entre as irmãs, não escolhe nenhum');
+  assert.equal(obras.size, 4);
+});
+
+test('vínculos dos dois lados, com vários ids num campo só', () => {
+  const producoes = [{ id: '10', vinculo: '100 | 101' }, { id: '11', vinculo: '' }];
+  const teses = [{ id: '100', vinculo: '10' }, { id: '102', vinculo: '11 | 99' }];
+  assert.deepEqual(ids(' 1 | x | 2 '), ['1', '2']);
+  assert.deepEqual(vinculos(producoes, teses).map((v) => `${v.declaracao_id}-${v.tese_capes_id}-${v.origem}`).sort(),
+    ['10-100-ambas', '10-101-producao', '11-102-tese'], 'produção 99 não existe aqui e fica fora');
+});
+
+test('CSV do Postgres: NULL, booleano e aspas', () => {
+  assert.deepEqual([null, '', true, false, 'a"b', 3].map(campo), ['\\N', '\\N', 't', 'f', '"a""b"', '"3"']);
+});
