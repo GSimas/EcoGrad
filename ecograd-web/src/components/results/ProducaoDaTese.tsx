@@ -85,9 +85,9 @@ export function FiltroTipo({ contagem, total, tipo, onTipo }: {
 
 /**
  * Uma obra declarada, com a procedência da decisão 7. `alvo` diz a que a obra está
- * ligada nesta página ("esta tese", "esta pessoa").
+ * ligada nesta página ("esta tese", "esta pessoa"); na página do programa, `null`.
  */
-export function Obra({ obra, alvo = 'esta tese' }: { obra: ObraDaTese; alvo?: string }) {
+export function Obra({ obra, alvo = 'esta tese' }: { obra: ObraDaTese; /** `null`: todas as declarações estão listadas, nada a explicar. */ alvo?: string | null }) {
   const autores = obra.autores.map((a) => { const papel = papelDoAutor(a.tipo); return papel ? `${a.nome} (${papel})` : a.nome; });
   return <li className="space-y-1.5 rounded-lg border border-eco-border bg-eco-bg/35 p-3">
     <p className="text-[.68rem] font-semibold uppercase tracking-wide text-slate-400">{ROTULO_TIPO[obra.tipo][0]} · {obra.ano}</p>
@@ -95,7 +95,7 @@ export function Obra({ obra, alvo = 'esta tese' }: { obra: ObraDaTese; alvo?: st
     {obra.veiculo && <p className="break-words text-xs text-slate-300">{obra.tipo === 'capitulo' ? 'No livro: ' : obra.tipo === 'anais' ? 'Evento: ' : obra.tipo === 'livro' ? 'Editora: ' : 'Periódico: '}{obra.veiculo}</p>}
     {autores.length > 0 && <p className="break-words text-xs text-slate-300">Autoria declarada: {autores.join('; ')}</p>}
     <p className="text-xs text-slate-400">Declarado à CAPES por {obra.declarada_por.map(procedencia).join('; ')}.
-      {obra.declaracoes > obra.declarada_por.length && ` A CAPES recebeu ${obra.declaracoes} declarações desta obra; ${obra.declarada_por.length === 1 ? 'só a citada aqui a liga' : 'só as citadas aqui a ligam'} a ${alvo}.`}
+      {alvo && obra.declaracoes > obra.declarada_por.length && ` A CAPES recebeu ${obra.declaracoes} declarações desta obra; ${obra.declarada_por.length === 1 ? 'só a citada aqui a liga' : 'só as citadas aqui a ligam'} a ${alvo}.`}
       {obra.glosada && ' A CAPES desconsiderou esta declaração na avaliação (glosa).'}</p>
     {obra.doi && <a className="inline-flex min-h-11 items-center gap-1 text-xs text-eco-accent underline-offset-2 hover:underline" href={`https://doi.org/${obra.doi}`} target="_blank" rel="noopener noreferrer">
       DOI {obra.doi}<ExternalLink size={13} aria-hidden="true" /><span className="sr-only"> (nova aba)</span>

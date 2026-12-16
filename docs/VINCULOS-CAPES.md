@@ -37,6 +37,22 @@ O catálogo local contém quatro acervos com o nome-base Odontologia. Na versão
 
 Cobertura inicial da curadoria: **1 das 129 entradas** do catálogo de pós-graduação. “Não verificado” não significa “não existe na CAPES”. Sugestões por nome podem aparecer para conferência, separadas da ficha e sem transferência de nota. Falha de rede não pode ser apresentada como ausência de programa.
 
+## Ligação pelas teses, para a produção do programa (16/12/2026)
+
+Decisão do dono, em 16/12/2026: a **produção declarada à CAPES** de um programa pode aparecer na página de uma
+coleção por uma segunda via, a **ligação pelas teses**, sem a prova documental acima. Ela vem da ponte do ADR
+007: as teses da coleção que casaram, uma a uma, com teses do catálogo da CAPES, e o programa sob o qual a
+CAPES as registrou. `npm run capes:programas` faz a proposta, e só vale a linha marcada `aceitar` por quem
+conferiu, em `docs/evidencias/programa-capes/proposta-colecao-programa.csv`.
+
+Limites, para não confundir as duas vias:
+
+- A ligação pelas teses serve **só à produção declarada**. Não dá nota, ficha, modalidade nem situação do
+  programa, e não entra em `vinculos-capes.json`, que continua exigindo documento.
+- A tela diz como a ligação foi feita ("ligada pelas teses: N de M registros estão no catálogo da CAPES sob
+  este programa"), nunca a apresenta como vínculo documentado.
+- Nome continua não servindo: a proposta não usa nome de coleção nem de programa.
+
 ## Como ampliar ou revisar
 
 1. Localizar a coleção pelo setSpec/handle, mantendo a chave original do catálogo local.

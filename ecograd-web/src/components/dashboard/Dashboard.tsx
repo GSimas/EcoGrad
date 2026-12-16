@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BookOpenText, Layers, Trophy } from 'lucide-react';
+import { BookOpenText, Layers, Library, Trophy } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
 import { Tabs } from '@/components/ui/Tabs';
@@ -17,6 +17,9 @@ import { relacionados } from '@/lib/resultados';
 import { ComparacaoColecoes, TiposFontePorColecao } from './ComparacaoColecoes';
 import { resumoRegistros, periodoTexto } from '@/lib/resultados';
 import { RecorteAtivo } from '@/components/layout/RecorteAtivo';
+import { ProducaoDoPrograma } from '@/components/results/ProducaoDoPrograma';
+import { configProducaoCapes } from '@/lib/config-indice';
+import { programasDasColecoes } from '@/lib/producao-programa';
 
 /** Indicadores e temas à vista; destaques, trabalhos e fontes abrem em janelas a partir de três botões. */
 export function Dashboard() {
@@ -31,6 +34,9 @@ export function Dashboard() {
   const nomes = useMemo(() => [...new Set([...ppg, ...tcc, ...docs.map((d) => d.programa_origem)])].sort(), [docs, ppg, tcc]);
   const cobertura = useMemo(() => resumoRegistros(docs), [docs]);
   const docsPpg = useMemo(() => docs.filter((d) => ppg.includes(d.programa_origem) && !tcc.includes(d.programa_origem)), [docs, ppg, tcc]);
+  // Produção declarada à CAPES dos programas ligados pelas teses às coleções de pós selecionadas.
+  const producaoCapes = configProducaoCapes();
+  const programasCapes = useMemo(() => (producaoCapes ? programasDasColecoes(ppg.filter((n) => !tcc.includes(n))) : []), [producaoCapes, ppg, tcc]);
 
   /**
    * Colunas que o mapa de cobertura teria. Com uma só, o heatmap vira uma
@@ -128,6 +134,10 @@ export function Dashboard() {
             { valor: 'orientadores', rotulo: 'Orientadores', conteudo: <PainelRelacionados docs={docs} tipo="Orientador" titulo="Orientadores do recorte" porColecao /> },
           ]} />
         </BlocoEmJanela>
+        {producaoCapes && programasCapes.length > 0 && <BlocoEmJanela titulo="Produção declarada à CAPES" elemento={rotulo} icone={<Library size={20} aria-hidden="true" />}
+          descricao={`Artigos, anais, livros e capítulos que ${programasCapes.length === 1 ? `${programasCapes[0].nomeCapes ?? 'o programa'} declarou` : `os ${programasCapes.length} programas declararam`} à CAPES de 2017 a 2024, pela ligação das teses.`}>
+          <div className="space-y-6">{programasCapes.map((p) => <ProducaoDoPrograma key={p.codigo} config={producaoCapes} programa={p} recortada={recortada} />)}</div>
+        </BlocoEmJanela>}
         <BlocoEmJanela titulo="Fontes, cobertura e comparação das coleções" elemento={rotulo} icone={<Layers size={20} aria-hidden="true" />}
           descricao="Contexto institucional, tipos de fonte, cobertura de metadados por ano e comparação entre coleções.">
           <div className="space-y-6">

@@ -190,5 +190,24 @@ Cada etapa tem uma porta de medição antes da próxima.
    "Todas (N)", "Artigos (N)"… com `aria-pressed`, só quando há dois tipos ou mais; trocar o filtro volta a lista
    ao começo. A lista não é anunciada (`aria-live="off"` dentro da região viva do bloco); o leitor de tela ouve
    só "Mostrando 77 artigos de 377 obras.". Falta da etapa 4: a página do programa.
+   **Proposta coleção → programa** (16/12/2026), a "sugestão para a curadoria" da decisão 2:
+   `npm run capes:programas` conta para que programa da CAPES vão as teses de cada coleção que a ponte ligou,
+   sem usar nome, e grava `docs/evidencias/programa-capes/proposta-colecao-programa.csv` para decisão
+   (`aceitar`, `recusar`, `duvida`; rodar de novo mantém as decisões). Das 128 coleções de pós-graduação, 99
+   têm teses ligadas, e em todas elas pelo menos 95% vão para um só programa: 89 sugeridas para aceitar e 10
+   para conferir (9 programas em rede, com código de outra instituição, e 1 com só 5 teses ligadas). As
+   outras 29 não têm tese ligada de 2017 a 2024 (acervos antigos, ou que não são de teses). O único vínculo
+   documentado (Odontologia 74720) sai igual. A proposta não mexe em `vinculos-capes.json`.
+   **Decidido em 16/12/2026:** a página do programa usa a ligação pelas teses, aprovada linha a linha nesta
+   planilha e mostrada como tal (regra em `VINCULOS-CAPES.md`, seção "Ligação pelas teses"). As linhas
+   `aceitar` vão para `src/data/programas-pelas-teses.json`; a ficha e `vinculos-capes.json` seguem
+   documentais. **Produção do programa**: janela "Produção declarada à CAPES" no painel das coleções, um cartão
+   por programa (coleções antiga e nova do mesmo programa juntas), com a evidência da ligação de cada coleção.
+   Função `producao_do_programa(codigo, tipo, pagina)`: totais, contagem por tipo e páginas de 20, filtro de
+   tipo no banco (Direito, o maior, tem 4.128 obras; 15 a 95 ms). Falha numa página ou num filtro deixa o
+   filtro e os totais na tela, com "Tentar novamente". Função aplicada no Supabase em 16/12/2026 (migration
+   `adr007_producao_do_programa`): como `anon`, de 0,2 a 1,1 s pela API (38 ms no banco para o Direito
+   inteiro), mesmo carimbo e mesmos totais do banco local; advisors sem aviso novo. **Falta**: preencher a
+   coluna `decisao` da planilha; enquanto ela estiver vazia, o bloco não aparece.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.

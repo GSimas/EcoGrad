@@ -1108,3 +1108,41 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Contagem por tipo, resumo em palavras e filtro foram para `producao-tese.ts` (`contarPorTipo`,
   `resumoPorTipo`, `filtrarPorTipo`, `anuncioDoFiltro`), em vez de repetidos nos dois componentes.
 - Dependências novas: nenhuma. Tabelas, funções e migrations novas: nenhuma.
+
+## 2026-12-16 · Proposta coleção → programa da CAPES (ADR 007, etapa 4)
+
+- Antes de propor ligação de coleção a programa, ler `docs/VINCULOS-CAPES.md`: o projeto já proíbe gerar
+  `vinculos-capes.json` por pontuação. A proposta pelas teses foi feita como sugestão separada, em planilha
+  de decisão, e o vínculo documentado existente serviu de teste (saiu igual).
+- O dado é muito mais limpo do que se esperava: 99 coleções com teses ligadas, todas com pelo menos 95% num
+  só programa. Ele resolve casos que o nome não resolve (Direito acadêmico 11P1 e profissional 158P2, ambos
+  "DIREITO" na CAPES) e mostra renomeações (Sociologia Política → Sociologia e Ciência Política).
+- A base sem os lotes da coleta tem 129 coleções; com eles, 128 (saem três que não são de teses, entram
+  "Saúde da Família", com um registro de 2026, e uma de vídeos). Contar coleções sempre com
+  `aplicarColetas`, como a ponte faz; sem isso, 51 pares da ponte ficavam sem coleção.
+- Programa em rede (PROFMAT, PROFBIO, PROFNIT...) tem código de outra instituição, mas a coleta só guarda
+  linhas da UFSC: a produção desses códigos é a que a UFSC declarou como polo.
+- Dependências novas: nenhuma (`papaparse` já era usado). Tabelas, funções e migrations novas: nenhuma.
+  Script novo `capes:programas`; teste `test:programas`.
+
+## 2026-12-16 · Produção do programa na página das coleções (ADR 007, etapa 4)
+
+- Regra decidida pelo dono: a ligação pelas teses, aprovada linha a linha, pode levar à produção declarada do
+  programa, dita como tal na tela; não dá nota nem ficha e não entra em `vinculos-capes.json`.
+- Medir antes de desenhar: um programa chega a 4.128 obras, então a lista veio paginada e filtrada no banco,
+  e não inteira como na tese e no orientador. Calcular a autoria mais completa só para as 20 da página levou a
+  função de 308 para 124 ms (15 ms com cache quente).
+- Ordenar por título põe primeiro os que começam com aspas ou "?". Ordenar pelo título sem a pontuação do
+  começo (`regexp_replace(titulo, '^[^[:alnum:]]+', '')`).
+- `useInfiniteQuery` com chave por filtro: se a consulta de um tipo falha, os dados somem e, com eles, o
+  filtro, e quem lê fica preso. Os totais não dependem do filtro: lidos do cache de qualquer filtro já
+  consultado (`getQueriesData`), o filtro fica, e o erro aparece só no lugar da lista, com "Tentar novamente".
+  Guardar o resumo num `useState` dentro de `queryFn` não basta: com dado em cache, `queryFn` não roda.
+- Para testar o bloco sem decisão na planilha, gravei 3 ligações temporárias no JSON e o restaurei com
+  `npm run capes:programas` (que o refaz a partir das decisões). O JSON publicado continua vazio até a decisão.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Função nova `producao_do_programa`, aplicada no
+  Supabase com ok do dono (migration `adr007_producao_do_programa`); advisors com os mesmos 13 avisos antigos.
+- A página 3 dos livros do Direito deu md5 diferente entre o banco local e o Supabase: o local usa collation
+  `C` (ordem de bytes) e o Supabase `en_US.UTF-8`, que põe "COLEÇÃO" antes de "COLETÂNEA". As mesmas 20 obras,
+  em ordem diferente. Lição: comparar páginas ordenadas por texto entre bancos só vale com a mesma collation;
+  para conferir, comparar o conjunto (ids) ou os totais, não o md5 da página.

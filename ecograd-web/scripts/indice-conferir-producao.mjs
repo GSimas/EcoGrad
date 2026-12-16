@@ -111,6 +111,18 @@ export async function conferirProducao(cliente) {
     if (resposta?.sha256_pos !== meta.sha256_pos) problemas.push('producao_do_orientador devolve um carimbo diferente de producao_meta');
   }
 
+  // Página da coleção: o programa com mais obras, a primeira página e o filtro de tipo.
+  const { rows: [maior] } = await cliente.query('select programa from producao_declaracao group by 1 order by count(distinct obra_id) desc limit 1');
+  if (maior) {
+    t = Date.now();
+    const { rows: [{ resposta: r }] } = await cliente.query('select producao_do_programa($1) as resposta', [maior.programa]);
+    const { rows: [{ resposta: f }] } = await cliente.query("select producao_do_programa($1, 'artigo', 1) as resposta", [maior.programa]);
+    linhas.push(`producao_do_programa ${r?.total ?? 0} obra(s) de ${maior.programa}, páginas de ${r?.obras?.length ?? 0}, em ${Date.now() - t} ms`);
+    if (!r?.total || r.obras?.length !== Math.min(20, r.total)) problemas.push('producao_do_programa não devolveu a primeira página do maior programa');
+    if (f?.filtradas !== r?.por_tipo?.artigo) problemas.push('producao_do_programa filtrou por tipo com contagem diferente de por_tipo');
+    if (r?.sha256_pos !== meta.sha256_pos) problemas.push('producao_do_programa devolve um carimbo diferente de producao_meta');
+  }
+
   // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
   // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
   const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');
