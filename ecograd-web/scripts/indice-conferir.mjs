@@ -15,6 +15,7 @@
  * seguir com um acervo pela metade.
  */
 import { Client } from 'pg';
+import { conferirProducao } from './indice-conferir-producao.mjs';
 
 /**
  * `--esquema` confere só se o banco aceita o que a carga vai mandar, e sai. Roda
@@ -202,6 +203,11 @@ try {
     console.log(`  busca_no_acervo      ${resposta?.itens?.length ?? 0} itens para "educacao" em ${Date.now() - t} ms`);
     if (!resposta?.itens?.length) problemas.push('busca_no_acervo não achou nada para "educacao"');
   }
+
+  // Produção declarada à CAPES (ADR 007, `producao.sql`), pela mesma regra.
+  const producao = await conferirProducao(cliente);
+  for (const l of producao.linhas) console.log(`  ${l}`);
+  problemas.push(...producao.problemas);
 
   // Contar não basta: as funções que a tela chama precisam responder.
   const t = Date.now();

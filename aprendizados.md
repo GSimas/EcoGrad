@@ -911,3 +911,95 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - No `npm run dev`, `/.netlify/functions/ia-cortesia` responde 500 (as funções do Netlify não rodam no Vite). A tela
   trata o erro e só não oferece a cortesia: não é regressão.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Ponte das teses refeita com os catálogos de 2017–20 (ADR 007, etapa 2)
+
+- **Contexto:** os catálogos de 2017 a 2020 entraram pela coleta da CAPES (`e0a0bc8`, na `main` e na `dev`). O
+  `npm run capes:ponte` os incluiu sem mudança no script.
+- **2021–24 não mudou:** 7.117 teses, 5.786 `exato`, 1.056 `provavel`, 275 sem par, os mesmos números de 15/12. A
+  regra é a mesma, e um ano não interfere no outro.
+- **2017–20 casa melhor:** 7.800 teses, 83,1% `exato`, 15,7% `provavel` e só 1,2% sem par, contra 3,9% em 2021–24.
+  Os sem par crescem nos anos recentes (2023: 90; 2024: 101), cerca de 70% deles por discente ausente no RI:
+  provavelmente teses que ainda não chegaram ao repositório (não conferido).
+- **O orientador difere mais nos anos antigos:** 56 pares em 2017, contra 21 em 2021. Mais tempo para trocar de
+  orientador ou para o RI registrar outro nome. Reforça a regra da etapa 4: só `orientador_confere` vai para a
+  página do orientador.
+- **A planilha de conferência foi refeita, não ampliada.** O sorteio usa o hash do id da CAPES sobre todos os
+  prováveis, então os 100 sorteados agora se espalham pelos oito anos (51 de 2021–24), e os suspeitos passaram de
+  91 para 197. Nada se perdeu porque nenhuma linha tinha decisão. Depois que a conferência começar, uma linha
+  decidida continua na planilha (grupo `anterior`) mesmo que saia do sorteio.
+- Lição: refazer uma amostra antes de alguém decidir sobre ela é de graça; depois, ela tem de crescer sem
+  trocar o que já foi conferido. O script já trata isso.
+- **Página de conferência (`npm run capes:conferir`):** `scripts/capes-conferir.mjs` (servidor `node:http`, só em
+  127.0.0.1:5180) e `scripts/capes-conferir.html`. Grava `decisao` e `observacao` no próprio CSV, relendo o arquivo
+  antes de cada gravação, com escrita atômica (`.parcial` e `rename`). O `Papa.unparse` com `fields` e `data`
+  reproduz byte a byte o que o `capes-ponte` grava: um teste lê e regrava a planilha real e compara. Testado no
+  navegador com o CSV real: decidir, observar, limpar; no fim o `git diff` voltou vazio.
+- **Proteções do servidor local:** responde só ao `Host` 127.0.0.1/localhost da própria porta (contra DNS
+  rebinding), recusa `Origin` de fora e exige `Content-Type: application/json`, o que força um preflight de CORS
+  que nunca é liberado. Os textos vêm da CAPES e do RI: a página monta tudo com `textContent`, nunca `innerHTML`.
+- **No celular, duas colunas com `overflow-wrap: anywhere` quebravam palavras no meio** ("MODELAG EM"). Abaixo de
+  640 px a tabela vira blocos, com CAPES sobre RI, e o rótulo vem de `data-fonte`.
+- Se o Excel estiver com a planilha aberta, ele trava o arquivo no Windows e a gravação falha com erro na tela (não
+  testado aqui).
+- **Conferência feita pelo dono (138 casos, todos suspeitos):** 126 `mesma`, 12 `duvida`, 0 `outra`. A regra do
+  `provavel` (mesmo discente e ano) não errou nenhum par, nem nos casos de título traduzido ou reescrito. O que
+  gera dúvida é o orientador diferente (7 de 15 casos com essa divergência), não o título. Reforça a regra da
+  etapa 4: casar a tese não basta para pôr a produção na página do orientador.
+- **A conferência seguiu a ordem da planilha**, que começa pelos suspeitos de título menos parecido, e os 100
+  sorteados ficaram sem nenhuma decisão. O placar da porta conta qualquer grupo, então ela passou sem medir o erro
+  dos casos comuns. Lição: se uma porta depende de dois grupos com papéis diferentes, a planilha (ou a página)
+  precisa intercalá-los, ou a porta precisa contar cada grupo.
+- `capes:ponte` relido depois da conferência: a planilha saiu idêntica byte a byte (conferido com `cmp`).
+- Dependências novas: nenhuma (`papaparse` já era do projeto). Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Produção da CAPES: esquema e derivação (ADR 007, etapa 3)
+
+- **`indice/producao.sql` e `npm run indice:producao`** (`scripts/indice-producao.mjs`). A derivação lê `capes/` e
+  as bases do RI e grava seis CSV em `indice-out/`: 81.850 obras, 99.229 declarações, 324.242 autores, 9.097
+  vínculos produção–tese e os 14.545 pares da ponte. Roda em ~35 s.
+- **No arquivo de livros, `NM_TITULO` é o título do livro e `NM_PRODUCAO` o do capítulo.** O tipo sai de
+  `DS_TIPO_CONTRIBUICAO`: `OBRA COMPLETA` é livro; capítulo, prefácio, apresentação e verbete são `capitulo`
+  (14.701 declarações). Os capítulos já estavam coletados, dentro dos livros.
+- **O coletor não normaliza o DOI**, ao contrário do que o ADR dizia. A derivação tira o DOI de `DS_DOI` e, se ele
+  falta, de `DS_URL_DOI`, que às vezes vem como `HTTP://DX.DOI.ORG/...` em maiúsculas.
+- **Título genérico juntava obras diferentes.** Sem DOI, "Apresentação" de 7 revistas virava uma obra só, com 11
+  declarações. Agora o artigo sem DOI leva o ISSN na chave, e o capítulo leva o título do livro. Custo: o mesmo
+  artigo declarado com ISSN diferente (impresso e eletrônico) fica em duas obras (+431 obras).
+  Lição: chave de identidade por título precisa de um teste com os títulos mais repetidos do próprio dado.
+- **Medido num Postgres local descartável:** o SQL aplica duas vezes sem erro e os seis CSV entram pelo `COPY`.
+  Com a chave por extenso (título inteiro) como id da obra, o conjunto ocupava 170 MB; com 16 hex do SHA-256
+  da chave, 132 MB. A derivação para se dois ids colidirem.
+- **Substituição de texto por Python em heredoc estragou uma regex:** `\b` virou o caractere de controle
+  backspace dentro do `.mjs`, e o ISSN nunca casava, sem erro nenhum. Lição: regex em código se edita com o
+  editor, não por script de substituição.
+- **`ponte_tese_ri.csv` mudou de dono.** O `capes:ponte` gravava a ponte com cabeçalho e vazio como texto
+  vazio, que o `COPY` do carregador (sem cabeçalho, `\N` para NULL) recusaria. Agora só `indice:producao` grava a
+  tabela; o `capes:ponte` cuida da planilha de conferência.
+- Falta para fechar a etapa: carregar as tabelas em `indice-carregar` (opcional até `producao.sql` ser aplicado,
+  como no recorte e na busca), estender `indice-conferir` e o workflow, e medir o espaço livre no Supabase antes.
+- Dependências novas: nenhuma. Tabelas novas: `producao_obra`, `producao_declaracao`, `producao_autor`,
+  `producao_vinculo_tese`, `ponte_tese_ri` e `producao_meta`, em `indice/producao.sql`, ainda não aplicadas no
+  Supabase. Migrations novas: nenhuma além desse arquivo.
+
+## 2026-12-16 · Carga e conferência da produção da CAPES (ADR 007, etapa 3)
+
+- **As seis tabelas entram nas duas cargas só se `indice/producao.sql` estiver aplicado**, como o recorte e a
+  busca, e o workflow do índice roda `indice:producao` antes da carga. A conferência ficou num módulo à parte
+  (`scripts/indice-conferir-producao.mjs`), que recebe um cliente `pg`: deu para testá-la num Postgres local
+  sem pgvector, só com as tabelas da produção, `documento` e `indice_meta` reais. Pegou os três defeitos
+  plantados (autor a menos, lotes diferentes, documento faltando) e o carimbo vazio.
+- **Bug antigo na carga por HTTPS:** `converter` comparava o valor com `'\N'`, que em JavaScript é só `'N'`.
+  O NULL do CSV nunca era reconhecido: coluna inteira vazia derrubava a carga, e texto vazio (um resumo que
+  não existe, por exemplo) entrava como a string `\N`. Toda carga feita por HTTPS até hoje pode ter `\N` no
+  lugar de NULL em colunas de texto; a do workflow usa `COPY` e não tem o problema. Achado pela simulação
+  (`INDICE_SIMULAR=1`), que só agora passou por uma coluna inteira com NULL.
+  Lição: escape em string de JavaScript é o mesmo erro do `\b` no Python; a simulação de carga deve cobrir
+  NULL em toda coluna tipada.
+- Na mesma simulação, sem chave, `replaceAll('', '<chave>')` intercalava `<chave>` entre todas as letras do erro.
+- **Similaridade de trigrama (`%`) com o título inteiro leva ~1 s** (título longo tem trigramas demais, e com
+  o valor vindo de subconsulta o plano vira varredura). Um trecho de três palavras com `ilike` usa o índice e
+  responde em 47 ms. Para a etapa 4: buscar por trecho, nunca por similaridade do título inteiro, por causa do
+  limite de 3 s do papel `anon`.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma além das seis de `producao.sql`, ainda não aplicadas no
+  Supabase. Migrations novas: nenhuma.

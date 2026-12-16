@@ -80,6 +80,23 @@ const INDICES_BUSCA = [
   ['busca_item_chave_idx', 'create index busca_item_chave_idx on busca_item using gin (chave gin_trgm_ops)'],
 ];
 
+/**
+ * Produção declarada à CAPES (ADR 007), de `npm run indice:producao`. Mesma regra:
+ * só entram se `indice/producao.sql` foi aplicado, e então são obrigatórias.
+ * `producao_meta` é o carimbo do próprio conjunto e entra junto.
+ */
+const TABELAS_PRODUCAO = [
+  ['producao_obra', 'producao_obra.csv', '(id, tipo, titulo, doi, idioma, veiculo, ano_min, ano_max, declaracoes, programas)'],
+  ['producao_declaracao', 'producao_declaracao.csv', '(id, obra_id, programa, ano_base, quadrienio, tipo, titulo, doi, glosada)'],
+  ['producao_autor', 'producao_autor.csv', '(declaracao_id, ordem, nome, tipo, pessoa_capes, categoria_docente)'],
+  ['producao_vinculo_tese', 'producao_vinculo_tese.csv', '(declaracao_id, tese_capes_id, origem)'],
+  ['ponte_tese_ri', 'ponte_tese_ri.csv', '(tese_capes_id, url_ri, documento_id, confianca, regra, programa, ano_base, orientador_capes_id, orientador_confere, autor_confere, conferencia)'],
+  ['producao_meta', 'producao_meta.csv', '(id, sha256_capes, sha256_pos, sha256_lotes, sha256_conferencia, gerado_em, obras, declaracoes, autores, vinculos, pontes)'],
+];
+const INDICES_PRODUCAO = [
+  ['producao_obra_titulo_trgm_idx', 'create index producao_obra_titulo_trgm_idx on producao_obra using gin (titulo gin_trgm_ops)'],
+];
+
 /** Derivados das tabelas carregadas; entram na mesma transação, antes do commit. */
 const AGREGADOS = ['truncate pessoa_perfil, pessoa_termo, pessoa_macrotema, pessoa_colecao, orientacao, colecao_perfil, colecao_ano, termo_perfil'];
 
@@ -130,6 +147,18 @@ try {
     INDICES.push(...INDICES_BUSCA);
   } else {
     console.warn('  busca servida pelo índice não instalada (indice/busca.sql): tabelas da busca puladas.');
+  }
+
+  const { rows: [{ producaoInstalada }] } = await cliente.query(
+    "select to_regclass('public.producao_obra') is not null and to_regclass('public.producao_meta') is not null as \"producaoInstalada\"",
+  );
+  if (producaoInstalada) {
+    const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
+    if (faltam.length) throw new Error(`A produção da CAPES está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:producao`);
+    TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_PRODUCAO);
+    INDICES.push(...INDICES_PRODUCAO);
+  } else {
+    console.warn('  produção da CAPES não instalada (indice/producao.sql): tabelas da produção puladas.');
   }
 
   // 210 MB de COPY mais a reconstrução dos GIN passam de longe do teto padrão.

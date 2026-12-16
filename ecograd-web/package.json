@@ -26,6 +26,8 @@
     "indice:carregar": "node --env-file-if-exists=.env scripts/indice-carregar.mjs",
     "capes:ponte": "node scripts/capes-ponte.mjs",
     "test:ponte": "node tests/capes-ponte.test.mjs",
+    "capes:conferir": "node scripts/capes-conferir.mjs",
+    "test:conferir": "node tests/capes-conferir.test.mjs",
     "afericao:gabaritos": "node scripts/afericao-gabaritos.mjs --escrever",
     "afericao:triagem": "node scripts/afericao-triagem.mjs",
     "afericao": "tsc -p tests/tsconfig.json && node --max-old-space-size=4096 scripts/afericao-executar.mjs",
@@ -42,6 +44,8 @@
     "indice:embeddings": "node --max-old-space-size=4096 scripts/indice-embeddings.mjs",
     "afericao:vetor": "node scripts/afericao-vetor.mjs",
     "indice:conferir": "node scripts/indice-conferir.mjs",
+    "indice:producao": "node --max-old-space-size=4096 scripts/indice-producao.mjs",
+    "test:producao": "node tests/indice-producao.test.mjs",
     "cf:dev": "wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy",
     "cf:tipos": "wrangler types worker/worker-configuration.d.ts"

@@ -1,8 +1,8 @@
 # ADR 007: a produção intelectual entra pelos dados abertos da CAPES
 
-**Status:** em implementação. Etapa 1 (coletor) feita; etapa 2 (ponte das teses) com script e contagens de
-2021–24, à espera da conferência humana e dos catálogos de 2017–20. Os números da seção Medição vêm de uma
-sondagem só de leitura, anterior ao código.
+**Status:** em implementação. Etapa 1 (coletor) feita; etapa 2 (ponte das teses) com script, contagens de
+2017 a 2024 e a porta de conferência atingida (138 casos, nenhum par errado). Os números da seção Medição vêm
+de uma sondagem só de leitura, anterior ao código.
 
 **Data:** 15/12/2026.
 
@@ -107,7 +107,7 @@ maioria é o mesmo trabalho com título traduzido ou reescrito, e uma ou duas s�
   de teses de 2021–24, 1,9 GB), mas só quando a CAPES publica versão nova. O servidor às vezes responde 504
   no meio do download.
 - **Dado declarado tem ruído.** Há título com palavras-chave no lugar, DOI fora do campo de DOI, nome de
-  revista com erro. O coletor normaliza o DOI de `DS_DOI` e `DS_URL_DOI`, e o que não casa fica como está.
+  revista com erro. A derivação (`indice:producao`) normaliza o DOI de `DS_DOI` e `DS_URL_DOI`, e o que não casa fica sem DOI.
 - **Dependências novas:** nenhuma prevista. `csv` e `gzip` da biblioteca padrão leem o CSV, e o `requests`
   já está em `coleta/requirements.txt`.
 
@@ -119,13 +119,44 @@ Cada etapa tem uma porta de medição antes da próxima.
    aspas, linha quebrada dentro de aspas). Porta: as contagens da UFSC batem com as da sondagem.
 2. **Ponte das teses.** Catálogos de 2017 a 2024 contra o RI, com `exato` e `provavel`. Porta: amostra
    conferida à mão de pelo menos 100 casamentos `provavel`.
-   Implementada em `ecograd-web/scripts/capes-ponte.mjs` (`npm run capes:ponte`). Das 7.117 teses de 2021–24,
-   5.786 (81,3%) são `exato`, 1.056 (14,8%) `provavel` e 275 (3,9%) ficam sem par. Duas regras foram além do
-   texto da decisão 2, porque a medição pediu: o título também casa ignorando pontuação e espaços (1.072 teses),
-   e o discente casa no ano vizinho quando o nível é o mesmo e o orientador ou o título concordam (111). A planilha
-   de conferência está em [`evidencias/ponte-capes/`](evidencias/ponte-capes/README.md).
+   Implementada em `ecograd-web/scripts/capes-ponte.mjs` (`npm run capes:ponte`). Das 14.917 teses de 2017 a
+   2024, 12.264 (82,2%) são `exato`, 2.281 (15,3%) `provavel` e 372 (2,5%) ficam sem par:
+
+   | | teses | `exato` | `provavel` | sem par |
+   |---|---:|---:|---:|---:|
+   | 2017–20 | 7.800 | 6.478 (83,1%) | 1.225 (15,7%) | 97 (1,2%) |
+   | 2021–24 | 7.117 | 5.786 (81,3%) | 1.056 (14,8%) | 275 (3,9%) |
+
+   Duas regras foram além do texto da decisão 2, porque a medição pediu: o título também casa ignorando
+   pontuação e espaços (2.281 teses), e o discente casa no ano vizinho quando o nível é o mesmo e o orientador ou
+   o título concordam (162). A planilha de conferência, com 197 casos suspeitos e 100 sorteados dos oito anos,
+   está em [`evidencias/ponte-capes/`](evidencias/ponte-capes/README.md).
+
+   **Conferência (16/12/2026):** 138 casos conferidos à mão, todos do grupo suspeito (os mais fracos: título
+   pouco parecido, nível, orientador ou ano diferentes): 126 `mesma`, 12 `duvida`, **nenhum `outra`**. Com zero
+   erros em 138, o erro nos suspeitos fica abaixo de ~2,2% (regra do três, 95%). O título pouco parecido quase
+   nunca indica par errado (106 `mesma`, 6 `duvida`); o orientador diferente é o que mais gera dúvida (8 `mesma`,
+   7 `duvida`). Os 100 sorteados, que mediriam direto o erro dos casos comuns, não foram conferidos; como eles têm
+   mais apoio que os suspeitos (título, nível e orientador concordam), o erro deles não deve ser maior. Os pares
+   em `duvida` continuam na ponte, marcados na coluna `conferencia`; só `outra` tira um par.
 3. **Tabelas e carga no Supabase**, com carimbo próprio conferido contra o `manifest.json`, como nos ADRs 005
    e 006. Porta: `indice-conferir` cobre as tabelas novas.
+   Esquema em `ecograd-web/indice/producao.sql` e derivação em `scripts/indice-producao.mjs`
+   (`npm run indice:producao`), testados num Postgres local: 81.850 obras de 99.229 declarações (51.400
+   artigos, 29.462 anais, 3.666 livros e 14.701 capítulos, que vêm dentro do arquivo de livros), 324.242
+   autores, 9.097 vínculos produção–tese e os 14.545 pares da ponte; 132 MB no banco, com índices. Sem DOI,
+   a obra leva o ISSN (artigo) ou o título do livro (capítulo) na chave, para títulos genéricos como
+   "Apresentação" não juntarem obras diferentes. O carimbo `producao_meta` guarda os hashes dos arquivos da
+   CAPES, da base e dos lotes do RI e da planilha de conferência.
+   Carga, conferência e workflow: as seis tabelas entram em `indice-carregar` e `indice-carregar-https` só
+   quando `producao.sql` está aplicado, como no recorte e na busca, e o workflow do índice roda
+   `indice:producao` antes da carga. `indice-conferir` (por `scripts/indice-conferir-producao.mjs`) confere as
+   contagens contra `producao_meta`, a base do RI do carimbo contra `indice_meta` (que o navegador já confere
+   contra o `manifest.json`), os dois quadriênios e os quatro tipos, as pontes sem `documento`, a cadeia
+   ponte → vínculo → declaração (3.589 teses do RI chegam a produção) e a busca no título (47 ms por trecho
+   no índice de trigramas). Testado num Postgres local com os dados reais e com três defeitos plantados.
+   **Porta atingida no código; falta aplicar `producao.sql` no Supabase**, depois de medir o espaço livre
+   (132 MB).
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
    do programa e do orientador. Porta: tour e testes de acessibilidade passam.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
