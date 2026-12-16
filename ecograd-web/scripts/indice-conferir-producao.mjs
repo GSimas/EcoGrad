@@ -93,6 +93,24 @@ export async function conferirProducao(cliente) {
     if (resposta?.sha256_pos !== meta.sha256_pos || resposta?.sha256_lotes !== meta.sha256_lotes) problemas.push('producao_da_tese devolve um carimbo diferente de producao_meta');
   }
 
+  // Página do orientador: a coluna nasce falsa num banco antigo; toda falsa é carga de antes da etapa 4.
+  const { rows: [{ principais }] } = await cliente.query(
+    'select count(*)::int as principais from ponte_tese_ri where orientador_principal_confere',
+  );
+  linhas.push(`orientador do RI     ${principais} par(es) da ponte com o orientador da CAPES igual ao do RI`);
+  if (!principais) problemas.push('nenhum par da ponte com orientador_principal_confere: carga feita antes da coluna existir');
+  const { rows: [orientador] } = await cliente.query(
+    'select array_agg(url_ri) as urls from ponte_tese_ri where orientador_principal_confere and orientador_capes_id = '
+    + '(select orientador_capes_id from ponte_tese_ri where orientador_principal_confere order by url_ri limit 1)',
+  );
+  if (orientador?.urls) {
+    t = Date.now();
+    const { rows: [{ resposta }] } = await cliente.query('select producao_do_orientador($1) as resposta', [orientador.urls]);
+    linhas.push(`producao_do_orientador ${resposta?.pessoas?.[0]?.obras?.length ?? 0} obra(s) de ${orientador.urls.length} tese(s) em ${Date.now() - t} ms`);
+    if (resposta?.pessoas?.length !== 1) problemas.push('producao_do_orientador não trouxe exatamente uma pessoa para as teses de um só orientador');
+    if (resposta?.sha256_pos !== meta.sha256_pos) problemas.push('producao_do_orientador devolve um carimbo diferente de producao_meta');
+  }
+
   // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
   // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
   const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');

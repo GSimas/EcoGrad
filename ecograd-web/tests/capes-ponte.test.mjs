@@ -58,6 +58,10 @@ test('na dúvida não liga: homônimos no ano, e tese já ocupada por título', 
 test('o coorientador do RI também confere o orientador; nível profissional conta como o acadêmico', () => {
   const p = um({ grau: 'MESTRADO PROFISSIONAL' }, [ri({ orientador: 'Costa, Rui Alves', co_orientadores: ['Souza, João Pereira'] })]);
   assert.ok(p.orientadorConfere && p.nivelConfere);
+  // ...mas não leva a produção dele à página do orientador do RI, que é outra pessoa.
+  assert.equal(p.orientadorPrincipalConfere, false);
+  assert.equal(um({}, [ri()]).orientadorPrincipalConfere, true);
+  assert.equal(um({ orientador: '' }, [ri()]).orientadorPrincipalConfere, false);
 });
 
 test('a planilha guarda as decisões ao ser refeita, e o placar conta por grupo', () => {

@@ -15,6 +15,7 @@ import { BookOpenText, ChartColumn, ChevronRight, GraduationCap, Handshake, Laye
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { CarregarDoAcervo } from './CarregarDoAcervo';
 import { ProducaoDaTese } from '@/components/results/ProducaoDaTese';
+import { ProducaoDoOrientador } from '@/components/results/ProducaoDoOrientador';
 import { configProducaoCapes } from '@/lib/config-indice';
 import { NOTA_EXPORTACAO, NOTA_FILTROS } from '@/components/ui/Tabela';
 import { PAPEIS_PESSOA, type Documento, type PapelPessoa, type TipoBusca } from '@/types';
@@ -79,13 +80,13 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
     }
     return PAPEIS_PESSOA.flatMap((p) => (conta.get(p) ? [[p, conta.get(p)!] as const] : []));
   }, [base, termo]);
+  const producaoCapes = configProducaoCapes();
   const colecoes = [...new Set(docs.map((d) => d.programa_origem).filter(Boolean))];
   const registrosPorColecao = [...docs.reduce((m, d) => (d.programa_origem ? m.set(d.programa_origem, (m.get(d.programa_origem) ?? 0) + 1) : m), new Map<string, number>())]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
   if (tipo === 'Documento') {
     const doc = docs[0];
     if (!doc) return null;
-    const producaoCapes = configProducaoCapes();
     const pessoas = [
       ...doc.autores.map((nome) => ({ nome, tipo: 'Autor' as TipoBusca, icone: UserRound })),
       ...(doc.orientador ? [{ nome: doc.orientador, tipo: 'Orientador' as TipoBusca, icone: GraduationCap }] : []),
@@ -150,6 +151,9 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
         </li>)}
       </ul>
     </Kpi></div>
+    {/* Só o papel de orientador: a ponte confirma o orientador da CAPES, nunca o coorientador. */}
+    {tipo === 'Orientador' && producaoCapes && <ProducaoDoOrientador config={producaoCapes}
+      urls={docs.filter((d) => d.orientador === termo && d.url && !tcc.includes(d.programa_origem)).map((d) => d.url)} />}
     <BotoesDossie termo={termo} graficos={graficos} trabalhos={{ docs, termo }} orientados={ehPapel || tipo === 'Pessoa' ? termo : undefined} />
     {analises}
   </section>;

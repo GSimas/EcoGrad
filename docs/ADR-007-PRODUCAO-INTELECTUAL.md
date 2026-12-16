@@ -171,5 +171,20 @@ Cada etapa tem uma porta de medição antes da próxima.
    passam. Aplicado no Supabase em 16/12/2026 (migração `adr007_producao_da_tese`, só a tabela e a função
    novas), com os 86 nomes de programa carregados da derivação local, conferida pelos três hashes de
    `producao_meta`. Pela API pública, 0,2 s por tese (1,3 s na primeira chamada). A flag foi ligada nas variáveis de build do Cloudflare (Workers Builds) antes do merge na `main`.
+   **Página do orientador feita no código** (16/12/2026): a função `producao_do_orientador(tese_urls)` recebe as
+   URLs das teses que a página atribui ao orientador (sem os TCC, no máximo 2.000) e segue a cadeia da decisão 6
+   com um aperto: só conta o par da ponte em que o orientador da CAPES concorda com o **orientador** do RI
+   (coluna nova `orientador_principal_confere` em `ponte_tese_ri`). O `orientador_confere` aceita também um
+   coorientador do RI, e por ele "Melo, Claudio" recebia a produção de outra pessoa (74 pares assim na base).
+   Com a coluna, cada nome do RI cai numa só pessoa da CAPES; se cair em mais de uma, cada uma vem separada,
+   com quantas teses a ligam, e o bloco avisa que podem ser homônimos. O código da pessoa não sai do banco.
+   A autoria mostrada é a da declaração com mais autores. Bloco em
+   `src/components/results/ProducaoDoOrientador.tsx` (cliente em `src/lib/producao-orientador.ts`), 10 obras e
+   depois de 20 em 20, mesma flag e mesmo carimbo. No banco local, 140 ms para o maior caso (377 obras, 262 KB).
+   Axe sem violações. **Aplicado no Supabase em 16/12/2026** (migração `adr007_producao_do_orientador`: a
+   coluna e a função). A coluna foi preenchida à mão, sem recarregar a ponte: a do Supabase era idêntica à
+   local (14.545 linhas, mesmo md5 e mesmo carimbo), e a coluna é `orientador_confere` menos os 82 pares só de
+   coorientador; o md5 da coluna foi conferido dentro da transação. Como `anon`, 0,2 s no maior caso; pela API
+   pública, 0,3 s (1,2 s na primeira chamada). A tela só vai ao ar com o merge na `main`.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.

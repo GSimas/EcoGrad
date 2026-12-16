@@ -58,6 +58,16 @@ const texto = (v: unknown): v is string => typeof v === 'string' && v.trim() !==
 const textoOuNulo = (v: unknown): v is string | null => v === null || typeof v === 'string';
 const ano = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) >= 1900 && Number(v) <= 2100;
 
+/** Uma obra da resposta tem a forma esperada? Serve à tese e ao orientador. */
+export function obraValida(o: unknown): o is ObraDaTese {
+  const x = o as Partial<ObraDaTese> | null;
+  if (!x || !texto(x.id) || !TIPOS_OBRA.includes(x.tipo as TipoObra) || !texto(x.titulo) || !textoOuNulo(x.doi) || !textoOuNulo(x.veiculo)
+    || !ano(x.ano) || typeof x.glosada !== 'boolean' || !Number.isSafeInteger(x.declaracoes) || Number(x.declaracoes) < 1
+    || !Array.isArray(x.declarada_por) || !x.declarada_por.length || !Array.isArray(x.autores)) return false;
+  return x.declarada_por.every((p) => p && texto(p.codigo) && textoOuNulo(p.nome) && ano(p.ano))
+    && x.autores.every((a) => a && texto(a.nome) && typeof a.tipo === 'string');
+}
+
 /** A resposta convertida, ou `null` se algo não tem a forma esperada: resultado errado com cara de certo é pior. */
 export function producaoValida(corpo: unknown): ProducaoDaTese | null {
   const c = corpo as Partial<ProducaoDaTese> | null;
@@ -67,14 +77,7 @@ export function producaoValida(corpo: unknown): ProducaoDaTese | null {
       || (t.confianca !== 'exato' && t.confianca !== 'provavel')
       || (t.conferencia !== null && t.conferencia !== 'mesma' && t.conferencia !== 'duvida')) return null;
   }
-  for (const o of c.obras) {
-    if (!o || !texto(o.id) || !TIPOS_OBRA.includes(o.tipo) || !texto(o.titulo) || !textoOuNulo(o.doi) || !textoOuNulo(o.veiculo)
-      || !ano(o.ano) || typeof o.glosada !== 'boolean' || !Number.isSafeInteger(o.declaracoes) || o.declaracoes < 1
-      || !Array.isArray(o.declarada_por) || !o.declarada_por.length || !Array.isArray(o.autores)) return null;
-    if (o.declarada_por.some((p) => !p || !texto(p.codigo) || !textoOuNulo(p.nome) || !ano(p.ano))) return null;
-    if (o.autores.some((a) => !a || !texto(a.nome) || typeof a.tipo !== 'string')) return null;
-  }
-  return { teses: c.teses, obras: c.obras };
+  return c.obras.every(obraValida) ? { teses: c.teses, obras: c.obras } : null;
 }
 
 /** Os hashes que o site publica (`files` do manifesto), a referência de idade do índice; `undefined` se não vierem. */
@@ -90,29 +93,43 @@ export async function hashesPublicados(signal?: AbortSignal): Promise<Record<str
   }
 }
 
-/** A produção ligada à tese com esta URL do RI. Nunca lança, a não ser que `signal` aborte. */
-export async function buscarProducaoDaTese(
-  config: ConfigIndice, url: string, files: Record<string, string> | undefined, signal?: AbortSignal,
-): Promise<RespostaProducao> {
+export type Consulta<T> = { ok: true; valor: T } | { ok: false; motivo: string };
+
+/**
+ * Chama uma função da produção no índice e só devolve o que passou pelo carimbo e
+ * pela validação. Nunca lança, a não ser que `signal` aborte.
+ */
+export async function chamarProducao<T>(
+  config: ConfigIndice, funcao: string, parametros: object, files: Record<string, string> | undefined,
+  validar: (corpo: unknown) => T | null, signal?: AbortSignal,
+): Promise<Consulta<T>> {
   if (!files) return { ok: false, motivo: 'manifesto sem hashes das bases' };
   try {
     const tempo = AbortSignal.timeout(TEMPO_LIMITE);
-    const r = await fetch(`${config.url}/rest/v1/rpc/producao_da_tese`, {
+    const r = await fetch(`${config.url}/rest/v1/rpc/${funcao}`, {
       method: 'POST',
       headers: { apikey: config.chave, authorization: `Bearer ${config.chave}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ tese_url: url }),
+      body: JSON.stringify(parametros),
       signal: signal ? AbortSignal.any([signal, tempo]) : tempo,
     });
     if (!r.ok) return { ok: false, motivo: `índice respondeu ${r.status}` };
-    const corpo = await r.json() as CarimboProducao & ProducaoDaTese;
+    const corpo = await r.json() as CarimboProducao | null;
     if (!corpo || !await producaoConfere(corpo, files)) return { ok: false, motivo: 'índice de outra versão da base' };
-    const producao = producaoValida(corpo);
-    return producao ? { ok: true, producao } : { ok: false, motivo: 'resposta inválida do índice' };
+    const valor = validar(corpo);
+    return valor ? { ok: true, valor } : { ok: false, motivo: 'resposta inválida do índice' };
   } catch (erro) {
     signal?.throwIfAborted();
     const fora = erro instanceof DOMException && erro.name === 'TimeoutError';
     return { ok: false, motivo: fora ? 'o índice não respondeu a tempo' : 'não foi possível falar com o índice' };
   }
+}
+
+/** A produção ligada à tese com esta URL do RI. Nunca lança, a não ser que `signal` aborte. */
+export async function buscarProducaoDaTese(
+  config: ConfigIndice, url: string, files: Record<string, string> | undefined, signal?: AbortSignal,
+): Promise<RespostaProducao> {
+  const r = await chamarProducao(config, 'producao_da_tese', { tese_url: url }, files, producaoValida, signal);
+  return r.ok ? { ok: true, producao: r.valor } : r;
 }
 
 const PAPEL: Record<string, string> = {

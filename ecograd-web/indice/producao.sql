@@ -86,6 +86,8 @@ create table if not exists ponte_tese_ri (
   orientador_capes_id bigint,
   -- Só pares com o orientador confirmado podem levar produção à página dele (etapa 4).
   orientador_confere boolean not null,
+  -- O orientador da CAPES é o orientador do RI, e não um dos coorientadores dele.
+  orientador_principal_confere boolean not null default false,
   autor_confere boolean not null,
   -- Decisão humana da planilha de conferência: 'mesma', 'duvida' ou NULL. 'outra' não entra.
   conferencia text check (conferencia in ('mesma', 'duvida')),
@@ -94,6 +96,9 @@ create table if not exists ponte_tese_ri (
 create index if not exists ponte_tese_ri_url_idx on ponte_tese_ri (url_ri);
 create index if not exists ponte_tese_ri_documento_idx on ponte_tese_ri (documento_id);
 create index if not exists ponte_tese_ri_orientador_idx on ponte_tese_ri (orientador_capes_id) where orientador_confere;
+-- Coluna da etapa 4: num banco de antes dela, entra falsa até a próxima carga (nenhuma
+-- produção aparece na página do orientador, em vez de aparecer a errada).
+alter table ponte_tese_ri add column if not exists orientador_principal_confere boolean not null default false;
 
 create table if not exists producao_meta (
   id boolean primary key default true check (id),
@@ -195,3 +200,60 @@ as $$
   );
 $$;
 grant execute on function producao_da_tese(text) to anon, authenticated;
+
+-- Página do orientador (ADR 007, etapa 4): a produção declarada das pessoas da CAPES
+-- que orientaram estas teses do RI. Só pela cadeia da decisão 6: tese do RI → ponte com
+-- o orientador da CAPES igual ao orientador do RI (`orientador_principal_confere`; o
+-- `orientador_confere` aceita também um coorientador do RI, o que daria a esta página a
+-- produção de outra pessoa) → código CAPES do orientador → autoria.
+--
+-- `tese_urls` são as URLs, no RI, das teses que a página atribui ao orientador (no
+-- máximo 2.000). Um nome do RI pode corresponder a mais de uma pessoa da CAPES
+-- (homônimos, ou a mesma pessoa com dois cadastros): cada uma vem separada, com
+-- quantas destas teses a ligam, e nunca é somada às outras. O código da pessoa não
+-- sai da função; o nome é o mais declarado para ela. A autoria mostrada é a da
+-- declaração com mais autores (cada programa declara os seus papéis).
+create or replace function producao_do_orientador(tese_urls text[])
+returns json
+language sql stable
+set search_path = public
+as $$
+  with pessoas as (
+    select p.orientador_capes_id as pessoa, count(distinct p.url_ri) as teses
+    from ponte_tese_ri p
+    where p.url_ri = any (tese_urls[1:2000]) and p.orientador_principal_confere and p.orientador_capes_id is not null
+    group by 1
+  ), obras as (
+    select a.pessoa_capes as pessoa, o.id, o.tipo, o.titulo, o.doi, o.veiculo, o.declaracoes,
+           min(d.ano_base) as ano, bool_and(d.glosada) as glosada,
+           (array_agg(d.id order by n.autores desc, d.id))[1] as completa,
+           json_agg(distinct jsonb_build_object('codigo', d.programa, 'nome', pg.nome, 'ano', d.ano_base)) as declarada_por
+    from pessoas ps
+    join producao_autor a on a.pessoa_capes = ps.pessoa
+    join producao_declaracao d on d.id = a.declaracao_id
+    join producao_obra o on o.id = d.obra_id
+    cross join lateral (select count(*) as autores from producao_autor x where x.declaracao_id = d.id) n
+    left join producao_programa pg on pg.codigo = d.programa
+    group by a.pessoa_capes, o.id
+  )
+  select json_build_object(
+    'sha256_pos', (select sha256_pos from producao_meta),
+    'sha256_lotes', (select sha256_lotes from producao_meta),
+    'pessoas', coalesce((
+      select json_agg(json_build_object(
+        'teses', ps.teses,
+        'nome', (select a.nome from producao_autor a where a.pessoa_capes = ps.pessoa
+                 group by a.nome order by count(*) desc, a.nome limit 1),
+        'obras', coalesce((
+          select json_agg(json_build_object(
+            'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
+            'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por,
+            'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
+                        from producao_autor a where a.declaracao_id = o.completa))
+            order by o.ano desc, o.titulo)
+          from obras o where o.pessoa = ps.pessoa), '[]'::json))
+        order by ps.teses desc, ps.pessoa)
+      from pessoas ps), '[]'::json)
+  );
+$$;
+grant execute on function producao_do_orientador(text[]) to anon, authenticated;

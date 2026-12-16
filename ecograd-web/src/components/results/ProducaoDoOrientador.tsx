@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Info, Library } from 'lucide-react';
+import { Card, Dica } from '@/components/ui/primitives';
+import type { ConfigIndice } from '@/lib/recorte-remoto';
+import { hashesPublicados, ROTULO_TIPO, TIPOS_OBRA } from '@/lib/producao-tese';
+import { buscarProducaoDoOrientador, urlsDasTeses, type PessoaCapes } from '@/lib/producao-orientador';
+import { Obra } from './ProducaoDaTese';
+
+/** Obras por vez: um orientador chega a 377 declaradas. */
+const POR_VEZ = 10;
+
+/**
+ * Produção declarada à CAPES na página do orientador (ADR 007, etapa 4). Só chega
+ * pela cadeia da decisão 6 (tese do RI → ponte com o mesmo orientador → pessoa da
+ * CAPES → autoria). Sem ranking; falha de consulta nunca aparece como "sem produção".
+ */
+export function ProducaoDoOrientador({ config, urls }: { config: ConfigIndice; urls: readonly string[] }) {
+  const enviadas = urlsDasTeses(urls);
+  const consulta = useQuery({
+    queryKey: ['producao-do-orientador', enviadas],
+    queryFn: async ({ signal }) => buscarProducaoDoOrientador(config, enviadas, await hashesPublicados(signal), signal),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const r = consulta.data;
+  return <Card className="space-y-4">
+    <header className="flex items-start gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
+      <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">Produção declarada à CAPES</h3>
+        <Dica rotulo="Como ler: produção declarada à CAPES do orientador"><p>Artigos, trabalhos em anais, livros e capítulos de 2017 a 2024 em que a pessoa aparece como autora, como os programas de pós-graduação os declararam à CAPES. A pessoa é achada pelas teses: só entram as teses deste nome em que a CAPES registra um orientador com o mesmo nome. A lista não é toda a produção da pessoa, não é um ranking, e títulos e nomes reproduzem a declaração.</p></Dica>
+      </div>
+    </header>
+    <div aria-live="polite">
+      {!r ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
+        : !r.ok ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({r.motivo}). Isso não quer dizer que não haja produção.</p>
+        : !r.valor.pessoas.length ? <p className="text-sm text-slate-300">Nenhuma das {enviadas.length.toLocaleString('pt-BR')} teses deste nome no recorte foi ligada, no catálogo da CAPES de 2017 a 2024, a um orientador com o mesmo nome. Sem essa ligação, a produção declarada não é atribuída a este nome.</p>
+        : <div className="space-y-5">
+          {r.valor.pessoas.length > 1 && <p className="info flex items-start gap-2 text-sm">
+            <Info size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>Pelas teses, este nome corresponde a {r.valor.pessoas.length} pessoas no cadastro da CAPES. Podem ser homônimos ou a mesma pessoa com mais de um cadastro: a produção de cada uma aparece separada e não é somada.</span>
+          </p>}
+          {r.valor.pessoas.map((p, i) => <Pessoa key={`${p.nome}:${i}`} pessoa={p} teses={enviadas.length} varias={r.valor.pessoas.length > 1} />)}
+        </div>}
+    </div>
+  </Card>;
+}
+
+function Pessoa({ pessoa, teses, varias }: { pessoa: PessoaCapes; teses: number; varias: boolean }) {
+  const [quantas, setQuantas] = useState(POR_VEZ);
+  const { obras } = pessoa;
+  const contagem = TIPOS_OBRA.map((t) => [t, obras.filter((o) => o.tipo === t).length] as const).filter(([, n]) => n > 0);
+  const anos = obras.map((o) => o.ano);
+  const restantes = obras.length - quantas;
+  return <section className="space-y-3" aria-label={`Produção declarada de ${pessoa.nome}`}>
+    {varias && <h4 className="text-base font-semibold text-slate-100">{pessoa.nome}, na CAPES</h4>}
+    <p className="text-sm text-slate-300">
+      {varias ? '' : <>Na CAPES: {pessoa.nome}. </>}
+      Ligada por {pessoa.teses.toLocaleString('pt-BR')} de {teses.toLocaleString('pt-BR')} {teses === 1 ? 'tese' : 'teses'} deste nome no recorte.
+    </p>
+    {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES tem esta pessoa como autora.</p> : <>
+      <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra declarada' : 'obras declaradas'}
+        {anos.length > 1 && Math.min(...anos) !== Math.max(...anos) ? ` de ${Math.min(...anos)} a ${Math.max(...anos)}` : ` em ${anos[0]}`}: {contagem.map(([t, n]) => `${n} ${n === 1 ? ROTULO_TIPO[t][0].toLowerCase() : ROTULO_TIPO[t][1].toLowerCase()}`).join(', ')}.</p>
+      <ul className="space-y-3">{obras.slice(0, quantas).map((o) => <Obra key={o.id} obra={o} alvo="esta pessoa" />)}</ul>
+      {restantes > 0 && <button type="button" className="btn min-h-11" onClick={() => setQuantas((n) => n + POR_VEZ * 2)}>
+        {restantes === 1 ? 'Mostrar a obra restante' : restantes <= POR_VEZ * 2 ? `Mostrar as ${restantes} obras restantes`
+          : `Mostrar mais ${POR_VEZ * 2} das ${restantes.toLocaleString('pt-BR')} obras restantes`}
+      </button>}
+    </>}
+  </section>;
+}
