@@ -911,3 +911,23 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - No `npm run dev`, `/.netlify/functions/ia-cortesia` responde 500 (as funções do Netlify não rodam no Vite). A tela
   trata o erro e só não oferece a cortesia: não é regressão.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-16 · Ponte das teses refeita com os catálogos de 2017–20 (ADR 007, etapa 2)
+
+- **Contexto:** os catálogos de 2017 a 2020 entraram pela coleta da CAPES (`e0a0bc8`, na `main` e na `dev`). O
+  `npm run capes:ponte` os incluiu sem mudança no script.
+- **2021–24 não mudou:** 7.117 teses, 5.786 `exato`, 1.056 `provavel`, 275 sem par, os mesmos números de 15/12. A
+  regra é a mesma, e um ano não interfere no outro.
+- **2017–20 casa melhor:** 7.800 teses, 83,1% `exato`, 15,7% `provavel` e só 1,2% sem par, contra 3,9% em 2021–24.
+  Os sem par crescem nos anos recentes (2023: 90; 2024: 101), cerca de 70% deles por discente ausente no RI:
+  provavelmente teses que ainda não chegaram ao repositório (não conferido).
+- **O orientador difere mais nos anos antigos:** 56 pares em 2017, contra 21 em 2021. Mais tempo para trocar de
+  orientador ou para o RI registrar outro nome. Reforça a regra da etapa 4: só `orientador_confere` vai para a
+  página do orientador.
+- **A planilha de conferência foi refeita, não ampliada.** O sorteio usa o hash do id da CAPES sobre todos os
+  prováveis, então os 100 sorteados agora se espalham pelos oito anos (51 de 2021–24), e os suspeitos passaram de
+  91 para 197. Nada se perdeu porque nenhuma linha tinha decisão. Depois que a conferência começar, uma linha
+  decidida continua na planilha (grupo `anterior`) mesmo que saia do sorteio.
+- Lição: refazer uma amostra antes de alguém decidir sobre ela é de graça; depois, ela tem de crescer sem
+  trocar o que já foi conferido. O script já trata isso.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

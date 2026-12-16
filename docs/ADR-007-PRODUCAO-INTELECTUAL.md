@@ -1,8 +1,8 @@
 # ADR 007: a produção intelectual entra pelos dados abertos da CAPES
 
 **Status:** em implementação. Etapa 1 (coletor) feita; etapa 2 (ponte das teses) com script e contagens de
-2021–24, à espera da conferência humana e dos catálogos de 2017–20. Os números da seção Medição vêm de uma
-sondagem só de leitura, anterior ao código.
+2017 a 2024, à espera da conferência humana. Os números da seção Medição vêm de uma sondagem só de leitura,
+anterior ao código.
 
 **Data:** 15/12/2026.
 
@@ -119,11 +119,18 @@ Cada etapa tem uma porta de medição antes da próxima.
    aspas, linha quebrada dentro de aspas). Porta: as contagens da UFSC batem com as da sondagem.
 2. **Ponte das teses.** Catálogos de 2017 a 2024 contra o RI, com `exato` e `provavel`. Porta: amostra
    conferida à mão de pelo menos 100 casamentos `provavel`.
-   Implementada em `ecograd-web/scripts/capes-ponte.mjs` (`npm run capes:ponte`). Das 7.117 teses de 2021–24,
-   5.786 (81,3%) são `exato`, 1.056 (14,8%) `provavel` e 275 (3,9%) ficam sem par. Duas regras foram além do
-   texto da decisão 2, porque a medição pediu: o título também casa ignorando pontuação e espaços (1.072 teses),
-   e o discente casa no ano vizinho quando o nível é o mesmo e o orientador ou o título concordam (111). A planilha
-   de conferência está em [`evidencias/ponte-capes/`](evidencias/ponte-capes/README.md).
+   Implementada em `ecograd-web/scripts/capes-ponte.mjs` (`npm run capes:ponte`). Das 14.917 teses de 2017 a
+   2024, 12.264 (82,2%) são `exato`, 2.281 (15,3%) `provavel` e 372 (2,5%) ficam sem par:
+
+   | | teses | `exato` | `provavel` | sem par |
+   |---|---:|---:|---:|---:|
+   | 2017–20 | 7.800 | 6.478 (83,1%) | 1.225 (15,7%) | 97 (1,2%) |
+   | 2021–24 | 7.117 | 5.786 (81,3%) | 1.056 (14,8%) | 275 (3,9%) |
+
+   Duas regras foram além do texto da decisão 2, porque a medição pediu: o título também casa ignorando
+   pontuação e espaços (2.281 teses), e o discente casa no ano vizinho quando o nível é o mesmo e o orientador ou
+   o título concordam (162). A planilha de conferência, com 197 casos suspeitos e 100 sorteados dos oito anos,
+   está em [`evidencias/ponte-capes/`](evidencias/ponte-capes/README.md).
 3. **Tabelas e carga no Supabase**, com carimbo próprio conferido contra o `manifest.json`, como nos ADRs 005
    e 006. Porta: `indice-conferir` cobre as tabelas novas.
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
