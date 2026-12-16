@@ -1146,3 +1146,20 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   `C` (ordem de bytes) e o Supabase `en_US.UTF-8`, que põe "COLEÇÃO" antes de "COLETÂNEA". As mesmas 20 obras,
   em ordem diferente. Lição: comparar páginas ordenadas por texto entre bancos só vale com a mesma collation;
   para conferir, comparar o conjunto (ids) ou os totais, não o md5 da página.
+
+## 2026-12-16 · Teste das telas de produção da CAPES no navegador (ADR 007, etapa 4)
+
+- **Contexto:** as três telas testadas em dev contra o Supabase, com a coleção de Ciência e Engenharia de Materiais
+  e uma ligação temporária em `programas-pelas-teses.json` (restaurado). Totais da tela iguais aos do banco (tese 7,
+  orientador 265, programa 1.267 obras); estados de dúvida, glosa, sem ponte e sem obras certos; axe sem violações.
+- **Corrigido: na tese e no orientador, uma falha momentânea ficava na tela até recarregar a página.** A consulta
+  devolvia `{ ok: false }` em vez de lançar, e o React Query guardava isso como sucesso (`staleTime: Infinity`,
+  `gcTime` de 24 h). Agora as duas lançam, como o bloco do programa, e as três usam o mesmo botão `TentarNovamente`.
+  Conferido no navegador com 500 simulado: recupera pelo botão e também ao reabrir a tese ou o orientador.
+  Lição: em `queryFn`, falha tem de ser exceção; devolvida como dado, ela vai para o cache.
+- **Em aberto, anterior a esta entrega: com um dossiê aberto, a busca do Motor perde letras.** A primeira tecla limpa
+  o termo, a navegação muda e `useNavigationPosition` leva o foco para o painel: digitar "pla" deixa só "p".
+- Menores, em aberto: o bloco da tese diz "tese de ..." também para dissertação; o botão do programa diz "Mostrar mais
+  11 das 11 obras restantes"; o texto para leitor de tela diz "Mostrando 31 capítulos" com 20 na lista.
+- A CAPES publica DOI errado: `10.3390/min1309115` responde 404 no doi.org. O link sai como foi declarado.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

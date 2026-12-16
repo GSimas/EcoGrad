@@ -19,11 +19,15 @@ const INICIAIS = 8;
 export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: string }) {
   const consulta = useQuery({
     queryKey: ['producao-da-tese', url],
-    queryFn: async ({ signal }) => buscarProducaoDaTese(config, url, await hashesPublicados(signal), signal),
+    // Lança: devolvida como dado, a falha ficaria no cache até recarregar a página.
+    queryFn: async ({ signal }) => {
+      const r = await buscarProducaoDaTese(config, url, await hashesPublicados(signal), signal);
+      if (!r.ok) throw new Error(r.motivo);
+      return r.producao;
+    },
     staleTime: Infinity,
     retry: false,
   });
-  const r = consulta.data;
   return <Card className="space-y-4">
     <header className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
@@ -32,11 +36,16 @@ export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: str
       </div>
     </header>
     <div aria-live="polite">
-      {!r ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
-        : !r.ok ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({r.motivo}). Isso não quer dizer que a tese não tenha produção.</p>
-        : <Conteudo producao={r.producao} />}
+      {consulta.isError ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({consulta.error.message}). Isso não quer dizer que a tese não tenha produção.<TentarNovamente consulta={consulta} /></p>
+        : !consulta.data ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
+        : <Conteudo producao={consulta.data} />}
     </div>
   </Card>;
+}
+
+/** Repete a consulta que falhou. */
+export function TentarNovamente({ consulta }: { consulta: { isFetching: boolean; refetch: () => unknown } }) {
+  return <button type="button" className="btn ml-2 min-h-11" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Tentar novamente</button>;
 }
 
 function Conteudo({ producao }: { producao: Producao }) {

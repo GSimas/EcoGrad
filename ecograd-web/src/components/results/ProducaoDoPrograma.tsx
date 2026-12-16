@@ -5,7 +5,7 @@ import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
 import { hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
 import { buscarPaginaDoPrograma, POR_PAGINA, type PaginaDoPrograma, type ProgramaDasColecoes } from '@/lib/producao-programa';
-import { FiltroTipo, Obra } from './ProducaoDaTese';
+import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
 const n = (x: number) => x.toLocaleString('pt-BR');
 
@@ -38,7 +38,7 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
     .map(([, d]) => d?.pages[0]).find((p) => p !== undefined) ?? null;
   const nome = programa.nomeCapes ?? base?.nome ?? 'programa';
   const restantes = primeira ? primeira.filtradas - obras.length : 0;
-  const tentar = <button type="button" className="btn ml-2 min-h-11" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Tentar novamente</button>;
+  const tentar = <TentarNovamente consulta={consulta} />;
 
   return <Card className="space-y-4">
     <header className="flex items-start gap-3">

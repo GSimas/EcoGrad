@@ -5,7 +5,7 @@ import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
 import { contarPorTipo, filtrarPorTipo, hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
 import { buscarProducaoDoOrientador, urlsDasTeses, type PessoaCapes } from '@/lib/producao-orientador';
-import { FiltroTipo, Obra } from './ProducaoDaTese';
+import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
 /** Obras por vez: um orientador chega a 377 declaradas. */
 const POR_VEZ = 10;
@@ -19,11 +19,16 @@ export function ProducaoDoOrientador({ config, urls }: { config: ConfigIndice; u
   const enviadas = urlsDasTeses(urls);
   const consulta = useQuery({
     queryKey: ['producao-do-orientador', enviadas],
-    queryFn: async ({ signal }) => buscarProducaoDoOrientador(config, enviadas, await hashesPublicados(signal), signal),
+    // Lança: devolvida como dado, a falha ficaria no cache até recarregar a página.
+    queryFn: async ({ signal }) => {
+      const r = await buscarProducaoDoOrientador(config, enviadas, await hashesPublicados(signal), signal);
+      if (!r.ok) throw new Error(r.motivo);
+      return r.valor.pessoas;
+    },
     staleTime: Infinity,
     retry: false,
   });
-  const r = consulta.data;
+  const pessoas = consulta.data;
   return <Card className="space-y-4">
     <header className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
@@ -32,15 +37,15 @@ export function ProducaoDoOrientador({ config, urls }: { config: ConfigIndice; u
       </div>
     </header>
     <div aria-live="polite">
-      {!r ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
-        : !r.ok ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({r.motivo}). Isso não quer dizer que não haja produção.</p>
-        : !r.valor.pessoas.length ? <p className="text-sm text-slate-300">Nenhuma das {enviadas.length.toLocaleString('pt-BR')} teses deste nome no recorte foi ligada, no catálogo da CAPES de 2017 a 2024, a um orientador com o mesmo nome. Sem essa ligação, a produção declarada não é atribuída a este nome.</p>
+      {consulta.isError ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({consulta.error.message}). Isso não quer dizer que não haja produção.<TentarNovamente consulta={consulta} /></p>
+        : !pessoas ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
+        : !pessoas.length ? <p className="text-sm text-slate-300">Nenhuma das {enviadas.length.toLocaleString('pt-BR')} teses deste nome no recorte foi ligada, no catálogo da CAPES de 2017 a 2024, a um orientador com o mesmo nome. Sem essa ligação, a produção declarada não é atribuída a este nome.</p>
         : <div className="space-y-5">
-          {r.valor.pessoas.length > 1 && <p className="info flex items-start gap-2 text-sm">
+          {pessoas.length > 1 && <p className="info flex items-start gap-2 text-sm">
             <Info size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>Pelas teses, este nome corresponde a {r.valor.pessoas.length} pessoas no cadastro da CAPES. Podem ser homônimos ou a mesma pessoa com mais de um cadastro: a produção de cada uma aparece separada e não é somada.</span>
+            <span>Pelas teses, este nome corresponde a {pessoas.length} pessoas no cadastro da CAPES. Podem ser homônimos ou a mesma pessoa com mais de um cadastro: a produção de cada uma aparece separada e não é somada.</span>
           </p>}
-          {r.valor.pessoas.map((p, i) => <Pessoa key={`${p.nome}:${i}`} pessoa={p} teses={enviadas.length} varias={r.valor.pessoas.length > 1} />)}
+          {pessoas.map((p, i) => <Pessoa key={`${p.nome}:${i}`} pessoa={p} teses={enviadas.length} varias={pessoas.length > 1} />)}
         </div>}
     </div>
   </Card>;
