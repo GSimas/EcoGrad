@@ -1058,3 +1058,12 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   Lição: antes de falar de deploy, conferir `ecograd-web/wrangler.jsonc` e o gatilho de build; o `netlify.toml` da
   raiz ainda está no repositório, mas não publica nada; já `ecograd-web/netlify/functions/` continua em uso,
   importado pelo Worker (`worker/index.ts`).
+- **Repositório desligado do Netlify (16/12/2026, a pedido do dono).** O site `ecograd` do Netlify continuava
+  ligado a `GSimas/Sabemos` e abria verificações de "deploy preview" em todo PR (ficaram pendentes no #37).
+  Desligado em *Project configuration → Developer settings → Repository → Manage repository → Unlink*. O
+  Netlify avisa que apaga deploy keys e build hooks e volta as configurações de build ao padrão; antes de
+  confirmar, conferido que nenhum workflow, segredo ou script do repositório usa hook ou chave do Netlify. O
+  site não sai do ar: `ecograd.gustavosimas.com` segue no último deploy (responde 301). O app do Netlify
+  continua instalado na conta do GitHub; para tirá-lo de vez, é nas configurações do GitHub.
+  O conector do Netlify não tem operação de desligar repositório; foi pela tela, com o dono logado. A tela de
+  configurações esconde o menu numa janela estreita: abrir com largura de desktop.
