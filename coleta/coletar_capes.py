@@ -16,6 +16,7 @@ Uso:
   python coleta/coletar_capes.py                      # baixa o que mudou desde capes/estado.json
   python coleta/coletar_capes.py --listar             # só mostra o que seria baixado
   python coleta/coletar_capes.py --somente teses-2021a2024 --forcar
+  python coleta/coletar_capes.py --prazo 210          # nenhum download novo começa depois de 210 min
 """
 import argparse
 import csv
@@ -58,7 +59,11 @@ CONJUNTOS = {
 }
 
 TAMANHO_AMOSTRA = 1 << 16
-TENTATIVAS = 3
+# O portal cai em rajadas de alguns minutos (aprendizados.md, 2026-12-16): as esperas entre tentativas
+# crescem até 5 min, e o que ainda falhar tem uma segunda passada no fim da coleta.
+ESPERAS = (30, 60, 180, 300)
+TENTATIVAS = len(ESPERAS) + 1
+PAUSA_SEGUNDA_PASSADA = 300
 # Resumos do catálogo de teses passam do limite padrão de 128 KiB por campo.
 csv.field_size_limit(2**31 - 1)
 
@@ -212,9 +217,9 @@ def sessao():
     return s
 
 
-def obter_pacote(s, nome, tentativas=TENTATIVAS, espera=30, dormir=None):
+def obter_pacote(s, nome, esperas=ESPERAS, dormir=None):
     """A API do CKAN às vezes fica minutos sem responder e depois volta: tenta de novo antes de desistir."""
-    ultimo = None
+    ultimo, tentativas = None, len(esperas) + 1
     for tentativa in range(1, tentativas + 1):
         try:
             r = s.get(CKAN, params={'id': nome}, timeout=(30, 120))
@@ -226,14 +231,16 @@ def obter_pacote(s, nome, tentativas=TENTATIVAS, espera=30, dormir=None):
         except Exception as e:
             ultimo = e
         if tentativa < tentativas:
-            print(f'  pacote {nome}: falhou ({ultimo}); nova tentativa em {espera * tentativa}s', flush=True)
-            (dormir or time.sleep)(espera * tentativa)
+            print(f'  pacote {nome}: falhou ({ultimo}); nova tentativa em {esperas[tentativa - 1]}s', flush=True)
+            (dormir or time.sleep)(esperas[tentativa - 1])
     raise RuntimeError(ultimo)
 
 
-def baixar_e_filtrar(s, url, tentativas=TENTATIVAS, espera=30, dormir=None):
-    """Baixa em fluxo e filtra; em falha (5xx, rede, fluxo cortado) recomeça do início."""
-    ultimo = None
+def baixar_e_filtrar(s, url, esperas=ESPERAS, dormir=None):
+    """Baixa em fluxo e filtra; em falha (5xx, rede, fluxo cortado) recomeça do início.
+
+    Recomeçar é a única saída: o servidor ignora o cabeçalho `Range` e sempre manda o arquivo inteiro."""
+    ultimo, tentativas = None, len(esperas) + 1
     for tentativa in range(1, tentativas + 1):
         try:
             with s.get(url, stream=True, timeout=(30, 300)) as r:
@@ -251,8 +258,8 @@ def baixar_e_filtrar(s, url, tentativas=TENTATIVAS, espera=30, dormir=None):
         except Exception as e:  # rede, HTTP 5xx, fluxo cortado (requests.RequestException é um OSError)
             ultimo = e
         if tentativa < tentativas:
-            print(f'    falhou ({ultimo}); nova tentativa em {espera * tentativa}s', flush=True)
-            (dormir or time.sleep)(espera * tentativa)
+            print(f'    falhou ({ultimo}); nova tentativa em {esperas[tentativa - 1]}s', flush=True)
+            (dormir or time.sleep)(esperas[tentativa - 1])
     raise RuntimeError(f'{url}: {ultimo}')
 
 
@@ -294,11 +301,43 @@ def ler_recorte(caminho):
 
 # --- Execução -------------------------------------------------------------------------------------
 
-def coletar(conjuntos, forcar=False, listar=False, s=None):
+def coletar(conjuntos, forcar=False, listar=False, s=None, prazo=None):
+    """`prazo`, em minutos desde o início: depois dele nenhum download começa. O que ficou de fora não entra
+    no estado, e a próxima execução o baixa. No workflow, o prazo deixa tempo para salvar antes do limite do job."""
     s = s or sessao()
+    limite = None if prazo is None else time.monotonic() + prazo * 60
     estado = ler_json(ARQ_ESTADO, {'recursos': {}})
     estado.setdefault('recursos', {})
     falhas, baixados, removidos = [], [], []
+    pendentes = []  # (conjunto, pacote, recurso): falharam na primeira passada
+
+    def baixar(conjunto, nome_pacote, recurso):
+        """Baixa, grava e registra no estado; as exceções do download sobem para quem chamou."""
+        inicio = time.monotonic()
+        cabecalho, linhas, metricas = baixar_e_filtrar(s, recurso['url'])
+        arquivo = nome_de_saida(conjunto, recurso)
+        gravar_recorte(PASTA_CAPES / arquivo, conjunto, nome_pacote, recurso, cabecalho, linhas, metricas)
+        anterior = estado['recursos'].get(recurso['id'])
+        if anterior and anterior['arquivo'] != arquivo:
+            (PASTA_CAPES / anterior['arquivo']).unlink(missing_ok=True)
+        estado['recursos'][recurso['id']] = {
+            'conjunto': conjunto, 'nome': recurso['nome'], 'url': recurso['url'],
+            'modificado': recurso['modificado'], 'arquivo': arquivo,
+            'coletado_em': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+            **metricas,
+        }
+        baixados.append(arquivo)
+        print(f'    {metricas["ufsc"]} de {metricas["linhas"]} linhas ({metricas["bytes"] / 1e6:.0f} MB, '
+              f'{time.monotonic() - inicio:.0f}s, {metricas["codificacao"]})', flush=True)
+        gravar_json(ARQ_ESTADO, estado)
+
+    def sem_tempo(conjunto, recurso):
+        if limite is None or time.monotonic() < limite:
+            return False
+        falhas.append((conjunto, f'{recurso["arquivo_origem"]}: prazo de {prazo} min esgotado; fica para a próxima execução'))
+        print(f'    prazo de {prazo} min esgotado: não começo este download', flush=True)
+        return True
+
     for conjunto in conjuntos:
         nome_pacote, padrao = CONJUNTOS[conjunto]
         try:
@@ -319,30 +358,17 @@ def coletar(conjuntos, forcar=False, listar=False, s=None):
                 print(f'  = {recurso["arquivo_origem"]} (sem mudança)', flush=True)
                 continue
             print(f'  + {recurso["arquivo_origem"]}', flush=True)
-            if listar:
+            if listar or sem_tempo(conjunto, recurso):
                 continue
-            inicio = time.monotonic()
             try:
-                cabecalho, linhas, metricas = baixar_e_filtrar(s, recurso['url'])
-            except Exception as e:
+                baixar(conjunto, nome_pacote, recurso)
+            except FormatoInesperado as e:
+                # O arquivo chegou inteiro e está errado: outra passada daria o mesmo erro.
                 falhas.append((conjunto, f'{recurso["arquivo_origem"]}: {e}'))
                 print(f'    erro: {e}', flush=True)
-                continue
-            arquivo = nome_de_saida(conjunto, recurso)
-            gravar_recorte(PASTA_CAPES / arquivo, conjunto, nome_pacote, recurso, cabecalho, linhas, metricas)
-            anterior = estado['recursos'].get(recurso['id'])
-            if anterior and anterior['arquivo'] != arquivo:
-                (PASTA_CAPES / anterior['arquivo']).unlink(missing_ok=True)
-            estado['recursos'][recurso['id']] = {
-                'conjunto': conjunto, 'nome': recurso['nome'], 'url': recurso['url'],
-                'modificado': recurso['modificado'], 'arquivo': arquivo,
-                'coletado_em': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
-                **metricas,
-            }
-            baixados.append(arquivo)
-            print(f'    {metricas["ufsc"]} de {metricas["linhas"]} linhas ({metricas["bytes"] / 1e6:.0f} MB, '
-                  f'{time.monotonic() - inicio:.0f}s, {metricas["codificacao"]})', flush=True)
-            gravar_json(ARQ_ESTADO, estado)
+            except Exception as e:
+                pendentes.append((conjunto, nome_pacote, recurso))
+                print(f'    erro: {e} (tento de novo no fim da coleta)', flush=True)
         if listar:
             continue
         for rid in ausentes(estado, conjunto, {r['id'] for r in recursos}):
@@ -350,6 +376,19 @@ def coletar(conjuntos, forcar=False, listar=False, s=None):
             (PASTA_CAPES / velho['arquivo']).unlink(missing_ok=True)
             removidos.append(velho['arquivo'])
             print(f'  - {velho["arquivo"]} (saiu do portal)', flush=True)
+    if pendentes:
+        # As quedas do portal vêm em rajadas: o que falhou no meio costuma vir inteiro minutos depois.
+        print(f'\nSegunda passada: {len(pendentes)} recurso(s), em {PAUSA_SEGUNDA_PASSADA}s', flush=True)
+        time.sleep(PAUSA_SEGUNDA_PASSADA)
+        for conjunto, nome_pacote, recurso in pendentes:
+            print(f'  + {conjunto}/{recurso["arquivo_origem"]}', flush=True)
+            if sem_tempo(conjunto, recurso):
+                continue
+            try:
+                baixar(conjunto, nome_pacote, recurso)
+            except Exception as e:
+                falhas.append((conjunto, f'{recurso["arquivo_origem"]}: {e}'))
+                print(f'    erro: {e}', flush=True)
     if not listar:
         gravar_json(ARQ_ESTADO, estado)
     return baixados, removidos, falhas
@@ -360,8 +399,10 @@ def main(argv=None):
     parser.add_argument('--somente', nargs='+', choices=sorted(CONJUNTOS), help='conjuntos a coletar (padrão: todos)')
     parser.add_argument('--forcar', action='store_true', help='baixa de novo mesmo sem mudança no portal')
     parser.add_argument('--listar', action='store_true', help='só mostra o que seria baixado')
+    parser.add_argument('--prazo', type=float, metavar='MINUTOS', help='depois deste tempo, nenhum download novo começa')
     args = parser.parse_args(argv)
-    baixados, removidos, falhas = coletar(args.somente or list(CONJUNTOS), forcar=args.forcar, listar=args.listar)
+    baixados, removidos, falhas = coletar(args.somente or list(CONJUNTOS), forcar=args.forcar, listar=args.listar,
+                                          prazo=args.prazo)
     print(f'\n{len(baixados)} arquivo(s) gravado(s), {len(removidos)} removido(s), {len(falhas)} falha(s).')
     for conjunto, motivo in falhas:
         print(f'  falha em {conjunto}: {motivo}')

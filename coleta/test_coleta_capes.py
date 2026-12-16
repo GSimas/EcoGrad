@@ -171,29 +171,36 @@ class Download(unittest.TestCase):
         bruto = CSV_EXEMPLO.encode('latin-1')
         s = Sessao([Resposta(504), Resposta(corpo=bruto, falha_apos=40), Resposta(corpo=bruto, cabecalhos={'Content-Length': str(len(bruto))})])
         esperas = []
-        _, linhas, m = c.baixar_e_filtrar(s, 'u', espera=1, dormir=esperas.append)
+        _, linhas, m = c.baixar_e_filtrar(s, 'u', esperas=(1, 2, 3), dormir=esperas.append)
         self.assertEqual((len(linhas), m['bytes'], len(s.pedidos), esperas), (4, len(bruto), 3, [1, 2]))
+
+    def test_esperas_crescem_e_dao_o_numero_de_tentativas(self):
+        s, esperas = Sessao([Resposta(503) for _ in range(c.TENTATIVAS)]), []
+        with self.assertRaisesRegex(RuntimeError, 'HTTP 503'):
+            c.baixar_e_filtrar(s, 'u', dormir=esperas.append)
+        self.assertEqual((len(s.pedidos), esperas), (c.TENTATIVAS, list(c.ESPERAS)))
+        self.assertEqual(sorted(c.ESPERAS), list(c.ESPERAS))
 
     def test_tamanho_menor_que_o_anunciado_conta_como_corte(self):
         bruto = CSV_EXEMPLO.encode('latin-1')
         s = Sessao([Resposta(corpo=bruto, cabecalhos={'Content-Length': str(len(bruto) + 10)}) for _ in range(2)])
         with self.assertRaisesRegex(RuntimeError, 'fluxo cortado'):
-            c.baixar_e_filtrar(s, 'u', tentativas=2, espera=0, dormir=lambda _: None)
+            c.baixar_e_filtrar(s, 'u', esperas=(0,), dormir=lambda _: None)
 
     def test_lista_do_pacote_tenta_de_novo_quando_a_api_nao_responde(self):
         def demora(url, kw):
             raise TimeoutError('Read timed out. (read timeout=120)')
         ok = Resposta(json_={'success': True, 'result': {'resources': []}})
         s, esperas = Sessao([demora, ok]), []
-        self.assertEqual(c.obter_pacote(s, 'p', espera=1, dormir=esperas.append), {'resources': []})
+        self.assertEqual(c.obter_pacote(s, 'p', esperas=(1, 2), dormir=esperas.append), {'resources': []})
         self.assertEqual(esperas, [1])
         with self.assertRaisesRegex(RuntimeError, 'recusou'):
-            c.obter_pacote(Sessao([Resposta(json_={'success': False})]), 'p', tentativas=1)
+            c.obter_pacote(Sessao([Resposta(json_={'success': False})]), 'p', esperas=())
 
     def test_formato_inesperado_nao_e_repetido(self):
         s = Sessao([Resposta(corpo=b'A;B\n1;2\n')])
         with self.assertRaises(c.FormatoInesperado):
-            c.baixar_e_filtrar(s, 'u', espera=0, dormir=lambda _: None)
+            c.baixar_e_filtrar(s, 'u', esperas=(0,), dormir=lambda _: None)
         self.assertEqual(len(s.pedidos), 1)
 
 
@@ -260,6 +267,45 @@ class ColetaDePontaAPonta(unittest.TestCase):
             _, removidos, falhas = c.coletar(['teses-2021a2024'], s=s)
         self.assertEqual((removidos, len(falhas), len(s.pedidos), dormiu.call_count), ([], 1, c.TENTATIVAS, c.TENTATIVAS - 1))
         self.assertTrue((self.pasta / 'teses-2021a2024/br-capes-btd-2022-2025-03-31.json.gz').exists())
+
+    def test_segunda_passada_recupera_o_que_falhou_no_meio(self):
+        r1 = recurso('r1', 'br-capes-btd-2019-2025-04-29.csv')
+        r2 = recurso('r2', 'br-capes-btd-2020-2024-08-19.csv')
+        quedas = [Resposta(503) for _ in range(c.TENTATIVAS)]
+        s = Sessao([self.pacote(r1, r2), *quedas, Resposta(corpo=self.bruto), Resposta(corpo=self.bruto)])
+        with mock.patch.object(c.time, 'sleep') as dormiu:
+            baixados, _, falhas = c.coletar(['teses-2017a2020'], s=s)
+        self.assertEqual(falhas, [])
+        # O 2020 entra na primeira passada, o 2019 só na segunda, depois da pausa.
+        self.assertEqual(baixados, ['teses-2017a2020/br-capes-btd-2020-2024-08-19.json.gz',
+                                    'teses-2017a2020/br-capes-btd-2019-2025-04-29.json.gz'])
+        self.assertEqual(dormiu.call_args_list[-1], mock.call(c.PAUSA_SEGUNDA_PASSADA))
+        estado = json.loads((self.pasta / 'estado.json').read_text(encoding='utf-8'))
+        self.assertEqual(sorted(estado['recursos']), ['r1', 'r2'])
+
+    def test_falha_nas_duas_passadas_fica_fora_do_estado(self):
+        r1 = recurso('r1', 'br-capes-btd-2019-2025-04-29.csv')
+        s = Sessao([self.pacote(r1), *[Resposta(503) for _ in range(2 * c.TENTATIVAS)]])
+        with mock.patch.object(c.time, 'sleep'):
+            baixados, _, falhas = c.coletar(['teses-2017a2020'], s=s)
+        self.assertEqual((baixados, len(falhas), len(s.pedidos)), ([], 1, 1 + 2 * c.TENTATIVAS))
+        self.assertIn('HTTP 503', falhas[0][1])
+        self.assertEqual(json.loads((self.pasta / 'estado.json').read_text(encoding='utf-8'))['recursos'], {})
+
+    def test_formato_inesperado_nao_vai_para_a_segunda_passada(self):
+        r1 = recurso('r1', 'br-capes-btd-2019-2025-04-29.csv')
+        s = Sessao([self.pacote(r1), Resposta(corpo=b'A;B\n1;2\n')])
+        with mock.patch.object(c.time, 'sleep') as dormiu:
+            _, _, falhas = c.coletar(['teses-2017a2020'], s=s)
+        self.assertEqual((len(falhas), len(s.pedidos), dormiu.call_count), (1, 2, 0))
+
+    def test_prazo_esgotado_nao_comeca_download(self):
+        r1 = recurso('r1', 'br-capes-btd-2019-2025-04-29.csv')
+        s = Sessao([self.pacote(r1)])
+        baixados, _, falhas = c.coletar(['teses-2017a2020'], s=s, prazo=0)
+        self.assertEqual((baixados, len(s.pedidos)), ([], 1))
+        self.assertIn('prazo', falhas[0][1])
+        self.assertEqual(json.loads((self.pasta / 'estado.json').read_text(encoding='utf-8'))['recursos'], {})
 
     def test_listar_nao_baixa_nem_grava(self):
         v1 = recurso('r1', 'br-capes-btd-2022-2025-03-31.csv')
