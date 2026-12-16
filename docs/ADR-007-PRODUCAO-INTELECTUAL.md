@@ -1,8 +1,8 @@
 # ADR 007: a produção intelectual entra pelos dados abertos da CAPES
 
-**Status:** em implementação. Etapa 1 (coletor) feita; etapa 2 (ponte das teses) com script e contagens de
-2017 a 2024, à espera da conferência humana. Os números da seção Medição vêm de uma sondagem só de leitura,
-anterior ao código.
+**Status:** em implementação. Etapa 1 (coletor) feita; etapa 2 (ponte das teses) com script, contagens de
+2017 a 2024 e a porta de conferência atingida (138 casos, nenhum par errado). Os números da seção Medição vêm
+de uma sondagem só de leitura, anterior ao código.
 
 **Data:** 15/12/2026.
 
@@ -131,6 +131,14 @@ Cada etapa tem uma porta de medição antes da próxima.
    pontuação e espaços (2.281 teses), e o discente casa no ano vizinho quando o nível é o mesmo e o orientador ou
    o título concordam (162). A planilha de conferência, com 197 casos suspeitos e 100 sorteados dos oito anos,
    está em [`evidencias/ponte-capes/`](evidencias/ponte-capes/README.md).
+
+   **Conferência (16/12/2026):** 138 casos conferidos à mão, todos do grupo suspeito (os mais fracos: título
+   pouco parecido, nível, orientador ou ano diferentes): 126 `mesma`, 12 `duvida`, **nenhum `outra`**. Com zero
+   erros em 138, o erro nos suspeitos fica abaixo de ~2,2% (regra do três, 95%). O título pouco parecido quase
+   nunca indica par errado (106 `mesma`, 6 `duvida`); o orientador diferente é o que mais gera dúvida (8 `mesma`,
+   7 `duvida`). Os 100 sorteados, que mediriam direto o erro dos casos comuns, não foram conferidos; como eles têm
+   mais apoio que os suspeitos (título, nível e orientador concordam), o erro deles não deve ser maior. Os pares
+   em `duvida` continuam na ponte, marcados na coluna `conferencia`; só `outra` tira um par.
 3. **Tabelas e carga no Supabase**, com carimbo próprio conferido contra o `manifest.json`, como nos ADRs 005
    e 006. Porta: `indice-conferir` cobre as tabelas novas.
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas

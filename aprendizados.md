@@ -930,4 +930,26 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   decidida continua na planilha (grupo `anterior`) mesmo que saia do sorteio.
 - Lição: refazer uma amostra antes de alguém decidir sobre ela é de graça; depois, ela tem de crescer sem
   trocar o que já foi conferido. O script já trata isso.
+- **Página de conferência (`npm run capes:conferir`):** `scripts/capes-conferir.mjs` (servidor `node:http`, só em
+  127.0.0.1:5180) e `scripts/capes-conferir.html`. Grava `decisao` e `observacao` no próprio CSV, relendo o arquivo
+  antes de cada gravação, com escrita atômica (`.parcial` e `rename`). O `Papa.unparse` com `fields` e `data`
+  reproduz byte a byte o que o `capes-ponte` grava: um teste lê e regrava a planilha real e compara. Testado no
+  navegador com o CSV real: decidir, observar, limpar; no fim o `git diff` voltou vazio.
+- **Proteções do servidor local:** responde só ao `Host` 127.0.0.1/localhost da própria porta (contra DNS
+  rebinding), recusa `Origin` de fora e exige `Content-Type: application/json`, o que força um preflight de CORS
+  que nunca é liberado. Os textos vêm da CAPES e do RI: a página monta tudo com `textContent`, nunca `innerHTML`.
+- **No celular, duas colunas com `overflow-wrap: anywhere` quebravam palavras no meio** ("MODELAG EM"). Abaixo de
+  640 px a tabela vira blocos, com CAPES sobre RI, e o rótulo vem de `data-fonte`.
+- Se o Excel estiver com a planilha aberta, ele trava o arquivo no Windows e a gravação falha com erro na tela (não
+  testado aqui).
+- **Conferência feita pelo dono (138 casos, todos suspeitos):** 126 `mesma`, 12 `duvida`, 0 `outra`. A regra do
+  `provavel` (mesmo discente e ano) não errou nenhum par, nem nos casos de título traduzido ou reescrito. O que
+  gera dúvida é o orientador diferente (7 de 15 casos com essa divergência), não o título. Reforça a regra da
+  etapa 4: casar a tese não basta para pôr a produção na página do orientador.
+- **A conferência seguiu a ordem da planilha**, que começa pelos suspeitos de título menos parecido, e os 100
+  sorteados ficaram sem nenhuma decisão. O placar da porta conta qualquer grupo, então ela passou sem medir o erro
+  dos casos comuns. Lição: se uma porta depende de dois grupos com papéis diferentes, a planilha (ou a página)
+  precisa intercalá-los, ou a porta precisa contar cada grupo.
+- `capes:ponte` relido depois da conferência: a planilha saiu idêntica byte a byte (conferido com `cmp`).
+- Dependências novas: nenhuma (`papaparse` já era do projeto). Tabelas novas: nenhuma. Migrations novas: nenhuma.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
