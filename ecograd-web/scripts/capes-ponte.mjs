@@ -85,6 +85,8 @@ export function ligar(tesesCapes, tesesRi) {
       semelhanca: semelhanca(c.titulo, ri.titulo),
       autorConfere: (ri.autores ?? []).some((a) => nomesConcordam(a, c.discente)),
       orientadorConfere: [ri.orientador, ...(ri.co_orientadores ?? [])].some((o) => nomesConcordam(o, c.orientador)),
+      // Só o orientador do RI, sem os coorientadores: é o que leva produção à página do orientador.
+      orientadorPrincipalConfere: Boolean(ri.orientador && c.orientador && nomesConcordam(ri.orientador, c.orientador)),
       nivelConfere: mesmoNivel(c.grau, ri.nivel_academico),
     }),
   });

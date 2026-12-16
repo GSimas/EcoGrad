@@ -1067,3 +1067,26 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   continua instalado na conta do GitHub; para tirá-lo de vez, é nas configurações do GitHub.
   O conector do Netlify não tem operação de desligar repositório; foi pela tela, com o dono logado. A tela de
   configurações esconde o menu numa janela estreita: abrir com largura de desktop.
+
+## 2026-12-16 · Produção da CAPES na página do orientador (ADR 007, etapa 4)
+
+- **`orientador_confere` não serve para a página do orientador.** Ele aceita que o orientador da CAPES seja um
+  dos coorientadores do RI, o que é bom para confirmar a ponte e ruim para atribuir produção: as teses de
+  "Melo, Claudio" levavam também à produção de outra pessoa, coorientada por ele. Medido: 82 pares
+  confirmados só por coorientador (74 na carga final). Com a coluna nova `orientador_principal_confere`, os
+  nomes que pareciam ter 2 ou 3 pessoas na CAPES (49) passaram a ter uma só.
+  Lição: uma regra de ligação feita para um uso (confirmar o par) não vale automaticamente para outro (atribuir
+  a uma pessoa); medir quem cai em cada caso antes de reaproveitar.
+- Contagem de CSV com `split(',')` deu números absurdos (1.035 nomes com uma pessoa em vez de 1.899): títulos
+  com vírgula deslocam as colunas. Para conferir a carga, ler com aspas ou consultar o banco.
+- A autoria vinha da primeira declaração (menor id), que às vezes é a de menos autores: a mesma obra declarada
+  por quatro programas aparecia só com a docente. Para a pessoa, a autoria é a da declaração com mais autores
+  (os papéis são os daquele programa).
+- `npm run test:all` falha com `EPERM` ao renomear `public/data/manifest.json` enquanto o Vite está no ar:
+  parar o servidor de desenvolvimento antes da suíte.
+- Coluna nova numa tabela que a carga enche: `alter table ... add column if not exists ... default false` no
+  `producao.sql`, para um banco antigo não quebrar, e o `indice-conferir-producao` reprova se nenhuma linha
+  estiver verdadeira (carga feita antes da coluna existir).
+- Dependências novas: nenhuma. Tabela nova: nenhuma; coluna nova `ponte_tese_ri.orientador_principal_confere`;
+  função nova `producao_do_orientador`, ambas em `indice/producao.sql`. Migration: nenhuma ainda (falta aplicar
+  no Supabase, com recarga da ponte).

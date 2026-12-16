@@ -90,7 +90,7 @@ const TABELAS_PRODUCAO = [
   ['producao_declaracao', 'producao_declaracao.csv', '(id, obra_id, programa, ano_base, quadrienio, tipo, titulo, doi, glosada)'],
   ['producao_autor', 'producao_autor.csv', '(declaracao_id, ordem, nome, tipo, pessoa_capes, categoria_docente)'],
   ['producao_vinculo_tese', 'producao_vinculo_tese.csv', '(declaracao_id, tese_capes_id, origem)'],
-  ['ponte_tese_ri', 'ponte_tese_ri.csv', '(tese_capes_id, url_ri, documento_id, confianca, regra, programa, ano_base, orientador_capes_id, orientador_confere, autor_confere, conferencia)'],
+  ['ponte_tese_ri', 'ponte_tese_ri.csv', '(tese_capes_id, url_ri, documento_id, confianca, regra, programa, ano_base, orientador_capes_id, orientador_confere, orientador_principal_confere, autor_confere, conferencia)'],
   ['producao_programa', 'producao_programa.csv', '(codigo, nome)'],
   ['producao_meta', 'producao_meta.csv', '(id, sha256_capes, sha256_pos, sha256_lotes, sha256_conferencia, gerado_em, obras, declaracoes, autores, vinculos, pontes)'],
 ];

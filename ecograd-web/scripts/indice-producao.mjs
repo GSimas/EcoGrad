@@ -295,7 +295,7 @@ async function principal() {
   if (semNome.size) throw new Error(`Programa(s) sem nome na CAPES: ${[...semNome].join(', ')}.`);
   n.programas = await gravar(destino, 'producao_programa.csv', [...programas].sort(([a], [b]) => a.localeCompare(b)));
   n.pontes = await gravar(destino, 'ponte_tese_ri.csv', pontes.map((p) => [p.capes.id, p.ri.url, identidadeObra(p.ri.titulo), p.confianca, p.regra,
-    p.capes.programa, p.capes.ano, limpo(p.capes.orientadorId), p.orientadorConfere, p.autorConfere, decisaoDe(p)]));
+    p.capes.programa, p.capes.ano, limpo(p.capes.orientadorId), p.orientadorConfere, p.orientadorPrincipalConfere, p.autorConfere, decisaoDe(p)]));
   await gravar(destino, 'producao_meta.csv', [[true, sha256(hashes.sort().join('\n')), shaPos, shaLotes, sha256(conferencia),
     new Date().toISOString(), n.obras, n.declaracoes, n.autores, n.vinculos, n.pontes]]);
   // `producao_programa` fica fora do carimbo: ela não muda nenhuma contagem que a conferência compare.
