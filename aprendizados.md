@@ -1003,3 +1003,14 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   limite de 3 s do papel `anon`.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma além das seis de `producao.sql`, ainda não aplicadas no
   Supabase. Migrations novas: nenhuma.
+- **`producao.sql` aplicado no Supabase** (projeto `ecograd-indice`, migração `adr007_producao_capes`), depois
+  de medir o banco: 1,97 GB no plano Pro, que inclui 8 GB de disco. As seis tabelas nasceram vazias, com RLS,
+  a política `leitura_publica` e os índices; os avisos de segurança do Supabase não acusaram nada novo (os 13
+  que aparecem são antigos: funções sem `search_path` fixo e `pg_trgm`/`unaccent` no esquema `public`). A
+  carga troca as tabelas dentro de uma transação, então o disco chega perto do dobro por alguns minutos
+  (estimativa, ~4,3 GB). A medição também confirmou que nenhuma carga por HTTPS deixou `\N` no banco.
+- **Primeira carga da produção (workflow do índice disparado à mão, execução 49801146913):** tudo verde. A
+  derivação no runner deu os mesmos números da máquina local; o COPY das seis tabelas levou ~11 s e o índice de
+  trigramas, 3,4 s. `indice-conferir` aprovou contagens, carimbo (mesma base que `indice_meta`), a cadeia
+  ponte → vínculo → declaração (3.589 teses, 163 ms) e a busca no título (163 ms). As tabelas ocupam 127 MB e o
+  banco foi a 2,1 GB.

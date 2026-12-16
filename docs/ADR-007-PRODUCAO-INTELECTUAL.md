@@ -155,8 +155,10 @@ Cada etapa tem uma porta de medição antes da próxima.
    contra o `manifest.json`), os dois quadriênios e os quatro tipos, as pontes sem `documento`, a cadeia
    ponte → vínculo → declaração (3.589 teses do RI chegam a produção) e a busca no título (47 ms por trecho
    no índice de trigramas). Testado num Postgres local com os dados reais e com três defeitos plantados.
-   **Porta atingida no código; falta aplicar `producao.sql` no Supabase**, depois de medir o espaço livre
-   (132 MB).
+   **Porta atingida no código.** `producao.sql` aplicado no Supabase em 16/12/2026 (migração
+   `adr007_producao_capes`), com o banco em 1,97 GB no plano Pro (8 GB de disco). Carregadas no mesmo dia
+   pelo workflow do índice, com `indice-conferir` aprovando tudo: 127 MB, banco em 2,1 GB. **Etapa 3
+   concluída.**
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
    do programa e do orientador. Porta: tour e testes de acessibilidade passam.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
