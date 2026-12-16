@@ -4,8 +4,8 @@ import { AlertTriangle, ExternalLink, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
 import {
-  buscarProducaoDaTese, comoFoiLigada, hashesPublicados, papelDoAutor, procedencia, ROTULO_TIPO, TIPOS_OBRA,
-  type ObraDaTese, type ProducaoDaTese as Producao,
+  anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, hashesPublicados, papelDoAutor, procedencia,
+  resumoPorTipo, ROTULO_TIPO, type ObraDaTese, type ProducaoDaTese as Producao, type TipoObra,
 } from '@/lib/producao-tese';
 
 /** Quantas obras aparecem antes de "mostrar todas": a tese com mais produção tem 59. */
@@ -41,10 +41,12 @@ export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: str
 
 function Conteudo({ producao }: { producao: Producao }) {
   const [todas, setTodas] = useState(false);
+  const [tipo, setTipo] = useState<TipoObra | null>(null);
   const { teses, obras } = producao;
   if (!teses.length) return <p className="text-sm text-slate-300">Este registro não foi ligado a uma tese do catálogo da CAPES de 2017 a 2024. Sem essa ligação, a produção declarada não pode ser associada a ele.</p>;
-  const visiveis = todas ? obras : obras.slice(0, INICIAIS);
-  const contagem = TIPOS_OBRA.map((t) => [t, obras.filter((o) => o.tipo === t).length] as const).filter(([, n]) => n > 0);
+  const filtradas = filtrarPorTipo(obras, tipo);
+  const visiveis = todas ? filtradas : filtradas.slice(0, INICIAIS);
+  const contagem = contarPorTipo(obras);
   return <div className="space-y-4">
     <ul className="space-y-1 text-sm text-slate-300">{teses.map((t) => <li key={`${t.programa}:${t.ano}`}>
       Na CAPES: tese de {t.programa_nome ?? 'programa'} ({t.programa}), ano-base {t.ano}. {comoFoiLigada(t)}
@@ -54,12 +56,30 @@ function Conteudo({ producao }: { producao: Producao }) {
       <span>A ligação entre este registro e a tese da CAPES foi conferida à mão e ficou em dúvida. Confira a produção abaixo antes de atribuí-la a este trabalho.</span>
     </p>}
     {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES está ligada a esta tese.</p> : <>
-      <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra ligada' : 'obras ligadas'} a esta tese: {contagem.map(([t, n]) => `${n} ${n === 1 ? ROTULO_TIPO[t][0].toLowerCase() : ROTULO_TIPO[t][1].toLowerCase()}`).join(', ')}.</p>
-      <ul className="space-y-3">{visiveis.map((o) => <Obra key={o.id} obra={o} />)}</ul>
-      {obras.length > INICIAIS && <button type="button" className="btn min-h-11" aria-expanded={todas} onClick={() => setTodas((v) => !v)}>
-        {todas ? 'Mostrar só as primeiras' : `Mostrar todas as ${obras.length} obras`}
+      <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra ligada' : 'obras ligadas'} a esta tese: {resumoPorTipo(contagem)}.</p>
+      <FiltroTipo contagem={contagem} total={obras.length} tipo={tipo} onTipo={(t) => { setTipo(t); setTodas(false); }} />
+      <ul className="space-y-3" aria-live="off">{visiveis.map((o) => <Obra key={o.id} obra={o} />)}</ul>
+      {filtradas.length > INICIAIS && <button type="button" className="btn min-h-11" aria-expanded={todas} onClick={() => setTodas((v) => !v)}>
+        {todas ? 'Mostrar só as primeiras' : `Mostrar todas as ${filtradas.length} obras`}
       </button>}
     </>}
+  </div>;
+}
+
+/**
+ * Botões para ver só um tipo de obra; só aparecem com dois tipos ou mais. Um botão
+ * apertado por vez (`aria-pressed`): "Todas" desfaz o filtro.
+ */
+export function FiltroTipo({ contagem, total, tipo, onTipo }: {
+  contagem: ReturnType<typeof contarPorTipo>; total: number; tipo: TipoObra | null; onTipo: (t: TipoObra | null) => void;
+}) {
+  if (contagem.length < 2) return null;
+  return <div role="group" aria-label="Filtrar por tipo de obra" className="flex flex-wrap gap-2">
+    <p className="sr-only">{anuncioDoFiltro(tipo, tipo ? contagem.find(([t]) => t === tipo)?.[1] ?? 0 : total, total)}</p>
+    <button type="button" className="btn min-h-11" aria-pressed={tipo === null} onClick={() => onTipo(null)}>Todas ({total.toLocaleString('pt-BR')})</button>
+    {contagem.map(([t, n]) => <button key={t} type="button" className="btn min-h-11" aria-pressed={tipo === t} onClick={() => onTipo(t)}>
+      {ROTULO_TIPO[t][1]} ({n.toLocaleString('pt-BR')})
+    </button>)}
   </div>;
 }
 

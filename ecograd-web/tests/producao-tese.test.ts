@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buscarProducaoDaTese, comoFoiLigada, papelDoAutor, procedencia, producaoConfere, producaoValida } from '../src/lib/producao-tese';
+import {
+  anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, papelDoAutor, procedencia, producaoConfere,
+  producaoValida, resumoPorTipo,
+} from '../src/lib/producao-tese';
 import { shaDosLotes } from '../src/lib/idade-indice';
 
 const config = { url: 'https://indice.exemplo', chave: 'anon' };
@@ -72,4 +75,14 @@ test('procedência, papel do autor e a ligação aparecem em palavras', () => {
   assert.equal(papelDoAutor('-'), null);
   assert.match(comoFoiLigada({ ...tese, confianca: 'provavel', conferencia: 'duvida' } as never), /com dúvida/);
   assert.equal(comoFoiLigada(tese as never), 'Ligada pelo mesmo título.');
+});
+
+test('filtro por tipo: contagem na ordem dos tipos, resumo em palavras e anúncio', () => {
+  const obras = [{ tipo: 'anais' as const }, { tipo: 'artigo' as const }, { tipo: 'anais' as const }];
+  assert.deepEqual(contarPorTipo(obras), [['artigo', 1], ['anais', 2]]);
+  assert.equal(resumoPorTipo(contarPorTipo(obras)), '1 artigo em periódico, 2 anais');
+  assert.equal(filtrarPorTipo(obras, 'anais').length, 2);
+  assert.equal(filtrarPorTipo(obras, null).length, 3);
+  assert.equal(anuncioDoFiltro('artigo', 1, 3), 'Mostrando 1 artigo em periódico de 3 obras.');
+  assert.equal(anuncioDoFiltro(null, 3, 3), 'Mostrando todas as 3 obras.');
 });

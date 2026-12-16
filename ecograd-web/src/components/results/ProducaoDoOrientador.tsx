@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Info, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
-import { hashesPublicados, ROTULO_TIPO, TIPOS_OBRA } from '@/lib/producao-tese';
+import { contarPorTipo, filtrarPorTipo, hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
 import { buscarProducaoDoOrientador, urlsDasTeses, type PessoaCapes } from '@/lib/producao-orientador';
-import { Obra } from './ProducaoDaTese';
+import { FiltroTipo, Obra } from './ProducaoDaTese';
 
 /** Obras por vez: um orientador chega a 377 declaradas. */
 const POR_VEZ = 10;
@@ -48,10 +48,12 @@ export function ProducaoDoOrientador({ config, urls }: { config: ConfigIndice; u
 
 function Pessoa({ pessoa, teses, varias }: { pessoa: PessoaCapes; teses: number; varias: boolean }) {
   const [quantas, setQuantas] = useState(POR_VEZ);
+  const [tipo, setTipo] = useState<TipoObra | null>(null);
   const { obras } = pessoa;
-  const contagem = TIPOS_OBRA.map((t) => [t, obras.filter((o) => o.tipo === t).length] as const).filter(([, n]) => n > 0);
+  const contagem = contarPorTipo(obras);
+  const filtradas = filtrarPorTipo(obras, tipo);
   const anos = obras.map((o) => o.ano);
-  const restantes = obras.length - quantas;
+  const restantes = filtradas.length - quantas;
   return <section className="space-y-3" aria-label={`Produção declarada de ${pessoa.nome}`}>
     {varias && <h4 className="text-base font-semibold text-slate-100">{pessoa.nome}, na CAPES</h4>}
     <p className="text-sm text-slate-300">
@@ -60,8 +62,9 @@ function Pessoa({ pessoa, teses, varias }: { pessoa: PessoaCapes; teses: number;
     </p>
     {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES tem esta pessoa como autora.</p> : <>
       <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra declarada' : 'obras declaradas'}
-        {anos.length > 1 && Math.min(...anos) !== Math.max(...anos) ? ` de ${Math.min(...anos)} a ${Math.max(...anos)}` : ` em ${anos[0]}`}: {contagem.map(([t, n]) => `${n} ${n === 1 ? ROTULO_TIPO[t][0].toLowerCase() : ROTULO_TIPO[t][1].toLowerCase()}`).join(', ')}.</p>
-      <ul className="space-y-3">{obras.slice(0, quantas).map((o) => <Obra key={o.id} obra={o} alvo="esta pessoa" />)}</ul>
+        {anos.length > 1 && Math.min(...anos) !== Math.max(...anos) ? ` de ${Math.min(...anos)} a ${Math.max(...anos)}` : ` em ${anos[0]}`}: {resumoPorTipo(contagem)}.</p>
+      <FiltroTipo contagem={contagem} total={obras.length} tipo={tipo} onTipo={(t) => { setTipo(t); setQuantas(POR_VEZ); }} />
+      <ul className="space-y-3" aria-live="off">{filtradas.slice(0, quantas).map((o) => <Obra key={o.id} obra={o} alvo="esta pessoa" />)}</ul>
       {restantes > 0 && <button type="button" className="btn min-h-11" onClick={() => setQuantas((n) => n + POR_VEZ * 2)}>
         {restantes === 1 ? 'Mostrar a obra restante' : restantes <= POR_VEZ * 2 ? `Mostrar as ${restantes} obras restantes`
           : `Mostrar mais ${POR_VEZ * 2} das ${restantes.toLocaleString('pt-BR')} obras restantes`}

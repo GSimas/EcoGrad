@@ -1096,3 +1096,15 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   transação, um `do` que lança exceção se o md5 da coluna nova não for o local, para não gravar nada errado.
   Lição: quando a coluna nova é função das antigas, mandar só a diferença e conferir por hash na mesma
   transação. Atenção: até o merge, uma recarga pelo workflow (código da `main`) zera a coluna.
+
+## 2026-12-16 · Filtro por tipo de obra na produção da CAPES (ADR 007, etapa 4)
+
+- Os blocos de produção tinham `aria-live="polite"` em volta de tudo, para anunciar o fim da consulta. Com o
+  filtro, trocar o tipo substituiria a lista inteira dentro da região viva, e o leitor de tela leria dezenas de
+  obras. Solução: `aria-live="off"` na lista (uma região aninhada manda na sua subárvore) e uma linha
+  `sr-only` dentro do grupo de botões com o que a lista mostra. O "mostrar mais" já tinha o mesmo problema e
+  ficou resolvido junto.
+  Lição: antes de pôr conteúdo que muda dentro de uma região `aria-live`, ver o que será lido a cada mudança.
+- Contagem por tipo, resumo em palavras e filtro foram para `producao-tese.ts` (`contarPorTipo`,
+  `resumoPorTipo`, `filtrarPorTipo`, `anuncioDoFiltro`), em vez de repetidos nos dois componentes.
+- Dependências novas: nenhuma. Tabelas, funções e migrations novas: nenhuma.

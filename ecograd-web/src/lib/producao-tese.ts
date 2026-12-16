@@ -145,6 +145,23 @@ export const ROTULO_TIPO: Record<TipoObra, [singular: string, plural: string]> =
   capitulo: ['Capítulo de livro', 'Capítulos'],
 };
 
+/** Quantas obras há de cada tipo, na ordem de `TIPOS_OBRA`, só os tipos presentes. */
+export const contarPorTipo = (obras: readonly { tipo: TipoObra }[]) =>
+  TIPOS_OBRA.map((t) => [t, obras.filter((o) => o.tipo === t).length] as const).filter(([, n]) => n > 0);
+
+/** "11 artigos, 1 trabalho em anais": a contagem em palavras. */
+export const resumoPorTipo = (contagem: ReturnType<typeof contarPorTipo>) =>
+  contagem.map(([t, n]) => `${n.toLocaleString('pt-BR')} ${(n === 1 ? ROTULO_TIPO[t][0] : ROTULO_TIPO[t][1]).toLowerCase()}`).join(', ');
+
+/** As obras de um tipo; `null` é todas. */
+export const filtrarPorTipo = <T extends { tipo: TipoObra }>(obras: readonly T[], tipo: TipoObra | null): T[] =>
+  tipo ? obras.filter((o) => o.tipo === tipo) : [...obras];
+
+/** O que a lista mostra, para leitor de tela: "Mostrando 77 artigos de 377 obras." */
+export const anuncioDoFiltro = (tipo: TipoObra | null, mostradas: number, total: number) => tipo
+  ? `Mostrando ${mostradas.toLocaleString('pt-BR')} ${(mostradas === 1 ? ROTULO_TIPO[tipo][0] : ROTULO_TIPO[tipo][1]).toLowerCase()} de ${total.toLocaleString('pt-BR')} obras.`
+  : `Mostrando todas as ${total.toLocaleString('pt-BR')} obras.`;
+
 /** "CONTABILIDADE (41001010054P2), ano-base 2023": a procedência que toda obra mostra (ADR 007, decisão 7). */
 export const procedencia = (p: ProgramaDeclarante) => `${p.nome ?? 'programa'} (${p.codigo}), ano-base ${p.ano}`;
 

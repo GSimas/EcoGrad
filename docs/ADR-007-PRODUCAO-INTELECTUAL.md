@@ -185,6 +185,10 @@ Cada etapa tem uma porta de medição antes da próxima.
    coluna e a função). A coluna foi preenchida à mão, sem recarregar a ponte: a do Supabase era idêntica à
    local (14.545 linhas, mesmo md5 e mesmo carimbo), e a coluna é `orientador_confere` menos os 82 pares só de
    coorientador; o md5 da coluna foi conferido dentro da transação. Como `anon`, 0,2 s no maior caso; pela API
-   pública, 0,3 s (1,2 s na primeira chamada). A tela só vai ao ar com o merge na `main`.
+   pública, 0,3 s (1,2 s na primeira chamada). No ar desde o merge do #38, no mesmo dia.
+   **Filtro "tipo de obra" feito** (16/12/2026) nos dois blocos, no cliente, sem mudar o banco: botões
+   "Todas (N)", "Artigos (N)"… com `aria-pressed`, só quando há dois tipos ou mais; trocar o filtro volta a lista
+   ao começo. A lista não é anunciada (`aria-live="off"` dentro da região viva do bloco); o leitor de tela ouve
+   só "Mostrando 77 artigos de 377 obras.". Falta da etapa 4: a página do programa.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
