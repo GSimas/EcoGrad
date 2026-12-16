@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferência da ponte CAPES × RI · Sabemos</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --fundo: #f6f7fb; --cartao: #fff; --texto: #1b2033; --suave: #5b6478; --borda: #dde1ea;
+    --acento: #4338ca; --marca: #fde68a; --marca-texto: #5c3d00;
+    --mesma: #15803d; --outra: #b91c1c; --duvida: #a16207; --alerta: #fff4e5; --alerta-borda: #f0b35b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #0f1220; --cartao: #181c2e; --texto: #e6e8f0; --suave: #a3aac0; --borda: #2c3250;
+      --acento: #a5b4fc; --marca: #6b4f00; --marca-texto: #fff3c4;
+      --mesma: #4ade80; --outra: #f87171; --duvida: #facc15; --alerta: #2d2410; --alerta-borda: #8a6a1f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fundo); color: var(--texto); }
+  main { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  .sub { color: var(--suave); margin: 0 0 1rem; font-size: .95rem; }
+  .progresso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: 1rem; }
+  .barra { flex: 1 1 260px; height: .6rem; background: var(--borda); border-radius: 99px; overflow: hidden; position: relative; }
+  .barra > span { display: block; height: 100%; background: var(--acento); }
+  .barra > i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--texto); }
+  .placar { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .85rem; color: var(--suave); }
+  .barra-ferramentas { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+  label.campo { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--suave); }
+  select, button, textarea { font: inherit; color: inherit; }
+  select, textarea { background: var(--cartao); border: 1px solid var(--borda); border-radius: .5rem; padding: .35rem .5rem; }
+  button { cursor: pointer; background: var(--cartao); border: 1px solid var(--borda); border-radius: .5rem; padding: .4rem .8rem; }
+  button:hover { border-color: var(--acento); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  .posicao { font-variant-numeric: tabular-nums; min-width: 9rem; text-align: center; }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: .9rem; padding: 1rem 1.1rem; }
+  .cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: .75rem; }
+  .etiqueta { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 99px; border: 1px solid var(--borda); }
+  .etiqueta.suspeito { border-color: var(--alerta-borda); background: var(--alerta); }
+  .estado { margin-left: auto; font-weight: 600; }
+  .estado.mesma { color: var(--mesma); } .estado.outra { color: var(--outra); } .estado.duvida { color: var(--duvida); }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .6rem; border-top: 1px solid var(--borda); overflow-wrap: break-word; }
+  thead th { border-top: 0; font-size: .85rem; color: var(--suave); }
+  tbody th { width: 9rem; font-weight: 600; font-size: .9rem; color: var(--suave); }
+  td.difere { background: var(--alerta); }
+  .aviso-difere { display: block; font-size: .75rem; font-weight: 600; color: var(--duvida); margin-top: .2rem; }
+  mark { background: var(--marca); color: var(--marca-texto); border-radius: .2rem; padding: 0 .1rem; }
+  .titulo td { font-size: 1.02rem; }
+  .acoes { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: .5rem; margin-top: 1rem; }
+  .acoes button { padding: .7rem .5rem; font-weight: 600; }
+  .acoes button[aria-pressed="true"] { color: #fff; border-color: transparent; }
+  #b-mesma[aria-pressed="true"] { background: var(--mesma); }
+  #b-outra[aria-pressed="true"] { background: var(--outra); }
+  #b-duvida[aria-pressed="true"] { background: var(--duvida); }
+  @media (prefers-color-scheme: dark) { .acoes button[aria-pressed="true"] { color: #10131f; } }
+  kbd { font: .75rem ui-monospace, monospace; border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: .3rem; padding: 0 .3rem; margin-left: .35rem; }
+  .obs { margin-top: .75rem; }
+  .obs textarea { width: 100%; min-height: 3.2rem; resize: vertical; }
+  .rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-top: .75rem; font-size: .85rem; color: var(--suave); }
+  #status { min-height: 1.5rem; margin-top: .75rem; font-size: .9rem; }
+  #status.erro { color: var(--outra); font-weight: 600; }
+  .vazio { padding: 2rem; text-align: center; color: var(--suave); }
+  a { color: var(--acento); }
+  @media (max-width: 640px) {
+    .acoes { grid-template-columns: 1fr 1fr 1fr; } .acoes .limpar { grid-column: 1 / -1; }
+    /* Duas colunas estreitas quebram as palavras no meio: no celular, CAPES e RI ficam um sobre o outro. */
+    table, tbody, tr, th, td { display: block; width: auto; }
+    thead { display: none; }
+    tbody tr { border-top: 1px solid var(--borda); padding: .4rem 0; }
+    tbody th, tbody td { border: 0; padding: .2rem .4rem; }
+    td::before { content: attr(data-fonte); display: block; font-size: .7rem; font-weight: 600; letter-spacing: .04em; color: var(--suave); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Conferência da ponte CAPES × RI</h1>
+  <p class="sub">ADR 007, etapa 2. Cada par liga uma tese do catálogo da CAPES a uma do RI pelo discente, sem casar o título. Diga se é o mesmo trabalho. As decisões vão direto para <code>conferencia-provaveis.csv</code>.</p>
+
+  <section class="progresso" aria-label="Progresso">
+    <div class="barra" role="progressbar" aria-label="Casos conferidos" aria-valuemin="0" id="barra"><span id="barra-cheia"></span><i id="barra-porta" title="Porta da etapa 2"></i></div>
+    <strong id="contagem">Carregando…</strong>
+    <div class="placar" id="placar"></div>
+  </section>
+
+  <div class="barra-ferramentas">
+    <label class="campo">Grupo
+      <select id="f-grupo"><option value="">todos</option></select>
+    </label>
+    <label class="campo">Mostrar
+      <select id="f-estado">
+        <option value="pendente">só pendentes</option>
+        <option value="">todos</option>
+        <option value="conferido">só conferidos</option>
+      </select>
+    </label>
+    <button type="button" id="b-anterior" aria-label="Caso anterior">←</button>
+    <span class="posicao" id="posicao" aria-live="polite"></span>
+    <button type="button" id="b-proximo" aria-label="Próximo caso">→</button>
+  </div>
+
+  <section class="cartao" id="cartao" aria-labelledby="titulo-caso">
+    <p class="vazio">Carregando a planilha…</p>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <div class="rodape">
+    <span>Atalhos: <kbd>1</kbd> mesma · <kbd>2</kbd> outra · <kbd>3</kbd> dúvida · <kbd>0</kbd> limpar · <kbd>←</kbd><kbd>→</kbd> navegar · <kbd>R</kbd> abrir no RI</span>
+    <span>Rodar <code>npm run capes:ponte</code> depois refaz a ponte com as decisões.</span>
+  </div>
+</main>
+
+<script>
+'use strict';
+const ROTULOS = { mesma: 'Mesma tese', outra: 'Outra tese', duvida: 'Dúvida' };
+const GRUPOS = { suspeito: 'Suspeito', sorteado: 'Sorteado', anterior: 'Anterior' };
+let planilha = { linhas: [] };
+let resumo = null;
+let atual = null; // chave do caso na tela
+let ocupado = false;
+
+const $ = (id) => document.getElementById(id);
+const chave = (l) => `${l.id_capes}|${l.url_ri}`;
+const conferido = (l) => ['mesma', 'outra', 'duvida'].includes(l.decisao);
+const el = (tag, props = {}, ...filhos) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const f of filhos) if (f != null) n.append(f);
+  return n;
+};
+
+// Palavras sem acento e sem pontuação, para marcar o que um lado tem e o outro não.
+const normalizar = (p) => p.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const PEQUENAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os', 'em', 'no', 'na', 'para', 'por', 'com', 'um', 'uma']);
+function marcarDiferencas(texto, outro) {
+  const doOutro = new Set(String(outro).split(/\s+/).map(normalizar).filter(Boolean));
+  const frag = document.createDocumentFragment();
+  for (const parte of String(texto).split(/(\s+)/)) {
+    const n = normalizar(parte);
+    if (n && !PEQUENAS.has(n) && !doOutro.has(n)) frag.append(el('mark', { textContent: parte }));
+    else frag.append(parte);
+  }
+  return frag;
+}
+
+/** Casos do filtro. O caso na tela fica na lista mesmo depois de decidido, para não sumir de baixo do cursor. */
+function filtrados(manterAtual = true) {
+  const grupo = $('f-grupo').value, estado = $('f-estado').value;
+  return planilha.linhas.filter((l) => (!grupo || l.grupo === grupo)
+    && (!estado || (estado === 'pendente' ? !conferido(l) : conferido(l)) || (manterAtual && chave(l) === atual)));
+}
+
+function mostrarResumo() {
+  if (!resumo) return;
+  const { total, conferidos, minimo, porGrupo } = resumo;
+  $('contagem').textContent = `${conferidos} de ${total} conferidos · a porta pede ${minimo}`;
+  const barra = $('barra');
+  barra.setAttribute('aria-valuemax', String(total));
+  barra.setAttribute('aria-valuenow', String(conferidos));
+  barra.setAttribute('aria-valuetext', `${conferidos} de ${total}; faltam ${Math.max(0, minimo - conferidos)} para a porta`);
+  $('barra-cheia').style.width = `${(100 * conferidos) / Math.max(1, total)}%`;
+  $('barra-porta').style.left = `${(100 * Math.min(minimo, total)) / Math.max(1, total)}%`;
+  $('placar').replaceChildren(...Object.entries(porGrupo).map(([g, c]) =>
+    el('span', { textContent: `${GRUPOS[g] ?? g}: ${c.total - c.pendente}/${c.total} (${c.mesma} mesma, ${c.outra} outra, ${c.duvida} dúvida)` })));
+}
+
+function linhaComparada(rotulo, capes, ri, difere, aviso, comMarcas = true, classe = '') {
+  const celula = (texto, outro, fonte) => {
+    const td = el('td', { className: difere ? 'difere' : '' });
+    td.dataset.fonte = fonte;
+    td.append(comMarcas && difere !== null ? marcarDiferencas(texto || '—', outro || '') : (texto || '—'));
+    return td;
+  };
+  const th = el('th', { scope: 'row', textContent: rotulo });
+  if (difere && aviso) th.append(el('span', { className: 'aviso-difere', textContent: aviso }));
+  return el('tr', { className: classe }, th, celula(capes, ri, 'CAPES'), celula(ri, capes, 'RI'));
+}
+
+function mostrarCaso() {
+  const lista = filtrados();
+  const i = lista.findIndex((l) => chave(l) === atual);
+  const cartao = $('cartao');
+  $('b-anterior').disabled = i <= 0;
+  $('b-proximo').disabled = i < 0 || i >= lista.length - 1;
+  if (i < 0) {
+    $('posicao').textContent = '';
+    cartao.replaceChildren(el('p', { className: 'vazio', textContent: planilha.linhas.length
+      ? 'Nenhum caso com este filtro. Troque o filtro para ver os conferidos.' : 'A planilha está vazia.' }));
+    return;
+  }
+  const l = lista[i];
+  $('posicao').textContent = `caso ${i + 1} de ${lista.length}`;
+
+  const semelhanca = Number(String(l.semelhanca_titulo).replace(',', '.'));
+  const cabeca = el('div', { className: 'cabeca' },
+    el('h2', { id: 'titulo-caso', className: 'etiqueta ' + l.grupo, textContent: GRUPOS[l.grupo] ?? l.grupo }),
+    el('span', { textContent: `Semelhança dos títulos: ${Math.round(semelhanca * 100)}%` }),
+    el('a', { href: l.url_ri, target: '_blank', rel: 'noopener noreferrer', textContent: 'Abrir no RI ↗' }),
+    el('span', { className: 'estado ' + (l.decisao || ''), textContent: conferido(l) ? ROTULOS[l.decisao] : 'Pendente' }));
+
+  const tabela = el('table', {},
+    el('caption', { className: 'sr', style: 'position:absolute;left:-9999px', textContent: 'Tese da CAPES comparada à do RI' }),
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col', textContent: '' }), el('th', { scope: 'col', textContent: 'CAPES' }), el('th', { scope: 'col', textContent: 'RI' }))),
+    el('tbody', {},
+      linhaComparada('Título', l.titulo_capes, l.titulo_ri, semelhanca < 0.5, 'pouco parecidos', true, 'titulo'),
+      linhaComparada('Discente', l.discente_capes, l.autor_ri, null, null, false),
+      linhaComparada('Ano', l.ano_capes, l.ano_ri, l.ano_capes !== l.ano_ri, 'difere', false),
+      linhaComparada('Nível', l.grau_capes, l.nivel_ri, l.nivel_confere !== 'sim', 'difere', false),
+      linhaComparada('Orientador', l.orientador_capes, l.orientador_ri, l.orientador_confere !== 'sim', 'difere', true)));
+
+  const botao = (d, tecla) => el('button', { type: 'button', id: 'b-' + d, onclick: () => decidir(d) },
+    ROTULOS[d], el('kbd', { textContent: tecla }));
+  const acoes = el('div', { className: 'acoes' },
+    botao('mesma', '1'), botao('outra', '2'), botao('duvida', '3'),
+    el('button', { type: 'button', className: 'limpar', onclick: () => decidir('') }, 'Limpar', el('kbd', { textContent: '0' })));
+  acoes.setAttribute('role', 'group');
+  acoes.setAttribute('aria-label', 'Decisão');
+  for (const d of ['mesma', 'outra', 'duvida']) acoes.querySelector('#b-' + d).setAttribute('aria-pressed', String(l.decisao === d));
+
+  const obs = el('textarea', { id: 'observacao', value: l.observacao || '', maxLength: 1000,
+    placeholder: 'Opcional: por que decidiu assim (título traduzido, nome de casada…)' });
+  obs.addEventListener('change', () => salvar(l, l.decisao, obs.value, false));
+  const blocoObs = el('div', { className: 'obs' }, el('label', { htmlFor: 'observacao', textContent: 'Observação' }), obs);
+
+  cartao.replaceChildren(cabeca, tabela, acoes, blocoObs);
+}
+
+function avisar(texto, erro = false) {
+  const s = $('status');
+  s.textContent = texto;
+  s.className = erro ? 'erro' : '';
+}
+
+async function salvar(l, decisao, observacao, avancar) {
+  if (ocupado) return;
+  ocupado = true;
+  try {
+    const r = await fetch('/api/decisao', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id_capes: l.id_capes, url_ri: l.url_ri, decisao, observacao }) });
+    const corpo = await r.json();
+    if (!r.ok) throw new Error(corpo.erro || `HTTP ${r.status}`);
+    Object.assign(l, corpo.linha);
+    resumo = corpo.resumo;
+    mostrarResumo();
+    if (!avancar) avisar('Observação salva.');
+    else if (!decisao) avisar('Decisão apagada; o caso voltou a pendente.');
+    else {
+      // Vai ao próximo pendente depois deste, dando a volta na lista se preciso.
+      const lista = filtrados();
+      const i = lista.indexOf(l);
+      const proximo = [...lista.slice(i + 1), ...lista.slice(0, i)].find((x) => !conferido(x));
+      avisar(`Salvo: ${ROTULOS[decisao]}.${proximo ? '' : ' Não há mais pendentes neste filtro.'}`);
+      if (proximo) atual = chave(proximo);
+    }
+    mostrarCaso();
+  } catch (e) {
+    avisar(`Não salvei: ${e.message}`, true);
+  } finally {
+    ocupado = false;
+  }
+}
+
+function decidir(decisao) {
+  const l = planilha.linhas.find((x) => chave(x) === atual);
+  if (!l) return;
+  const obs = $('observacao');
+  salvar(l, decisao, obs ? obs.value : l.observacao, true);
+}
+
+function mover(passo) {
+  const lista = filtrados();
+  const i = lista.findIndex((l) => chave(l) === atual);
+  const alvo = lista[i + passo];
+  if (alvo) { atual = chave(alvo); mostrarCaso(); avisar(''); }
+}
+
+function aoFiltrar() {
+  const lista = filtrados(false);
+  atual = lista[0] ? chave(lista[0]) : null;
+  mostrarCaso();
+  avisar('');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('textarea, input, select')) return;
+  const acoes = { 1: 'mesma', 2: 'outra', 3: 'duvida', 0: '' };
+  if (e.key in acoes) { e.preventDefault(); decidir(acoes[e.key]); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); }
+  else if (e.key === 'r' || e.key === 'R') {
+    const l = planilha.linhas.find((x) => chave(x) === atual);
+    if (l) window.open(l.url_ri, '_blank', 'noopener');
+  }
+});
+$('b-anterior').addEventListener('click', () => mover(-1));
+$('b-proximo').addEventListener('click', () => mover(1));
+$('f-grupo').addEventListener('change', aoFiltrar);
+$('f-estado').addEventListener('change', aoFiltrar);
+
+(async () => {
+  try {
+    const r = await fetch('/api/casos');
+    const corpo = await r.json();
+    if (!r.ok) throw new Error(corpo.erro || `HTTP ${r.status}`);
+    planilha = corpo;
+    resumo = corpo.resumo;
+    for (const g of Object.keys(resumo.porGrupo)) $('f-grupo').append(el('option', { value: g, textContent: GRUPOS[g] ?? g }));
+    mostrarResumo();
+    const primeiro = planilha.linhas.find((l) => !conferido(l)) ?? planilha.linhas[0];
+    if (primeiro && conferido(primeiro)) $('f-estado').value = '';
+    atual = primeiro ? chave(primeiro) : null;
+    mostrarCaso();
+  } catch (e) {
+    $('cartao').replaceChildren(el('p', { className: 'vazio', textContent: `Não consegui ler a planilha: ${e.message}` }));
+  }
+})();
+</script>
+</body>
+</html>
