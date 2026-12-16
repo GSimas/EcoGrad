@@ -69,7 +69,7 @@ function Pessoa({ pessoa, teses, varias }: { pessoa: PessoaCapes; teses: number;
       <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra declarada' : 'obras declaradas'}
         {anos.length > 1 && Math.min(...anos) !== Math.max(...anos) ? ` de ${Math.min(...anos)} a ${Math.max(...anos)}` : ` em ${anos[0]}`}: {resumoPorTipo(contagem)}.</p>
       <FiltroTipo contagem={contagem} total={obras.length} tipo={tipo} onTipo={(t) => { setTipo(t); setQuantas(POR_VEZ); }} />
-      <ul className="space-y-3" aria-live="off">{filtradas.slice(0, quantas).map((o) => <Obra key={o.id} obra={o} alvo="esta pessoa" />)}</ul>
+      <ul key={tipo} className="eco-step-content space-y-3" aria-live="off">{filtradas.slice(0, quantas).map((o) => <Obra key={o.id} obra={o} alvo="esta pessoa" />)}</ul>
       {restantes > 0 && <button type="button" className="btn min-h-11" onClick={() => setQuantas((n) => n + POR_VEZ * 2)}>
         {rotuloMostrarMais(restantes, POR_VEZ * 2)}
       </button>}

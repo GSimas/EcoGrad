@@ -67,7 +67,7 @@ function Conteudo({ producao }: { producao: Producao }) {
     {!obras.length ? <p className="text-sm text-slate-300">Nenhuma produção declarada à CAPES está ligada a este trabalho.</p> : <>
       <p className="text-sm text-slate-200">{obras.length.toLocaleString('pt-BR')} {obras.length === 1 ? 'obra ligada' : 'obras ligadas'} a este trabalho: {resumoPorTipo(contagem)}.</p>
       <FiltroTipo contagem={contagem} total={obras.length} tipo={tipo} onTipo={(t) => { setTipo(t); setTodas(false); }} />
-      <ul className="space-y-3" aria-live="off">{visiveis.map((o) => <Obra key={o.id} obra={o} />)}</ul>
+      <ul key={tipo} className="eco-step-content space-y-3" aria-live="off">{visiveis.map((o) => <Obra key={o.id} obra={o} />)}</ul>
       {filtradas.length > INICIAIS && <button type="button" className="btn min-h-11" aria-expanded={todas} onClick={() => setTodas((v) => !v)}>
         {todas ? 'Mostrar só as primeiras' : `Mostrar todas as ${filtradas.length} obras`}
       </button>}

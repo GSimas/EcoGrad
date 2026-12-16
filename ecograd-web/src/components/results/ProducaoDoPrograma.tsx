@@ -22,7 +22,7 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
     queryFn: async ({ pageParam, signal }) => {
       const r = await buscarPaginaDoPrograma(config, programa.codigo, tipo, pageParam, await hashesPublicados(signal), signal);
       if (!r.ok) throw new Error(r.motivo);
-      return r.valor;
+      return { ...r.valor, tipo };
     },
     initialPageParam: 0,
     getNextPageParam: (ultima, paginas) => (paginas.length * POR_PAGINA < ultima.filtradas ? paginas.length : undefined),
@@ -63,8 +63,11 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
           <p className="text-sm text-slate-200">{n(base.total)} {base.total === 1 ? 'obra declarada' : 'obras declaradas'}
             {base.anos && base.anos[0] !== base.anos[1] ? ` de ${base.anos[0]} a ${base.anos[1]}` : base.anos ? ` em ${base.anos[0]}` : ''}: {resumoPorTipo(base.porTipo)}.</p>
           <FiltroTipo contagem={base.porTipo} total={base.total} tipo={tipo} onTipo={setTipo} />
-          {/* A lista não fala; o filtro anuncia o que ela mostra. Enquanto a nova chega, a antiga fica. */}
-          {primeira ? <ul className="space-y-3" aria-live="off">{obras.map((o) => <Obra key={o.id} obra={o} alvo={null} />)}</ul>
+          {/* A lista não fala; o filtro anuncia o que ela mostra. Enquanto a nova chega, a antiga fica, esmaecida;
+              a `key` é o tipo das obras que chegaram, e não o do botão, para a entrada animar a lista certa. */}
+          {primeira ? <div className={`transition-opacity duration-200 ${consulta.isPlaceholderData ? 'opacity-50' : ''}`}>
+            <ul key={primeira.tipo} className="eco-step-content space-y-3" aria-live="off">{obras.map((o) => <Obra key={o.id} obra={o} alvo={null} />)}</ul>
+          </div>
             : consulta.isError ? <p className="text-sm text-slate-300">Não foi possível trazer estas obras agora ({consulta.error.message}).{tentar}</p>
             : <p className="text-sm text-slate-300">Consultando…</p>}
           {consulta.isError && primeira && <p className="text-sm text-slate-300">Não foi possível trazer mais obras agora ({consulta.error.message}).</p>}
