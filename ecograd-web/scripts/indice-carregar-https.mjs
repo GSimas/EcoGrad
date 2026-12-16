@@ -139,7 +139,9 @@ function tentarLinha(texto) {
 }
 
 function converter(tipo, valor) {
-  if (valor === undefined || valor === '\N' || valor === '') return null;
+  // `\N` é o NULL do CSV. Escrito `'\N'`, o JavaScript lia só `'N'`: NULL de coluna
+  // inteira derrubava a carga, e o de texto entrava como a string `\N`.
+  if (valor === undefined || valor === '\\N' || valor === '') return null;
   if (tipo === 'bool') return valor === 't';
   // O registro publicado vai como objeto: como texto, o PostgREST gravaria uma
   // string JSON, e o recorte devolveria `"{...}"` em vez do registro.
@@ -214,6 +216,20 @@ const TABELAS_BUSCA = [
   ['busca_item', 'busca_item.csv', ['posicao', 'nome', 'tipo', 'registros', 'colecoes', 'chave', 'palavras', 'compacta'], { posicao: 'int', registros: 'int', colecoes: 'ints' }],
   ['busca_meta', 'busca_meta.csv', ['id', 'sha256_pos', 'sha256_tcc', 'sha256_lotes', 'itens'], { id: 'bool', itens: 'int' }],
 ];
+// Produção declarada à CAPES (ADR 007), pela mesma regra.
+const TABELAS_PRODUCAO = [
+  ['producao_obra', 'producao_obra.csv', ['id', 'tipo', 'titulo', 'doi', 'idioma', 'veiculo', 'ano_min', 'ano_max', 'declaracoes', 'programas'],
+    { ano_min: 'int', ano_max: 'int', declaracoes: 'int', programas: 'int' }],
+  ['producao_declaracao', 'producao_declaracao.csv', ['id', 'obra_id', 'programa', 'ano_base', 'quadrienio', 'tipo', 'titulo', 'doi', 'glosada'],
+    { id: 'int', ano_base: 'int', glosada: 'bool' }],
+  ['producao_autor', 'producao_autor.csv', ['declaracao_id', 'ordem', 'nome', 'tipo', 'pessoa_capes', 'categoria_docente'],
+    { declaracao_id: 'int', ordem: 'int', pessoa_capes: 'int' }],
+  ['producao_vinculo_tese', 'producao_vinculo_tese.csv', ['declaracao_id', 'tese_capes_id', 'origem'], { declaracao_id: 'int', tese_capes_id: 'int' }],
+  ['ponte_tese_ri', 'ponte_tese_ri.csv', ['tese_capes_id', 'url_ri', 'documento_id', 'confianca', 'regra', 'programa', 'ano_base', 'orientador_capes_id', 'orientador_confere', 'autor_confere', 'conferencia'],
+    { tese_capes_id: 'int', ano_base: 'int', orientador_capes_id: 'int', orientador_confere: 'bool', autor_confere: 'bool' }],
+  ['producao_meta', 'producao_meta.csv', ['id', 'sha256_capes', 'sha256_pos', 'sha256_lotes', 'sha256_conferencia', 'gerado_em', 'obras', 'declaracoes', 'autores', 'vinculos', 'pontes'],
+    { id: 'bool', obras: 'int', declaracoes: 'int', autores: 'int', vinculos: 'int', pontes: 'int' }],
+];
 const recorteInstalado = simular
   ? TABELAS_RECORTE.every(([, arquivo]) => existsSync(join(origem, arquivo)))
   : (await fetch(`${base}/rest/v1/registro_publicado?select=posicao&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
@@ -239,6 +255,19 @@ if (buscaInstalada) {
   TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_BUSCA);
 } else {
   console.warn('  busca servida pelo índice não instalada (indice/busca.sql): tabelas da busca puladas.');
+}
+const producaoInstalada = simular
+  ? TABELAS_PRODUCAO.every(([, arquivo]) => existsSync(join(origem, arquivo)))
+  : (await fetch(`${base}/rest/v1/producao_meta?select=id&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
+if (producaoInstalada) {
+  const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
+  if (faltam.length) {
+    console.error(`A produção da CAPES está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:producao`);
+    process.exit(1);
+  }
+  TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_PRODUCAO);
+} else {
+  console.warn('  produção da CAPES não instalada (indice/producao.sql): tabelas da produção puladas.');
 }
 
 for (const [tabela, arquivo, colunas, tipos] of TABELAS) {
@@ -266,7 +295,8 @@ for (const [tabela, arquivo, colunas, tipos] of TABELAS) {
     await despachar();
   } catch (erro) {
     console.error(`\n\nCarga interrompida em ${tabela}. O banco ficou parcial: rode de novo do zero.`);
-    console.error(porQue(erro).replaceAll(chave, '<chave>'));
+    // Sem chave (simulação), `replaceAll('')` intercalaria `<chave>` entre todas as letras.
+    console.error(chave ? porQue(erro).replaceAll(chave, '<chave>') : porQue(erro));
     process.exit(1);
   }
   console.log(`\r  ${tabela.padEnd(24)} ${String(total).padStart(7)} linhas  ${segundos(t)}`);

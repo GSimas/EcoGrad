@@ -981,3 +981,25 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - Dependências novas: nenhuma. Tabelas novas: `producao_obra`, `producao_declaracao`, `producao_autor`,
   `producao_vinculo_tese`, `ponte_tese_ri` e `producao_meta`, em `indice/producao.sql`, ainda não aplicadas no
   Supabase. Migrations novas: nenhuma além desse arquivo.
+
+## 2026-12-16 · Carga e conferência da produção da CAPES (ADR 007, etapa 3)
+
+- **As seis tabelas entram nas duas cargas só se `indice/producao.sql` estiver aplicado**, como o recorte e a
+  busca, e o workflow do índice roda `indice:producao` antes da carga. A conferência ficou num módulo à parte
+  (`scripts/indice-conferir-producao.mjs`), que recebe um cliente `pg`: deu para testá-la num Postgres local
+  sem pgvector, só com as tabelas da produção, `documento` e `indice_meta` reais. Pegou os três defeitos
+  plantados (autor a menos, lotes diferentes, documento faltando) e o carimbo vazio.
+- **Bug antigo na carga por HTTPS:** `converter` comparava o valor com `'\N'`, que em JavaScript é só `'N'`.
+  O NULL do CSV nunca era reconhecido: coluna inteira vazia derrubava a carga, e texto vazio (um resumo que
+  não existe, por exemplo) entrava como a string `\N`. Toda carga feita por HTTPS até hoje pode ter `\N` no
+  lugar de NULL em colunas de texto; a do workflow usa `COPY` e não tem o problema. Achado pela simulação
+  (`INDICE_SIMULAR=1`), que só agora passou por uma coluna inteira com NULL.
+  Lição: escape em string de JavaScript é o mesmo erro do `\b` no Python; a simulação de carga deve cobrir
+  NULL em toda coluna tipada.
+- Na mesma simulação, sem chave, `replaceAll('', '<chave>')` intercalava `<chave>` entre todas as letras do erro.
+- **Similaridade de trigrama (`%`) com o título inteiro leva ~1 s** (título longo tem trigramas demais, e com
+  o valor vindo de subconsulta o plano vira varredura). Um trecho de três palavras com `ilike` usa o índice e
+  responde em 47 ms. Para a etapa 4: buscar por trecho, nunca por similaridade do título inteiro, por causa do
+  limite de 3 s do papel `anon`.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma além das seis de `producao.sql`, ainda não aplicadas no
+  Supabase. Migrations novas: nenhuma.

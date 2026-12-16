@@ -112,6 +112,14 @@ jobs:
         working-directory: ecograd-web
         run: npm run indice:busca
 
+      # Produção declarada à CAPES (ADR 007): lê `capes/`, que a coleta da CAPES
+      # commita, e liga as teses ao RI pela mesma base desta execução. Mesma regra:
+      # a carga só a usa se `indice/producao.sql` estiver aplicado. A CAPES publica
+      # versão nova uma vez por quadriênio; o cron quinzenal basta para trazê-la.
+      - name: Derivar a produção declarada à CAPES
+        working-directory: ecograd-web
+        run: npm run indice:producao
+
       - name: Carregar no Supabase
         working-directory: ecograd-web
         env:

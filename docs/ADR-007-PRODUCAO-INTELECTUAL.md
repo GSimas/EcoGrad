@@ -147,8 +147,16 @@ Cada etapa tem uma porta de medição antes da próxima.
    autores, 9.097 vínculos produção–tese e os 14.545 pares da ponte; 132 MB no banco, com índices. Sem DOI,
    a obra leva o ISSN (artigo) ou o título do livro (capítulo) na chave, para títulos genéricos como
    "Apresentação" não juntarem obras diferentes. O carimbo `producao_meta` guarda os hashes dos arquivos da
-   CAPES, da base e dos lotes do RI e da planilha de conferência. Faltam a carga, o `indice-conferir` e o
-   workflow.
+   CAPES, da base e dos lotes do RI e da planilha de conferência.
+   Carga, conferência e workflow: as seis tabelas entram em `indice-carregar` e `indice-carregar-https` só
+   quando `producao.sql` está aplicado, como no recorte e na busca, e o workflow do índice roda
+   `indice:producao` antes da carga. `indice-conferir` (por `scripts/indice-conferir-producao.mjs`) confere as
+   contagens contra `producao_meta`, a base do RI do carimbo contra `indice_meta` (que o navegador já confere
+   contra o `manifest.json`), os dois quadriênios e os quatro tipos, as pontes sem `documento`, a cadeia
+   ponte → vínculo → declaração (3.589 teses do RI chegam a produção) e a busca no título (47 ms por trecho
+   no índice de trigramas). Testado num Postgres local com os dados reais e com três defeitos plantados.
+   **Porta atingida no código; falta aplicar `producao.sql` no Supabase**, depois de medir o espaço livre
+   (132 MB).
 4. **Telas:** "tipo de obra" como filtro; artigos derivados na página da tese; produção declarada nas páginas
    do programa e do orientador. Porta: tour e testes de acessibilidade passam.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso

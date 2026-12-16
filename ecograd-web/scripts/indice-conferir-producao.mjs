@@ -1,0 +1,85 @@
+/**
+ * Conferência da produção declarada à CAPES (ADR 007, etapa 3), chamada por `indice-conferir`.
+ *
+ * Separada para poder rodar contra qualquer cliente `pg`: o teste a usa num Postgres local só com as
+ * tabelas da produção e um `indice_meta` mínimo, sem precisar do índice inteiro.
+ *
+ * Devolve as linhas de relatório e os problemas; não imprime nem sai. Opcional até `producao.sql` ser
+ * aplicado (devolve `instalada: false`); instalada, tudo aqui precisa passar.
+ */
+
+/** Abaixo disto a carga está claramente truncada: são ~80 mil obras em dois quadriênios. */
+export const MINIMO_OBRAS = 50000;
+const QUADRIENIOS = ['2017-2020', '2021-2024'];
+
+export async function conferirProducao(cliente) {
+  const { rows: [{ instalada }] } = await cliente.query(
+    "select to_regclass('public.producao_obra') is not null and to_regclass('public.producao_meta') is not null as instalada",
+  );
+  if (!instalada) return { instalada: false, linhas: ['produção da CAPES   não instalada (indice/producao.sql não aplicado)'], problemas: [] };
+
+  const linhas = [];
+  const problemas = [];
+  const { rows: [meta] } = await cliente.query('select * from producao_meta');
+  if (!meta) return { instalada: true, linhas, problemas: ['producao_meta vazia: a carga da produção não chegou ao fim'] };
+
+  const { rows: [c] } = await cliente.query(`
+    select
+      (select count(*) from producao_obra) as obras,
+      (select count(*) from producao_declaracao) as declaracoes,
+      (select count(*) from producao_autor) as autores,
+      (select count(*) from producao_vinculo_tese) as vinculos,
+      (select count(*) from ponte_tese_ri) as pontes
+  `);
+  for (const [k, v] of Object.entries(c)) linhas.push(`${`produção ${k}`.padEnd(20)} ${Number(v).toLocaleString('pt-BR')}`);
+
+  // O carimbo descreve as tabelas.
+  for (const k of Object.keys(c)) {
+    if (Number(c[k]) !== Number(meta[k])) problemas.push(`producao_meta diz ${meta[k]} ${k}, e há ${c[k]}: carga da produção incompleta`);
+  }
+  if (Number(c.obras) < MINIMO_OBRAS) problemas.push(`só ${c.obras} obras da CAPES: produção truncada`);
+  if (!Number(c.pontes)) problemas.push('ponte_tese_ri vazia: nenhuma tese do RI chegaria à produção');
+
+  // A ponte saiu da mesma base que o índice: carimbo diferente quer dizer que uma das duas cargas é velha,
+  // e uma tese do RI poderia apontar para documento que não existe mais.
+  const { rows: [carimbo] } = await cliente.query(`
+    select p.sha256_pos = i.sha256_pos and p.sha256_lotes is not distinct from i.sha256_lotes as confere
+    from producao_meta p, indice_meta i
+  `);
+  if (carimbo?.confere !== true) problemas.push('producao_meta tem base do RI diferente de indice_meta: rode indice:producao junto com indice:derivar');
+
+  // Os dois quadriênios e os quatro tipos precisam estar lá: falta de um é coleta pela metade.
+  const { rows: porQuadrienio } = await cliente.query('select quadrienio, count(*)::int as n from producao_declaracao group by 1');
+  for (const q of QUADRIENIOS) if (!porQuadrienio.some((r) => r.quadrienio === q)) problemas.push(`nenhuma declaração do quadriênio ${q}`);
+  const { rows: porTipo } = await cliente.query('select tipo, count(*)::int as n from producao_obra group by 1 order by 1');
+  linhas.push(`obras por tipo       ${porTipo.map((r) => `${r.tipo} ${r.n.toLocaleString('pt-BR')}`).join(' · ')}`);
+  for (const t of ['anais', 'artigo', 'capitulo', 'livro']) if (!porTipo.some((r) => r.tipo === t)) problemas.push(`nenhuma obra do tipo ${t}`);
+
+  // Toda ponte aponta para uma obra do índice: é por `documento_id` que a página da tese a encontra.
+  const { rows: [{ orfas }] } = await cliente.query(
+    'select count(*)::int as orfas from ponte_tese_ri p where not exists (select 1 from documento d where d.id = p.documento_id)',
+  );
+  if (orfas) problemas.push(`${orfas} pares da ponte apontam para documento que não está no índice`);
+
+  // Contar não basta: a cadeia que a tela vai percorrer precisa responder.
+  let t = Date.now();
+  const { rows: [{ teses }] } = await cliente.query(`
+    select count(distinct p.url_ri)::int as teses
+    from ponte_tese_ri p
+    join producao_vinculo_tese v on v.tese_capes_id = p.tese_capes_id
+    join producao_declaracao d on d.id = v.declaracao_id
+  `);
+  linhas.push(`teses com produção  ${teses.toLocaleString('pt-BR')} (ponte → vínculo → declaração) em ${Date.now() - t} ms`);
+  if (!teses) problemas.push('nenhuma tese do RI chega a uma produção pela ponte e pelos vínculos');
+
+  // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
+  // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
+  const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');
+  const trecho = String(amostra?.titulo ?? '').split(/\s+/).slice(0, 3).join(' ');
+  t = Date.now();
+  const { rows: achadas } = await cliente.query("select id from producao_obra where titulo ilike '%' || $1 || '%' limit 5", [trecho]);
+  linhas.push(`busca por título     ${achadas.length} obra(s) para "${trecho}" em ${Date.now() - t} ms`);
+  if (!achadas.length) problemas.push(`a busca no título não acha "${trecho}", que está no título de uma obra`);
+
+  return { instalada: true, linhas, problemas };
+}
