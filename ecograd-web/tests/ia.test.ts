@@ -51,7 +51,7 @@ test('sampling preserves the original stride and exposes actual 20000 character 
  assert.equal(amostraSintese([doc({titulo:'x'.repeat(21000)})]).truncada,true);assert.equal(amostraSintese([]).quantidade,0);
 });
 test('conversation window respects message and character limits without changing saved history',()=>{
- const m=Array.from({length:30},(_,i)=>({role:i%2?'assistant' as const:'user' as const,content:'x'.repeat(2000)}));const h=historicoEnviado(m);assert.ok(h.length<=12);assert.equal(h[0].role,'user');assert.equal(m.length,30);
+ const m=Array.from({length:30},(_,i)=>({role:i%2?'assistant' as const:'user' as const,content:'x'.repeat(2000)}));const h=historicoEnviado(m,24000);assert.ok(h.length<=12);assert.equal(historicoEnviado(m).length,30);assert.equal(h[0].role,'user');assert.equal(m.length,30);
 });
 test('provider streams preserve partial text but require an explicit successful finish',async()=>{
  const sinal=new AbortController().signal;let t='';

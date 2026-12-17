@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eraser, Layers, Maximize2, Minimize2, Send, Settings, Square, User, X } from 'lucide-react';
+import { AcoesDaResposta } from '@/components/chat/AcoesDaResposta';
 import { ConfiguracaoIA } from '@/components/chat/ConfiguracaoIA';
 import { OfertaDeCortesia } from '@/components/chat/OfertaDeCortesia';
 import { JanelaRetratoUFSCao, RetratoUFSCao } from '@/components/chat/RetratoUFSCao';
@@ -10,8 +11,8 @@ import type { IndiceBusca } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { AnuncioDeResposta } from '@/components/ui/AnuncioDeResposta';
 import { estadoDoIndice, indiceConfigurado } from '@/lib/indice-remoto';
-import { markdownParaHtml } from '@/lib/markdown';
-import { semMarcas } from '@/lib/mencoes';
+import { Habilidades } from '@/components/chat/Habilidades';
+import { TextoDoUFSCao } from '@/components/chat/TextoDoUFSCao';
 import {
   AberturaEmCurso, CorpoDaResposta, FontesDaResposta, fontesDaResposta,
 } from '@/components/chat/RespostaDoAcervo';
@@ -49,12 +50,15 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
   const [etapa, setEtapa] = useState<Etapa | null>(null);
   const [parcial, setParcial] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  /** A resposta sendo refeita no lugar dela. */
+  const [refeita, setRefeita] = useState<number | null>(null);
   const [config, setConfig] = useState(lerConfigIA);
   const configurado = !!config && !validarConfigIA(config);
   const [configurando, setConfigurando] = useState(false);
   const [semIA, setSemIA] = useSessionField('ufscao.acervo.semIA', false);
   const [retrato, setRetrato] = useState(false);
   const controle = useRef<AbortController | null>(null);
+  const campo = useRef<HTMLTextAreaElement>(null);
 
   const clienteQuery = useQueryClient();
   // Quantas perguntas de cortesia restam para este IP. Consultar não gasta cota,
@@ -66,12 +70,12 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
 
   // Os dois ramos abaixo usam o mesmo cabeçalho: no painel flutuante é ele que
   // traz a tela cheia e o Fechar, e sem índice a janela ficava sem os dois.
-  const cabecalho = (subtitulo: string, acoes?: ReactNode) => <div className="flex items-center gap-2">
+  const cabecalho = (subtitulo: string, acoes?: ReactNode) => <div className={`flex items-center gap-2 ${aoFechar ? 'sticky top-0 z-10 -mx-4 border-b border-eco-border bg-eco-bg/70 px-4 py-2 backdrop-blur-xl' : ''}`}>
     <button type="button" className="eco-retrato shrink-0 rounded-full" aria-label="Ver o retrato do UFSCão" title="Ver o retrato do UFSCão" onClick={() => setRetrato(true)}>
       <RetratoUFSCao tamanho={36} className="text-eco-accent" />
     </button>
     <div className="min-w-0 flex-1">
-      <p className="font-semibold">UFSCão <span className="font-normal text-slate-400">· sobre o acervo inteiro</span></p>
+      <p className="font-semibold max-sm:text-sm sm:truncate">UFSCão <span className="font-normal text-slate-400 max-sm:hidden">· sobre o acervo inteiro</span></p>
       <p className="truncate text-xs text-slate-400">{subtitulo}</p>
     </div>
     {acoes}
@@ -89,24 +93,29 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
     </div>;
   }
 
-  const enviar = async (texto: string) => {
+  /** Com `anterior`, refaz aquela resposta no lugar dela; ela só sai quando a nova chega inteira. */
+  const enviar = async (texto: string, anterior?: RespostaAcervo) => {
     const pergunta = texto.trim();
     if (!pergunta || etapa || !config || !configurado) return;
-    setErro(null); setParcial(''); setEntrada(''); setPerguntaAtual(pergunta);
+    setErro(null); setParcial(''); setRefeita(anterior?.id ?? null);
+    if (!anterior) { setEntrada(''); setPerguntaAtual(pergunta); }
     const request = new AbortController();
     controle.current = request;
     try {
-      const turnos = conversa.map((r) => ({ pergunta: r.pergunta, plano: r.plano, resposta: r.texto }));
+      const turnos = (anterior ? conversa.slice(0, conversa.findIndex((r) => r.id === anterior.id)) : conversa).map((r) => ({ pergunta: r.pergunta, plano: r.plano, resposta: r.texto }));
       const resposta = await perguntarAoAcervo(config, pergunta, turnos, setEtapa, setParcial, request.signal,
         undefined, estado.data?.atualizado === false);
-      setConversa((c) => [...c, resposta]);
+      // O aprofundamento custou dezenas de chamadas e responde à mesma pergunta: continua no turno.
+      setConversa((c) => (anterior ? c.map((x) => (x.id === anterior.id ? { ...resposta, id: x.id, aprofundamento: x.aprofundamento } : x)) : [...c, resposta]));
       setParcial('');
       if (cortesia) void clienteQuery.invalidateQueries({ queryKey: ['cortesia'] });
     } catch (e) {
-      setEntrada(pergunta);
-      setErro(request.signal.aborted ? 'Resposta interrompida por você. A pergunta voltou para a caixa de texto.' : `${e instanceof Error ? e.message : 'Não consegui responder.'} A pergunta voltou para a caixa de texto.`);
+      if (anterior) setParcial(''); else setEntrada(pergunta);
+      const destino = anterior ? 'A resposta anterior foi mantida.' : 'A pergunta voltou para a caixa de texto.';
+      setErro(`${request.signal.aborted ? 'Resposta interrompida por você.' : e instanceof Error ? e.message : 'Não consegui responder.'} ${destino}`);
     } finally {
       setEtapa(null);
+      setRefeita(null);
       if (controle.current === request) controle.current = null;
     }
   };
@@ -133,19 +142,20 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
       {conversa.length === 0 && <Aviso tipo="aviso">
         <p><strong>O UFSCão é uma inteligência artificial</strong> e pode errar. Ele consulta o índice do acervo inteiro, escreve com o modelo do provedor que você configurou e cita as obras em que se baseou. Confira as fontes antes de usar a resposta.</p>
         <p className="mt-2">{cortesia
-          ? `Estas ${cota.data?.total ?? 10} perguntas são por conta do Sabemos, que paga o modelo e conta quantas você usou. Depois delas, é só configurar seu provedor. O Sabemos não guarda a conversa.`
-          : 'A pergunta e os dados apurados vão direto do seu navegador para o provedor, com a sua chave; o Sabemos não guarda a conversa.'}</p>
+          ? `Estas ${cota.data?.total ?? 10} perguntas são por conta do Sabemos, que paga o modelo e conta quantas você usou. Depois delas, é só configurar seu provedor. O Sabemos não guarda a conversa, só o que você enviar como feedback.`
+          : 'A pergunta e os dados apurados vão direto do seu navegador para o provedor, com a sua chave; o Sabemos não guarda a conversa, só o que você enviar como feedback.'}</p>
       </Aviso>}
 
       {conversa.map((r, i) => <Turno key={r.id} resposta={r} indice={catalogo.data} config={config}
-        ocupado={!!etapa} aoAbrirRetrato={() => setRetrato(true)}
+        ocupado={!!etapa} aoAbrirRetrato={() => setRetrato(true)} emCurso={etapa && refeita === r.id ? { etapa, parcial } : null}
+        aoRefazer={() => void enviar(r.pergunta, r)} aoVotar={(voto) => setConversa((c) => c.map((x) => (x.id === r.id ? { ...x, voto } : x)))}
         turnos={conversa.slice(0, i).map((a) => ({ pergunta: a.pergunta, plano: a.plano, resposta: a.texto }))}
         aoAprofundar={(aprofundamento) => setConversa((c) => c.map((x) => (x.id === r.id ? { ...x, aprofundamento } : x)))} />)}
 
-      {etapa && <>
+      {etapa && refeita === null && <>
         <Balao papel="user">{perguntaAtual}</Balao>
         {parcial
-          ? <Balao papel="assistant" aoAbrirRetrato={() => setRetrato(true)}><div className="markdown" dangerouslySetInnerHTML={{ __html: markdownParaHtml(`${semMarcas(parcial)}▌`) }} /></Balao>
+          ? <Balao papel="assistant" aoAbrirRetrato={() => setRetrato(true)}><TextoDoUFSCao texto={parcial} escrevendo /></Balao>
           /* O `role="status"` fica no texto, e não no parágrafo inteiro: dentro
              da região viva, o rótulo do botão do retrato seria lido junto da
              etapa a cada troca. O botão continua no fluxo de foco. */
@@ -160,10 +170,16 @@ export function UFSCaoAcervo({ aoFechar, cheia = false, aoAlternarCheia }: { aoF
         <p role="status">{erro}</p>
         {cortesia && <button type="button" className="btn mt-2 text-xs" onClick={() => setConfigurando(true)}><Settings size={14} className="shrink-0" aria-hidden /> Configurar meu provedor de IA</button>}
       </Aviso>}
+      {/* Interrompida ou cortada pela rede no meio: o que já foi escrito fica à vista até a próxima pergunta. */}
+      {erro && parcial && !etapa && <Balao papel="assistant" aoAbrirRetrato={() => setRetrato(true)}>
+        <p className="mb-2 text-xs text-slate-400">Texto parcial, até onde a resposta chegou:</p>
+        <TextoDoUFSCao texto={parcial} />
+      </Balao>}
       <AberturaEmCurso />
 
+      <Habilidades pedido="noAcervo" disabled={!!etapa} aoEscolher={(t) => { setEntrada(t); campo.current?.focus(); }} />
       <form className="flex items-end gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); void enviar(entrada); }}>
-        <textarea value={entrada} onChange={(e) => setEntrada(e.target.value)} rows={2} maxLength={2000}
+        <textarea ref={campo} value={entrada} onChange={(e) => setEntrada(e.target.value)} rows={2} maxLength={2000}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void enviar(entrada); } }}
           placeholder="Pergunte sobre temas, pessoas, programas ou períodos do acervo…" aria-label="Pergunta para o UFSCão"
           className="input min-h-[56px] min-w-0 flex-1 resize-none" disabled={!!etapa} />
@@ -194,22 +210,31 @@ function Balao({ papel, children, aoAbrirRetrato }: { papel: 'user' | 'assistant
   </div>;
 }
 
-function Turno({ resposta: r, indice, config, ocupado, turnos, aoAprofundar, aoAbrirRetrato }: {
+function Turno({ resposta: r, indice, config, ocupado, emCurso, turnos, aoAprofundar, aoRefazer, aoVotar, aoAbrirRetrato }: {
   resposta: RespostaAcervo;
   indice: IndiceBusca | undefined;
   config: ConfigIA | null;
   ocupado: boolean;
+  /** Esta resposta está sendo refeita: em que etapa, e o texto novo até aqui. */
+  emCurso: { etapa: Etapa; parcial: string } | null;
   turnos: TurnoDaConversa[];
   aoAprofundar: (a: Aprofundamento) => void;
+  aoRefazer: () => void;
+  aoVotar: (voto: 'boa' | 'ruim') => void;
   aoAbrirRetrato: () => void;
 }) {
   const fontes = useMemo(() => fontesDaResposta(r), [r]);
   return <div className="space-y-2">
     <Balao papel="user">{r.pergunta}</Balao>
     <Balao papel="assistant" aoAbrirRetrato={aoAbrirRetrato}>
-      <CorpoDaResposta resposta={r} fontes={fontes} indice={indice} />
-      <FontesDaResposta fontes={fontes} total={r.panorama?.obras} rotulo="Fontes consultadas" indice={indice} />
-      <ComoApurei resposta={r} />
+      {emCurso && <p role="status" className="mb-2 text-xs text-slate-400">{ETAPAS[emCurso.etapa]}…</p>}
+      {emCurso?.parcial ? <TextoDoUFSCao texto={emCurso.parcial} escrevendo /> : <>
+        <CorpoDaResposta resposta={r} fontes={fontes} indice={indice} />
+        <FontesDaResposta fontes={fontes} total={r.panorama?.obras} rotulo="Fontes consultadas" indice={indice} />
+        <ComoApurei resposta={r} />
+      </>}
+      <AcoesDaResposta texto={r.texto} pergunta={r.pergunta} tela="acervo" modelo={r.modelo} fontes={fontes} voto={r.voto} aoVotar={aoVotar} aoRefazer={aoRefazer}
+        dicaRefazer={ehCortesia(config) ? 'Refazer a resposta (gasta outra pergunta da cortesia)' : undefined} ocupado={ocupado} refazendo={!!emCurso} />
       <Aprofundar resposta={r} indice={indice} config={config} ocupado={ocupado} turnos={turnos} aoAprofundar={aoAprofundar} />
     </Balao>
   </div>;
@@ -237,6 +262,8 @@ function Aprofundar({ resposta: r, indice, config, ocupado, turnos, aoAprofundar
   const [erro, setErro] = useState<string | null>(null);
   const controle = useRef<AbortController | null>(null);
   useEffect(() => () => controle.current?.abort(), []);
+  // Resposta refeita traz outro plano: a conta mostrada era do anterior.
+  useEffect(() => setPreparo(null), [r.plano]);
 
   const feito = r.aprofundamento;
   const p = r.panorama;
@@ -271,9 +298,9 @@ function Aprofundar({ resposta: r, indice, config, ocupado, turnos, aoAprofundar
     setEstado('lendo');
     setPreparo(null);
     setParcial('');
-    const texto = await aprofundarTema(ativa, r.pergunta, r.panorama!, pronto, turnos,
+    const { texto, modelo } = await aprofundarTema(ativa, r.pergunta, r.panorama!, pronto, turnos,
       (feitos, lotes) => setProgresso({ feitos, lotes }), setParcial, request.signal);
-    aoAprofundar({ texto, leitura: pronto.leitura, fontes: pronto.obras.map(({ numero, documentoId, titulo, ano, colecao, url }) => ({ numero, documentoId, titulo, ano, colecao, url })) });
+    aoAprofundar({ texto, modelo, leitura: pronto.leitura, fontes: pronto.obras.map(({ numero, documentoId, titulo, ano, colecao, url }) => ({ numero, documentoId, titulo, ano, colecao, url })) });
     setParcial('');
   });
 
@@ -313,7 +340,7 @@ function Aprofundar({ resposta: r, indice, config, ocupado, turnos, aoAprofundar
           ? `Lendo os resumos em lotes: ${progresso.feitos} de ${progresso.lotes} concluídos.`
           : 'Lotes lidos. Escrevendo a síntese sobre as notas…'}
       </p>
-      {parcial && <div className="markdown" dangerouslySetInnerHTML={{ __html: markdownParaHtml(`${semMarcas(parcial)}▌`) }} />}
+      {parcial && <TextoDoUFSCao texto={parcial} escrevendo />}
       <button type="button" className="btn text-xs" onClick={() => controle.current?.abort()}>
         <Square size={14} className="shrink-0" aria-hidden /> Interromper
       </button>
@@ -321,6 +348,9 @@ function Aprofundar({ resposta: r, indice, config, ocupado, turnos, aoAprofundar
 
     {erro && <p role="alert" className="erro">{erro}</p>}
     {feito && <RespostaAprofundada aprofundamento={feito} indice={indice} />}
+    {/* Refazer aqui passa de novo pela conta: são dezenas de chamadas. */}
+    {feito && <AcoesDaResposta texto={feito.texto} pergunta={r.pergunta} tela="aprofundada" modelo={feito.modelo} fontes={feito.fontes} voto={feito.voto}
+      aoVotar={(voto) => aoAprofundar({ ...feito, voto })} aoRefazer={cabe && !cortesia ? propor : undefined} dicaRefazer="Refazer a leitura aprofundada (mostra o custo antes)" ocupado={ocupado || estado !== 'ocioso'} />}
   </div>;
 }
 

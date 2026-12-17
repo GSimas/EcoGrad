@@ -69,7 +69,27 @@ test('as funções da produção levam o nome no Sabemos de quem a ponte das pes
     assert.equal(fora.total, 0);
     assert.deepEqual(fora.pessoas, []);
     assert.deepEqual(fora.obras, []);
-    for (const r of [tese, orientador, programa, pessoas]) assert.doesNotMatch(JSON.stringify(r), /pessoa_capes|"(10|11|20)"|:(10|11|20)[,}]/);
+    // Indicadores: a obra declarada por dois programas conta uma vez, no primeiro ano, e o periódico sai sem ISSN nem suporte.
+    await db.exec(`
+      insert into producao_obra values ('1123456789abcdef', 'artigo', 'Outro artigo', '10.1/x', 'INGLES', '(1234-567X) REVISTA (FLORIANÓPOLIS. ONLINE)', 2018, 2020, 2, 2),
+        ('2123456789abcdef', 'artigo', 'Mais um', null, null, '(1234-5678) REVISTA (FLORIANÓPOLIS) (PRINT)', 2021, 2021, 1, 1);
+      insert into producao_declaracao values (2, '1123456789abcdef', 'P1', 2020, '2017-2020', 'artigo', 'Outro artigo', null, false),
+        (3, '1123456789abcdef', 'P2', 2018, '2017-2020', 'artigo', 'Outro artigo', null, true), (4, '2123456789abcdef', 'P2', 2021, '2021-2024', 'artigo', 'Mais um', null, true);
+      insert into producao_autor values (2, 1, 'ANA MARIA DA SILVA', 'EGRESSO', 10, null), (3, 1, 'ANA MARIA DA SILVA', 'PARTICIPANTE EXTERNO', 10, null), (3, 2, 'X', '-', null, null);
+      insert into producao_openalex values ('1123456789abcdef', 'W1', 'doi', '10.1/x', 7, 'gold', null, false, false, '2026-12-16');
+    `);
+    type Indicadores = { total: number; glosadas: number; pessoas: string[]; anos: { ano: number; artigo: number; formacao: number }[]; periodicos_top: unknown[]; openalex: { obras: number; mediana: number }; citadas: { citacoes: number }[] };
+    const indicadores = async (codigos: string[] | null, nomes: string[] | null) => json<Indicadores>(
+      (await db.query<{ r: unknown }>('select producao_indicadores($1, $2) as r', [codigos, nomes])).rows[0].r);
+    const dois = await indicadores(['P1', 'P2'], null);
+    assert.deepEqual([dois.total, dois.glosadas, dois.openalex.obras, dois.openalex.mediana, dois.citadas.map((c) => c.citacoes)], [2, 1, 1, 7, [7]]);
+    assert.deepEqual(dois.anos.map((a) => [a.ano, a.artigo, a.formacao]), [[2018, 1, 1], [2021, 1, 0]]);
+    assert.deepEqual(dois.periodicos_top, [{ nome: 'REVISTA (FLORIANÓPOLIS)', obras: 2 }]);
+    assert.equal((await indicadores(['P1'], null)).anos[0].ano, 2020, 'o primeiro ano é o do programa pedido, como na lista');
+    const ana = await indicadores(null, ['silva, ana maria da']);
+    assert.deepEqual([ana.total, ana.pessoas], [(await das(['Silva, Ana Maria da'])).total, ['Silva, Ana Maria da']]);
+    assert.equal((await indicadores(null, null)).total, 0);
+    for (const r of [tese, orientador, programa, pessoas, ana]) assert.doesNotMatch(JSON.stringify(r), /pessoa_capes|"(10|11|20)"|:(10|11|20)[,}]/);
   } finally {
     await db.close();
   }

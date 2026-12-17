@@ -1,9 +1,17 @@
 import type { ChatMessage, Documento } from '../types';
 export const LIMITE_MENSAGEM=8000;
-export const LIMITE_HISTORICO=24000;
-export function historicoEnviado(mensagens:readonly ChatMessage[]) {
-  const saida:ChatMessage[]=[];let caracteres=0;
-  for(const m of [...mensagens].reverse()){if(saida.length>=20 || caracteres+m.content.length>LIMITE_HISTORICO) break;saida.unshift(m);caracteres+=m.content.length;}
+/** Cabe uma resposta longa inteira mais a conversa em volta dela (cerca de 30 mil tokens). */
+export const LIMITE_HISTORICO=120000;
+export const LIMITE_HISTORICO_CORTESIA=24000;
+export const MAX_MENSAGENS=40;
+export function historicoEnviado(mensagens:readonly ChatMessage[],limite=LIMITE_HISTORICO) {
+  const saida:ChatMessage[]=[];let resto=limite,i=mensagens.length-1;
+  for(;i>=0&&saida.length<MAX_MENSAGENS&&mensagens[i].content.length<=resto;i--){saida.unshift(mensagens[i]);resto-=mensagens[i].content.length;}
+  // A última resposta não coube inteira: vai o começo dela, com a pergunta que a gerou, porque é dela que a próxima pergunta trata.
+  if(saida.length===1&&i>0&&mensagens[i].role==='assistant'){
+    const pergunta=mensagens[i-1];
+    return [pergunta,{...mensagens[i],content:`${mensagens[i].content.slice(0,Math.max(0,resto-pergunta.content.length))}\n[resposta cortada aqui por tamanho]`},...saida];
+  }
   while(saida[0]?.role==='assistant')saida.shift();
   return saida;
 }

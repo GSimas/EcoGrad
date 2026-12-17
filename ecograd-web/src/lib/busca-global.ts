@@ -28,6 +28,8 @@ export interface ResultadoBusca {
   registros: number;
   /** Da coleção com mais registros do item para a com menos. */
   colecoes: ColecaoDoItem[];
+  /** Só na `Pessoa`: quantos registros ela tem em cada papel. Um trabalho pode contar em dois. */
+  papeis?: Array<[papel: TipoBusca, registros: number]>;
 }
 
 export interface BuscaPreparada {
@@ -319,6 +321,43 @@ export function itensDaEntidade(indice: IndiceBusca, tipo: TipoBusca, nome: stri
   }
   return achados;
 }
+
+const ehPapel = (i: ResultadoBusca) => PAPEIS_DA_PESSOA.includes(i.tipo);
+
+function somarPapeis(nome: string, papeis: readonly ResultadoBusca[]): ResultadoBusca {
+  const colecoes = new Map(papeis.flatMap((p) => p.colecoes).map((c) => [`${c.catalogo}\u0000${c.nome}`, c]));
+  const porPapel = PAPEIS_DA_PESSOA.map((t): [TipoBusca, number] => [t, papeis.reduce((n, p) => n + (p.tipo === t ? p.registros : 0), 0)]).filter(([, n]) => n > 0);
+  return { nome, tipo: 'Pessoa', registros: porPapel.reduce((t, [, n]) => t + n, 0), colecoes: [...colecoes.values()], papeis: porPapel };
+}
+
+/**
+ * A lista de achados com cada pessoa uma vez só, no lugar do primeiro papel dela. O catálogo guarda
+ * Autor, Orientador e Co-orientador como itens à parte; quem escolhia um deles carregava só aquele papel, e o
+ * dossiê da pessoa oferecia o resto (17/12/2026). Grafias diferentes continuam em linhas separadas.
+ */
+export function juntarPapeis(itens: readonly ResultadoBusca[]): ResultadoBusca[] {
+  const pessoas = new Map<string, ResultadoBusca[]>();
+  for (const i of itens) if (ehPapel(i)) pessoas.set(i.nome.trim(), [...(pessoas.get(i.nome.trim()) ?? []), i]);
+  return itens.flatMap((i) => {
+    if (!ehPapel(i)) return [i];
+    const papeis = pessoas.get(i.nome.trim())!;
+    return papeis[0] === i ? [somarPapeis(i.nome, papeis)] : [];
+  });
+}
+
+/**
+ * A pessoa com todos os papéis que `achados` traz dela e todas as coleções deles, comparando pela chave de
+ * busca, como o recorte. `nomes` são as grafias dela; a primeira nomeia o resultado.
+ */
+export function pessoaInteira(achados: readonly ResultadoBusca[], nomes: readonly string[]): ResultadoBusca | null {
+  const alvos = new Set(nomes.map((n) => chaveBusca(n.trim())));
+  const papeis = achados.filter((i) => ehPapel(i) && alvos.has(chaveBusca(i.nome.trim())));
+  return papeis.length ? somarPapeis(nomes[0], papeis) : null;
+}
+
+/** O item do catálogo como a análise deve carregá-lo: um papel vira a pessoa inteira; o resto fica como é. */
+export const itemInteiro = (indice: IndiceBusca, item: ResultadoBusca): ResultadoBusca =>
+  ehPapel(item) ? pessoaInteira(itensDaEntidade(indice, 'Pessoa', item.nome), [item.nome]) ?? item : item;
 
 /** Coleções a carregar para abrir o item, separadas pelos dois catálogos. */
 export function colecoesDoItem(item: ResultadoBusca, orcamento = ORCAMENTO_DOWNLOAD_BYTES) {

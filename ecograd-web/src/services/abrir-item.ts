@@ -1,4 +1,5 @@
-import { colecoesDosItens, type ResultadoBusca } from '@/lib/busca-global';
+import { colecoesDosItens, pessoaInteira, type ResultadoBusca } from '@/lib/busca-global';
+import { buscarNoIndice } from './indice-busca';
 import type { Documento, TipoBusca } from '@/types';
 import { mesmaSelecao } from '@/lib/selecao';
 import { canonizar, grupoDe, usePessoas } from './pessoas';
@@ -29,6 +30,19 @@ export function abrirPessoaPeloNome(nome: string): void {
   const alvo = canonizar(usePessoas.getState().mapa, nome).trim();
   const { docs, navegarPara } = useSabemosStore.getState();
   navegarPara('Pessoa', nomeCarregado(docs, alvo) ?? alvo);
+}
+
+const ehPessoa = (tipo: TipoBusca) => tipo === 'Pessoa' || (PAPEIS_PESSOA as readonly string[]).includes(tipo);
+
+/**
+ * A pessoa escolhida na busca com tudo o que o acervo tem dela: todos os papéis, sob todas as grafias
+ * unificadas. A lista mostrada corta em 50 itens e pode não ter trazido um papel; a busca pelo nome exato
+ * traz, porque ele vem antes de qualquer outro.
+ */
+export async function pessoaNoAcervo(nome: string, signal?: AbortSignal): Promise<ResultadoBusca | null> {
+  const nomes = [...new Set([nome, ...(grupoDe(usePessoas.getState().grupos, nome)?.grafias ?? [])])];
+  const achados = await Promise.all(nomes.map((n) => buscarNoIndice(n, 50, signal)));
+  return pessoaInteira(achados.flatMap((a) => a.itens), nomes);
 }
 
 /** O que a busca da apresentação tem selecionado: itens soltos e coleções inteiras. */
@@ -79,7 +93,7 @@ export function recorteDaEscolha({ itens, colecoes }: EscolhaAcervo): ItemRecort
   const grupos = usePessoas.getState().grupos;
   return [
     ...itens.map((i): ItemRecorte => {
-      const grafias = (PAPEIS_PESSOA as readonly string[]).includes(i.tipo) || i.tipo === 'Pessoa' ? grupoDe(grupos, i.nome)?.grafias : undefined;
+      const grafias = ehPessoa(i.tipo) ? grupoDe(grupos, i.nome)?.grafias : undefined;
       return grafias?.length ? { tipo: i.tipo, nome: i.nome, grafias } : { tipo: i.tipo, nome: i.nome };
     }),
     // Coleção escolhida de propósito entra inteira, ao lado dos itens.
@@ -98,9 +112,9 @@ export function recorteDaEscolha({ itens, colecoes }: EscolhaAcervo): ItemRecort
  */
 function alvoUnico({ itens, colecoes }: EscolhaAcervo): { tipo: TipoBusca; nome: string } | null {
   if (colecoes.length > 0 || itens.length === 0) return null;
-  if (itens.length === 1) return { tipo: itens[0].tipo, nome: itens[0].nome };
-  if (!itens.every((i) => (PAPEIS_PESSOA as readonly string[]).includes(i.tipo))) return null;
   const mapa = usePessoas.getState().mapa;
+  if (itens.length === 1) return { tipo: itens[0].tipo, nome: ehPessoa(itens[0].tipo) ? canonizar(mapa, itens[0].nome) : itens[0].nome };
+  if (!itens.every((i) => ehPessoa(i.tipo))) return null;
   const nomes = new Set(itens.map((i) => canonizar(mapa, i.nome)));
   return nomes.size === 1 ? { tipo: 'Pessoa', nome: [...nomes][0] } : null;
 }
@@ -146,8 +160,7 @@ export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo): { carregando: bool
 
 /** O item de recorte de uma entidade do dossiê, com as grafias unificadas da pessoa. */
 function itemRecorte(tipo: TipoBusca, nome: string): ItemRecorte {
-  const pessoa = tipo === 'Pessoa' || (PAPEIS_PESSOA as readonly string[]).includes(tipo);
-  const grafias = pessoa ? grupoDe(usePessoas.getState().grupos, nome)?.grafias : undefined;
+  const grafias = ehPessoa(tipo) ? grupoDe(usePessoas.getState().grupos, nome)?.grafias : undefined;
   return grafias?.length ? { tipo, nome, grafias } : { tipo, nome };
 }
 

@@ -7,22 +7,22 @@ import { PainelRelacionados } from '@/components/results/Relacoes';
 import { relacionados } from '@/lib/resultados';
 import { Tabs } from '@/components/ui/Tabs';
 import { carregarIndiceOrientacoes, orientacoesDe, orientacoesLocais, temOrientacoes } from '@/lib/orientacoes';
-import { itemDoAcervo } from '@/lib/busca-global';
+import { itemDoAcervo, itemInteiro } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { abrirEscolhaDoAcervo } from '@/services/abrir-item';
 import { useSabemosStore } from '@/stores/useSabemosStore';
-import { BookOpenText, ChartColumn, ChevronRight, GraduationCap, Handshake, Layers3, Tag, UserRound, UsersRound } from 'lucide-react';
+import { BookOpenText, ChartColumn, ChevronRight, Handshake, Layers3, Library, Tag, UserRound, UsersRound } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
+import { IconeOrientador } from '@/components/ui/IconeOrientador';
 import { CarregarDoAcervo } from './CarregarDoAcervo';
 import { configProducaoCapes } from '@/lib/config-indice';
 import { preguicoso } from '@/lib/preguicoso';
 import { NOTA_EXPORTACAO, NOTA_FILTROS } from '@/components/ui/Tabela';
 import { PAPEIS_PESSOA, type Documento, type PapelPessoa, type TipoBusca } from '@/types';
-// A produção declarada à CAPES é baixada só quando um dossiê de trabalho ou de orientador a mostra: o Motor
-// de busca monta em segundo plano, ao lado do Dashboard, e não precisa trazê-la junto.
-const { Componente: ProducaoDaTese } = preguicoso(() => import('@/components/results/ProducaoDaTese').then((m) => m.ProducaoDaTese));
-const { Componente: ProducaoDoOrientador } = preguicoso(() => import('@/components/results/ProducaoDoOrientador').then((m) => m.ProducaoDoOrientador));
-const abrindoProducao = <p className="card text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>;
+// A produção declarada à CAPES abre em janela, como no Dashboard (pedido do dono): código e consulta só vêm
+// quando alguém vai abri-la.
+const { Componente: ProducaoDaTese, precarregar: precarregarDaTese } = preguicoso(() => import('@/components/results/ProducaoDaTese').then((m) => m.ProducaoDaTese));
+const { Componente: ProducaoDoOrientador, precarregar: precarregarDoOrientador } = preguicoso(() => import('@/components/results/ProducaoDoOrientador').then((m) => m.ProducaoDoOrientador));
 
 export const JUSTIFICATIVA: Record<TipoBusca, string> = {
   Documento: 'Metadados do registro selecionado no recorte local.',
@@ -46,9 +46,10 @@ const ASSOCIADOS: ReadonlyArray<readonly [TipoBusca, string, string]> = [
   ['Macrotema', 'Temas da base', 'Temas da base dos trabalhos'],
 ];
 
-function BotoesDossie({ termo, graficos, trabalhos, orientados }: { termo: string; graficos?: ReactNode; trabalhos?: { docs: readonly Documento[]; termo: string }; orientados?: string }) {
-  if (!graficos && !trabalhos) return null;
-  return <div role="group" aria-label="Aprofundar o dossiê" className={`grid gap-3 sm:grid-cols-2 ${orientados ? 'lg:grid-cols-3' : ''}`}>
+function BotoesDossie({ termo, graficos, trabalhos, orientados, capes }: { termo: string; graficos?: ReactNode; trabalhos?: { docs: readonly Documento[]; termo: string }; orientados?: string; capes?: { descricao: string; conteudo: ReactNode; precarregar: () => void } | false }) {
+  const blocos = [graficos, trabalhos, orientados, capes].filter(Boolean).length;
+  if (!blocos) return null;
+  return <div role="group" aria-label="Aprofundar o dossiê" className={`grid gap-3 sm:grid-cols-2 ${blocos === 4 ? 'lg:grid-cols-4' : blocos === 3 ? 'lg:grid-cols-3' : ''}`}>
     {graficos && <BlocoEmJanela titulo="Gráficos" elemento={termo} icone={<ChartColumn size={20} aria-hidden="true" />}
       descricao="Evolução histórica, lexicometria, órbita de relacionamentos, frequências e relações e itens semelhantes — os que descrevem este item.">
       {graficos}
@@ -65,6 +66,11 @@ function BotoesDossie({ termo, graficos, trabalhos, orientados }: { termo: strin
     {orientados && <BlocoEmJanela titulo="Orientados" elemento={termo} icone={<UsersRound size={20} aria-hidden="true" />}
       descricao="Pessoas que este nome orientou ou coorientou, em qualquer coleção do acervo.">
       <Orientados key={orientados} termo={orientados} />
+    </BlocoEmJanela>}
+    {/* A `key` fecha a janela quando um autor clicado lá dentro leva a outro dossiê. */}
+    {capes && <BlocoEmJanela key={termo} titulo="Produção declarada à CAPES" elemento={termo} icone={<Library size={20} aria-hidden="true" />}
+      descricao={capes.descricao} precarregar={capes.precarregar}>
+      <Suspense fallback={<p className="text-sm text-slate-300">Abrindo a produção declarada à CAPES…</p>}>{capes.conteudo}</Suspense>
     </BlocoEmJanela>}
   </div>;
 }
@@ -94,7 +100,7 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
     if (!doc) return null;
     const pessoas = [
       ...doc.autores.map((nome) => ({ nome, tipo: 'Autor' as TipoBusca, icone: UserRound })),
-      ...(doc.orientador ? [{ nome: doc.orientador, tipo: 'Orientador' as TipoBusca, icone: GraduationCap }] : []),
+      ...(doc.orientador ? [{ nome: doc.orientador, tipo: 'Orientador' as TipoBusca, icone: IconeOrientador }] : []),
       ...doc.co_orientadores.map((nome) => ({ nome, tipo: 'Co-orientador' as TipoBusca, icone: Handshake })),
     ];
     return <><section className="space-y-4" aria-label="Resumo e fonte do trabalho">
@@ -130,11 +136,16 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
           </section>}
         </div>
       </Card>
-      {/* A ponte só cobre a pós-graduação: TCC nunca tem tese na CAPES. */}
-      {producaoCapes && doc.url && !tcc.includes(doc.programa_origem) && <Suspense fallback={abrindoProducao}><ProducaoDaTese key={doc.url} config={producaoCapes} url={doc.url} /></Suspense>}
-    </section><BotoesDossie termo={docs[0]?.titulo || termo} graficos={graficos} />{analises}</>;
+    </section><BotoesDossie termo={docs[0]?.titulo || termo} graficos={graficos}
+      // A ponte só cobre a pós-graduação: TCC nunca tem tese na CAPES.
+      capes={!!producaoCapes && !!doc.url && !tcc.includes(doc.programa_origem) && {
+        descricao: 'Artigos, anais, livros e capítulos que um programa declarou à CAPES, de 2017 a 2024, como ligados a este trabalho.',
+        precarregar: precarregarDaTese,
+        conteudo: <ProducaoDaTese key={doc.url} config={producaoCapes} url={doc.url} />,
+      }} />{analises}</>;
   }
   const ehPapel = (PAPEIS_PESSOA as readonly string[]).includes(tipo);
+  const urlsOrientadas = docs.filter((d) => d.orientador === termo && d.url && !tcc.includes(d.programa_origem)).map((d) => d.url);
   return <section className="space-y-5" aria-label={`Trabalhos e relações de ${termo}`}>
     {tipo === 'Pessoa' && papeis.length > 0 && <section className="card space-y-3" aria-label="Papéis no recorte">
       <div className="flex items-center gap-2"><h3 className="text-base font-semibold">Papéis no recorte</h3><Dica rotulo="Como ler: papéis no recorte"><p>Os trabalhos associados reúnem todos os papéis. Abra um papel para ver só a parte dele. Um mesmo trabalho pode contar em mais de um papel.</p></Dica></div>
@@ -156,10 +167,13 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
         </li>)}
       </ul>
     </Kpi></div>
-    {/* Só o papel de orientador: a ponte confirma o orientador da CAPES, nunca o coorientador. */}
-    {tipo === 'Orientador' && producaoCapes && <Suspense fallback={abrindoProducao}><ProducaoDoOrientador config={producaoCapes}
-      urls={docs.filter((d) => d.orientador === termo && d.url && !tcc.includes(d.programa_origem)).map((d) => d.url)} /></Suspense>}
-    <BotoesDossie termo={termo} graficos={graficos} trabalhos={{ docs, termo }} orientados={ehPapel || tipo === 'Pessoa' ? termo : undefined} />
+    <BotoesDossie termo={termo} graficos={graficos} trabalhos={{ docs, termo }} orientados={ehPapel || tipo === 'Pessoa' ? termo : undefined}
+      // Só o papel de orientador: a ponte confirma o orientador da CAPES, nunca o coorientador.
+      capes={(tipo === 'Orientador' || (tipo === 'Pessoa' && urlsOrientadas.length > 0)) && !!producaoCapes && {
+        descricao: 'Artigos, anais, livros e capítulos declarados à CAPES, de 2017 a 2024, com esta pessoa na autoria.',
+        precarregar: precarregarDoOrientador,
+        conteudo: <ProducaoDoOrientador config={producaoCapes} urls={urlsOrientadas} />,
+      }} />
     {analises}
   </section>;
 }
@@ -212,7 +226,7 @@ function Orientados({ termo }: { termo: string }) {
       const catalogo = await queryClient.fetchQuery({ queryKey: ['indice-busca'], queryFn: ({ signal }) => carregarIndiceBusca(signal), staleTime: Infinity });
       const item = itemDoAcervo(catalogo, 'Autor', nome);
       if (!item) throw new Error('o nome não aparece como autor no catálogo do acervo.');
-      abrirEscolhaDoAcervo({ itens: [item], colecoes: [] });
+      abrirEscolhaDoAcervo({ itens: [itemInteiro(catalogo, item)], colecoes: [] });
     } catch (e) {
       setAbrindo({ nome, erro: e instanceof Error ? e.message : String(e) });
     }
@@ -254,7 +268,7 @@ function Orientados({ termo }: { termo: string }) {
         { chave: 'nome', rotulo: 'Pessoa', render: (l) => {
           const nome = String(l.nome);
           return <BotaoEntidade tipo="Pessoa" nome={nome} onClick={() => void abrir(nome)} icone={ehOrientador(nome)
-            ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-eco-action/20 text-eco-action" title="Também orientador ou coorientador"><GraduationCap size={15} aria-hidden="true" /><span className="sr-only">Também orientador ou coorientador:</span></span>
+            ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-eco-action/20 text-eco-action" title="Também orientador ou coorientador"><IconeOrientador size={18} aria-hidden="true" /><span className="sr-only">Também orientador ou coorientador:</span></span>
             : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-eco-accent/10 text-eco-accent"><UserRound size={14} aria-hidden="true" /></span>} />;
         } },
         { chave: 'relacao', rotulo: 'Relação (trabalhos)' },

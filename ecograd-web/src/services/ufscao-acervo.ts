@@ -69,6 +69,9 @@ export interface RespostaAcervo {
   semSignificado?: boolean;
   /** Leitura de todos os resumos do tema, quando o usuário pediu e pagou por ela (fase C). */
   aprofundamento?: Aprofundamento;
+  /** Quem escreveu a resposta, e o voto que ela recebeu. */
+  modelo?: string;
+  voto?: 'boa' | 'ruim';
 }
 
 /** O dicionário muda só com o esquema: uma leitura por sessão. */
@@ -144,8 +147,9 @@ export async function perguntarAoAcervo(
 
   aoMudarEtapa('escrevendo');
   const resposta = promptResposta(pergunta, plano, dados, erroSql, panorama, erroPanorama, turnos, indiceAtrasado);
-  const texto = await escreverSintese(config, resposta.sistema, resposta.mensagem, aoEscrever, signal, 'responder');
-  return { id: Date.now(), pergunta, plano, dados, erroSql, panorama, erroPanorama, texto, planoImprovisado, semSignificado };
+  let modelo: string | undefined;
+  const texto = await escreverSintese(config, resposta.sistema, resposta.mensagem, aoEscrever, signal, 'responder', (m) => { modelo = m; });
+  return { id: Date.now(), pergunta, plano, dados, erroSql, panorama, erroPanorama, texto, modelo, planoImprovisado, semSignificado };
 }
 
 /**
@@ -194,7 +198,7 @@ export async function aprofundarTema(
   config: ConfigIA, pergunta: string, panorama: Panorama, preparo: PreparoAprofundamento,
   turnos: readonly Turno[], aoProgredir: (feitos: number, lotes: number) => void,
   aoEscrever: (texto: string) => void, signal: AbortSignal,
-): Promise<string> {
+): Promise<{ texto: string; modelo?: string }> {
   const total = preparo.plano.lotes.length;
   if (!total) throw new Error('Nenhuma obra do tema tem resumo utilizável para ler.');
   const notas: string[] = new Array(total).fill('');
@@ -220,7 +224,9 @@ export async function aprofundarTema(
     };
     await Promise.all(Array.from({ length: Math.min(LOTES_SIMULTANEOS, total) }, trabalhador));
     const { sistema, mensagem } = promptReducaoDoTema(pergunta, panorama, preparo.leitura, preparo.obras, notas, turnos);
-    return await escreverSintese(config, sistema, mensagem, aoEscrever, controle.signal);
+    let modelo: string | undefined;
+    const texto = await escreverSintese(config, sistema, mensagem, aoEscrever, controle.signal, undefined, (m) => { modelo = m; });
+    return { texto, modelo };
   } finally {
     signal.removeEventListener('abort', parar);
   }

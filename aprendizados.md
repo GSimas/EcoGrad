@@ -1533,3 +1533,74 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   `medir-bundle.mjs --dist`, e no `medir-desempenho.mjs` o trabalho por interação, `ateRender`/`estiloLayout` dos
   quadros longos e `--perfil-n`.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Dashboard com panorama, pessoa inteira pela Home e indicadores da CAPES
+
+- **"Carregar tudo do acervo sobre a pessoa" aparecia porque a Home escolhia um papel, não a pessoa.** O índice
+  guarda Autor, Orientador e Co-orientador como itens separados, e cada um carregava só os registros daquele papel.
+  Agora é uma linha por pessoa, com todos os papéis e coleções. **Lição:** o que a pessoa escolhe na tela tem de ser
+  a entidade, não a linha do banco.
+- **Panorama textual é conta, não IA:** `panorama-recorte.ts` monta as frases pela contagem do recorte. No texto
+  unificado o item maior domina; por isso cada item também tem o seu, recolhível.
+- **Gráfico e tabela no mesmo cartão precisam da mesma altura declarada** (`mesmaAltura`, `alturaDoCorpo`), senão a
+  troca empurra o vizinho da grade.
+
+## 2026-12-17 · UFSCão com habilidades, tabelas, gráficos e Mermaid
+
+- **`mermaid@latest` era a 13.0.0, publicada na véspera, com outra API de configuração.** Ficou a 12.4.1, última da
+  linha anterior. **Lição:** conferir a data da versão antes de aceitar o `latest` de uma major.
+- **Mermaid pesa (154 kB gzip, mais um pedaço por tipo de diagrama) e só desce quando há diagrama.** O JS inicial não
+  o contém. Na primeira vez em desenvolvimento o Vite otimiza a dependência e recarrega a página sozinho.
+- **As cores do mapa mental vêm de `cScale*` e `git0`, não de `primaryColor`:** sem elas as ligações somem no escuro.
+- **`[12]` dentro do JSON de um gráfico era lido como citação inválida.** A conferência de citações agora ignora os
+  blocos, e o leitor de tela ouve "Gráfico: título" em vez do código.
+- **Resposta longa sumia do histórico.** O corte por caracteres descartava a última resposta inteira quando ela não
+  cabia; agora vai cortada, junto da pergunta dela.
+- **O dossiê do recorte (69 mil caracteres em Direito) quase não cabia no pedido da cortesia.** Nela o catálogo cai de
+  120 para 40 trabalhos (41 mil). **Lição:** ao enriquecer um prompt, medir no maior recorte e no caminho com teto.
+- **O primeiro pedido de um tema amplo ainda pode dar 500 pelo teto de 3 s do banco com cache frio** ("gestão do
+  conhecimento" falhou nas duas tentativas do app e passou logo depois: 2,5 s, e 0,2 s com o cache quente). Não mudou aqui.
+- Dependências novas: `mermaid ^12.4.1`. Tabelas novas: nenhuma. Função SQL nova: `producao_indicadores`,
+  aplicada no Supabase em 17/12/2026 (migration `adr007_producao_indicadores`).
+
+## 2026-12-17 · Indicadores da CAPES no banco e produção em janela no Motor de Busca
+
+- **Tempo no PGlite não prevê o do Supabase.** Os 86 programas juntos davam 1,96 s local; em produção passam de 3 s
+  (erro 57014). O banco tem 3,5 MB de `work_mem`: a consulta ia para o disco e fazia 1,2 milhão de leituras em laço
+  aninhado, porque o planejador estima poucas linhas para `= any(parâmetro)`. Com `work_mem` de 32 MB e
+  `enable_nestloop = off` na própria função, 1,8 s. **Lição:** medir o maior recorte no banco de verdade, com
+  `begin read only` e `explain analyze`, antes de dar por pronta uma função que soma tudo.
+- **O planejador desce o filtro para dentro da subconsulta** e refaz a limpeza do nome linha a linha; `offset 0` impede.
+- **Comparar versões de uma função exige os mesmos dados.** Os CSVs locais eram de outra carga (81.066 obras contra
+  81.134) e pareciam mostrar erro na versão nova. As duas rodando no mesmo banco deram 127 casos iguais.
+- No dossiê, a `key` do bloco é o termo: clicar num coautor dentro da janela abre a pessoa e fecha a janela.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations: `adr007_producao_indicadores` e
+  `adr007_producao_indicadores_tempo` (a correção de tempo: 1,8 s com os 84 programas, pela API pública).
+
+## 2026-12-17 · Rodapé das respostas do UFSCão, feedback e diagramas com erro de escrita
+
+- **`section 1976–1989 : Fundação` derruba a linha do tempo do Mermaid** ("reading 'events'"): em `timeline`, o título
+  da seção não aceita dois-pontos. Também falham rótulos de fluxograma com parênteses e sem aspas. `consertarMermaid`
+  corrige os dois antes de desenhar, e a instrução ao modelo mostra a forma certa. **Lição:** erro de sintaxe previsível
+  de modelo se conserta no código; a instrução só diminui a frequência.
+- **Guardar campos extras na mensagem quebra o envio:** provedores recusam campos desconhecidos. `requisicaoChat` manda
+  só `role` e `content`.
+- **O modelo pedido não é sempre o que respondeu** (`openrouter/free` sorteia). O rótulo vem do `model` do stream.
+- **No Supabase, tabela nova em `public` nasce com todos os privilégios para `anon`.** RLS barra as linhas, mas o
+  `revoke all` é o que fecha a porta; o teste imita esse padrão no PGlite.
+- **O navegador embutido lista vozes, mas encerra a fala sem falar e sem erro.** Sem `onstart` antes do fim, a tela
+  avisa. Tabela em voz alta precisa de separador entre as células, ou "A" e "B" viram "AB".
+- **O navegador embutido congela o relógio das animações entre capturas.** O Radix só desmonta a lista do `Select` no
+  fim de `eco-pop-out`; com a animação parada em 0 ms, a janela fica sem receber cliques e o texto cai no campo de trás.
+  Esperar não adianta. **Lição:** antes de culpar o foco, ver `getAnimations()`; uma captura de tela faz o relógio andar.
+- Dependências novas: nenhuma. Tabela nova: `feedback_ufscao`; função nova: `enviar_feedback` (`indice/feedback.sql`),
+  aplicadas no Supabase em 17/12/2026 (migration `adr004_e11_feedback_ufscao`). Pela API pública: a função responde,
+  a leitura da tabela dá 401. Para testar o envio sem deixar registro: `begin; set local role anon; …; rollback`.
+
+## 2026-12-17 · UFSCão abre na mensagem mais recente
+
+- **Rolar até o fim uma vez, ao abrir, não basta:** diagramas e gráficos chegam depois e empurram o fim. `useAbrirNoFim`
+  acompanha o crescimento do conteúdo até o primeiro gesto do leitor; depois disso, não mexe na rolagem.
+- **Abrir no fim escondia o Fechar do chat do acervo**, cujo cabeçalho rolava com a conversa: passou a ser fixo.
+- Conversa vazia continua abrindo no topo, para o aviso sobre IA ser lido.
+- Dependências, tabelas e migrations novas nesta parte: nenhuma.

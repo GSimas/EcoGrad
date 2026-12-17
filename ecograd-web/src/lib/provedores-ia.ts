@@ -32,6 +32,16 @@ export const configCortesia = (): ConfigIA => ({ provedor: CORTESIA.id, modelo: 
 
 export const provedorPorId = (id: string) => (id === CORTESIA.id ? CORTESIA : PROVEDORES.find((p) => p.id === id) ?? PROVEDORES[PROVEDORES.length - 1]);
 
+/**
+ * Quem escreveu a resposta, para mostrar embaixo dela. `real` é o modelo que o provedor diz ter usado: no roteador
+ * do OpenRouter, e em nome que aponta para uma versão datada, ele não é o que foi configurado.
+ */
+export function rotuloDoModelo(c: ConfigIA, real?: string): string {
+  const modelo = (real || c.modelo).trim().slice(0, 120);
+  if (ehCortesia(c)) return `DeepSeek · ${modelo} (cortesia do Sabemos)`;
+  return c.provedor === 'personalizado' ? modelo : `${provedorPorId(c.provedor).nome} · ${modelo}`;
+}
+
 // Modelos que aceitam o fallback automático do servidor quando o classificador recusa a solicitação.
 const FALLBACK_ANTHROPIC = new Set(['claude-opus-5', 'claude-fable-5-1']);
 
@@ -49,7 +59,9 @@ export function validarConfigIA(c: ConfigIA): string | null {
 }
 
 /** Monta a chamada direta do navegador ao provedor: a chave nunca passa pelos servidores do Sabemos. */
-export function requisicaoChat(c: ConfigIA, sistema: string, mensagens: readonly ChatMessage[], etapa?: EtapaIA): { url: string; init: RequestInit } {
+export function requisicaoChat(c: ConfigIA, sistema: string, conversa: readonly ChatMessage[], etapa?: EtapaIA): { url: string; init: RequestInit } {
+  // Só papel e texto: o modelo e o voto são da tela, e há provedor que recusa campo que não conhece.
+  const mensagens = conversa.map(({ role, content }) => ({ role, content }));
   const base = c.baseUrl.trim().replace(/\/+$/, '');
   const modelo = c.modelo.trim(), chave = c.chave.trim();
   const post = (headers: Record<string, string>, body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
@@ -84,16 +96,22 @@ export function requisicaoChat(c: ConfigIA, sistema: string, mensagens: readonly
   return { url: `${base}/chat/completions`, init: post({ Authorization: `Bearer ${chave}` }, { model: modelo, stream: true, messages: [{ role: 'system', content: sistema }, ...mensagens] }) };
 }
 
+/** O provedor parou no teto de saída dele, e não porque a resposta acabou: dá para continuar. */
+export class RespostaCortada extends Error {}
+const MOTIVOS_DE_CORTE = new Set(['length', 'max_tokens', 'MAX_TOKENS']);
+
 /** SSE de cada formato. O fim da conexão nunca conta como sucesso sem confirmação explícita do provedor. */
-export async function lerStreamChat(body: ReadableStream<Uint8Array>, formato: FormatoApi, onTexto: (texto: string) => void, signal: AbortSignal) {
+export async function lerStreamChat(body: ReadableStream<Uint8Array>, formato: FormatoApi, onTexto: (texto: string) => void, signal: AbortSignal, onModelo?: (modelo: string) => void) {
   const reader = body.getReader(); const decoder = new TextDecoder(); let buffer = '', fim = false;
   const texto = (t: unknown) => { if (typeof t === 'string' && t && !fim) onTexto(t); };
-  const parcial = (motivo: unknown) => new Error(`Resposta parcial: finalização ${String(motivo)}.`);
+  const parcial = (motivo: unknown) => new (MOTIVOS_DE_CORTE.has(String(motivo)) ? RespostaCortada : Error)(`Resposta parcial: finalização ${String(motivo)}.`);
   const linha = (l: string) => {
     if (!l.startsWith('data:')) return;
     const raw = l.slice(5).trim(); if (!raw || raw === '[DONE]') return;
     const e = JSON.parse(raw);
     if (e.error) throw new Error(e.error.message || 'O provedor retornou um erro durante a resposta.');
+    const modelo = formato === 'anthropic' ? e.message?.model : formato === 'google' ? e.modelVersion : e.model;
+    if (typeof modelo === 'string' && modelo) onModelo?.(modelo);
     if (formato === 'anthropic') {
       if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') texto(e.delta.text);
       const motivo = e.type === 'message_delta' ? e.delta?.stop_reason : undefined;

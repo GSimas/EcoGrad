@@ -81,7 +81,7 @@ export function RecorteAtivo({ compacto = false }: { compacto?: boolean }) {
         Tudo nesta página descreve apenas {plural(docs, 'documento', 'documentos')} de {plural(itens.length, 'item escolhido', 'itens escolhidos')} na busca
         {colecoes > 0 && (origem === 'indice'
           ? <> — servidos pelo índice do acervo, das {plural(colecoes, 'coleção', 'coleções')} em que aparecem, sem baixá-las inteiras</>
-          : <> — e não {plural(colecoes, 'a coleção inteira', 'as coleções inteiras')} que precisaram ser baixadas para alcançá-los</>)}.
+          : <> — e não {plural(colecoes, 'coleção inteira', 'coleções inteiras')} que precisaram ser baixadas para alcançá-los</>)}.
       </p>
       {aviso}
       <ul className="mt-2 flex flex-wrap gap-1.5">

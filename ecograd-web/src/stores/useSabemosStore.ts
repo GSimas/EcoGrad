@@ -28,6 +28,10 @@ export interface Conversa {
   parciaisAnteriores?: string[];
   entrada: string;
   parcial: string;
+  /** Quem escreveu (ou está escrevendo) o `parcial`. */
+  modeloParcial?: string;
+  /** A resposta sendo refeita no lugar dela, e o texto novo até aqui. Só vale durante o `streaming`. */
+  refazendo?: { indice: number; texto: string };
   streaming: boolean;
   erro: string | null;
   contexto: string;

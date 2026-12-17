@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Library, Users } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
+import { useSessionField } from '@/hooks/useSessionField';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
 import { hashesPublicados, NOTA_AUTORES_NO_SABEMOS, resumoPorTipo, type Consulta, type TipoObra } from '@/lib/producao-tese';
 import {
@@ -57,6 +58,15 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
   </Card>;
 }
 
+/** As pessoas do recorte que a ponte não achou (nenhum dos nomes delas voltou em `achadas`): ditas, e não sumidas. */
+export function SemLigacao({ pessoas, achadas }: { pessoas: readonly PessoaDoRecorte[]; achadas: readonly string[] }) {
+  const chaves = new Set(achadas.map((a) => a.trim().toLowerCase()));
+  const fora = pessoas.filter((p) => !p.nomes.some((x) => chaves.has(x.trim().toLowerCase()))).map((p) => p.nome);
+  return fora.length > 0 && <p className="text-sm text-slate-300">
+    Sem ligação com a CAPES: {listaDeNomes(fora)}. Nenhuma tese ou dissertação do RI liga {fora.length === 1 ? 'esta pessoa' : 'estas pessoas'} a um código da CAPES, então a produção {fora.length === 1 ? 'dela' : 'delas'} não aparece aqui.
+  </p>;
+}
+
 /**
  * Produção declarada à CAPES das pessoas escolhidas no recorte (pedido do dono, 17/12/2026): só as obras em que
  * alguma delas é autora, declaradas por qualquer programa. A pessoa chega ao código da CAPES pela ponte das pessoas,
@@ -66,14 +76,6 @@ export function ProducaoDasPessoas({ config, pessoas }: { config: ConfigIndice; 
   const nomes = pessoas.flatMap((p) => p.nomes);
   const chave = ['producao-das-pessoas', nomes.join('\u0001')] as const;
   const quem = listaDeNomes(pessoas.map((p) => p.nome));
-  // Quem a ponte não achou: nenhum dos nomes da pessoa voltou em `pessoas` da resposta.
-  const semLigacaoNa = (base: PaginaDasPessoas) => {
-    const achadas = new Set(base.pessoas.map((a) => a.trim().toLowerCase()));
-    const fora = pessoas.filter((p) => !p.nomes.some((x) => achadas.has(x.trim().toLowerCase()))).map((p) => p.nome);
-    return fora.length > 0 && <p className="text-sm text-slate-300">
-      Sem ligação com a CAPES: {listaDeNomes(fora)}. Nenhuma tese ou dissertação do RI liga {fora.length === 1 ? 'esta pessoa' : 'estas pessoas'} a um código da CAPES, então a produção {fora.length === 1 ? 'dela' : 'delas'} não aparece aqui.
-    </p>;
-  };
 
   return <Card className="space-y-4">
     <header className="flex items-start gap-3">
@@ -85,7 +87,7 @@ export function ProducaoDasPessoas({ config, pessoas }: { config: ConfigIndice; 
         <p className="text-sm text-slate-400">Produção declarada à CAPES {pessoas.length === 1 ? 'da pessoa do recorte' : `das ${pessoas.length} pessoas do recorte`}</p>
       </div>
     </header>
-    <ProducaoPaginada chave={chave} antes={semLigacaoNa} buscar={async (tipo, pagina, signal) =>
+    <ProducaoPaginada chave={chave} antes={(base: PaginaDasPessoas) => <SemLigacao pessoas={pessoas} achadas={base.pessoas} />} buscar={async (tipo, pagina, signal) =>
       buscarPaginaDasPessoas(config, nomes, tipo, pagina, await hashesPublicados(signal), signal)}
       vazio={`Nenhuma produção declarada à CAPES de 2017 a 2024 ligada a ${pessoas.length === 1 ? 'esta pessoa' : 'estas pessoas'}.`}
       falha={`Isso não quer dizer que ${pessoas.length === 1 ? 'a pessoa não tenha' : 'as pessoas não tenham'} produção.`} />
@@ -105,8 +107,9 @@ function ProducaoPaginada<P extends PaginaDoPrograma>({ chave, buscar, vazio, fa
   vazio: string;
   falha: string;
 }): ReactNode {
-  const [tipo, setTipo] = useState<TipoObra | null>(null);
-  const [pagina, setPagina] = useState(0);
+  // Na sessão, para ir à aba dos indicadores e voltar à mesma página da lista.
+  const [tipo, setTipo] = useSessionField<TipoObra | null>(`${chave.join('.')}.tipo`, null);
+  const [pagina, setPagina] = useSessionField(`${chave.join('.')}.pagina`, 0);
   // O que mudou por último: a página troca só com esmaecimento, sem rolar nem deslizar; o tipo, como antes.
   const [mudanca, setMudanca] = useState<'tipo' | 'pagina'>('tipo');
   // Na troca de página a rolagem fica presa ao fundo: guarda a distância até o fim do rolador no clique e a

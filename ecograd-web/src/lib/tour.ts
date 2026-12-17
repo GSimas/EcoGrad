@@ -63,7 +63,7 @@ const PASSOS: readonly PassoTour[] = [
     id: 'indicadores',
     alvo: '[aria-label="Indicadores do recorte"]',
     titulo: 'Os números contam o recorte, não a universidade',
-    texto: 'Cada cartão descreve o que você carregou — role com a roda do mouse ou use as setas para ver todos. Autores, Orientadores e Palavras-chave contam nomes distintos, não pessoas: homônimos viram um nome só e grafias diferentes contam separado. O ⓘ de cada cartão diz exatamente o que entra na conta.',
+    texto: 'Cada cartão descreve o que você carregou, e o gráfico ao lado mostra o mesmo recorte ano a ano. Autores, Orientadores e Palavras-chave contam nomes distintos, não pessoas: homônimos viram um nome só e grafias diferentes contam separado. O ⓘ de cada cartão diz exatamente o que entra na conta.',
   },
   {
     id: 'cobertura',

@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Book, BookOpenText, ExternalLink, Layers, Library, Newspaper, Presentation, type LucideIcon } from 'lucide-react';
-import { Card, Dica } from '@/components/ui/primitives';
+import { AlertTriangle, Book, BookOpenText, ExternalLink, Layers, Newspaper, Presentation, type LucideIcon } from 'lucide-react';
+import { CabecalhoBloco } from '@/components/ui/BlocoEmJanela';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
 import {
   anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, hashesPublicados, NOTA_AUTORES_NO_SABEMOS, papelDoAutor,
@@ -31,19 +31,14 @@ export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: str
     staleTime: Infinity,
     retry: false,
   });
-  return <Card className="space-y-4">
-    <header className="flex items-start gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
-      <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">Produção declarada à CAPES</h3>
-        <Dica rotulo="Como ler: produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese ou dissertação. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p><p>{NOTA_AUTORES_NO_SABEMOS}</p></Dica>
-      </div>
-    </header>
+  return <div className="space-y-4">
+    <CabecalhoBloco titulo="Produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese ou dissertação. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p><p>{NOTA_AUTORES_NO_SABEMOS}</p></CabecalhoBloco>
     <div aria-live="polite">
       {consulta.isError ? <p className="text-sm text-slate-300">Não foi possível consultar a produção declarada à CAPES agora ({consulta.error.message}). Isso não quer dizer que o trabalho não tenha produção.<TentarNovamente consulta={consulta} /></p>
         : !consulta.data ? <p className="text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>
         : <Conteudo producao={consulta.data} />}
     </div>
-  </Card>;
+  </div>;
 }
 
 /** Repete a consulta que falhou. */
@@ -139,7 +134,7 @@ function NomeDoAutor({ autor }: { autor: AutorDeclarado }) {
     : autor.nome}{papel && ` (${papel})`}</>;
 }
 
-function LinkExterno({ href, children }: { href: string; children: ReactNode }) {
+export function LinkExterno({ href, children }: { href: string; children: ReactNode }) {
   return <a className="inline-flex min-h-11 min-w-0 items-center gap-1 text-xs text-eco-accent underline-offset-2 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
     <span className="min-w-0 break-words">{children}</span><ExternalLink size={13} className="shrink-0" aria-hidden="true" /><span className="sr-only"> (nova aba)</span>
   </a>;

@@ -5,11 +5,20 @@
  * Importa por caminho relativo: os testes compilam com um tsconfig próprio que
  * não resolve o atalho `@/`.
  */
+import { REGRA_HABILIDADES } from './ufscao-habilidades';
 import { PERSONA_UFSCAO, REGRA_MARCAS, REGRAS_DE_SEGURANCA, cercarDadosDoAcervo } from './guardrails';
 import { chaveBusca, termosBusca } from './utils';
 
 export interface DocenteResumo { nome: string; total: number; temas: string[] }
-export interface ItemCatalogo { titulo: string; autores: string[]; orientador: string; macrotema: string; conceitos: string[]; url?: string }
+export interface ItemCatalogo { titulo: string; autores: string[]; orientador: string; macrotema: string; conceitos: string[]; url?: string; ano?: number | null; nivel?: string }
+/** Contagens sobre TODOS os registros do recorte: sem elas, um gráfico sairia da amostra de títulos. */
+export interface ContagensDoRecorte {
+  /** Ano → registros por tipo de trabalho. */
+  porAno: Array<[number, Record<string, number>]>;
+  semAno: number;
+  porMacrotema: Array<[string, number]>;
+  porPalavra: Array<[string, number]>;
+}
 export interface DossieConsultor {
   nomePrograma: string;
   totalDocumentos: number;
@@ -21,6 +30,7 @@ export interface DossieConsultor {
   principaisConceitos: string[];
   docentes: DocenteResumo[];
   catalogo: ItemCatalogo[];
+  contagens?: ContagensDoRecorte;
 }
 
 /**
@@ -33,6 +43,8 @@ export interface DossieConsultor {
  * prompt declara os dois números para o modelo não confundir recorte com base.
  */
 export const MAX_CATALOGO = 120;
+/** Na cortesia quem paga é o projeto, e o pedido inteiro tem teto: um recorte grande não passava. */
+export const MAX_CATALOGO_CORTESIA = 40;
 export const MAX_DOCENTES = 40;
 /** Termos curtos e palavras de ligação casariam com tudo. */
 const VAZIAS = new Set(['para', 'como', 'quais', 'quem', 'sobre', 'entre', 'mais', 'pode', 'essa', 'esse', 'isso', 'meu', 'minha', 'qual', 'onde', 'quando', 'porque', 'ainda', 'tambem', 'todos', 'toda', 'todas', 'trabalho', 'trabalhos', 'tese', 'teses', 'dissertacao', 'dissertacoes', 'professor', 'professores', 'orientador', 'orientadores', 'pesquisa', 'pesquisar', 'area', 'tema', 'temas']);
@@ -83,7 +95,7 @@ export function selecionarDocentes(docentes: readonly DocenteResumo[], pergunta:
   return [...casam, ...resto].slice(0, limite);
 }
 
-function montarDossie(d: DossieConsultor, pergunta: string): string {
+function montarDossie(d: DossieConsultor, pergunta: string, maxCatalogo: number): string {
   let ctx = `=== DOSSIÊ INSTITUCIONAL: ${d.nomePrograma.toUpperCase()} ===\n`;
   ctx += `Registros na seleção local: ${d.totalDocumentos}\n`;
   ctx += `Perfis agregados de orientadores fornecidos: ${d.docentes.length} (zero significa ausência desses perfis no contexto, não ausência de orientadores ou vínculo ativo)\n\n`;
@@ -95,13 +107,20 @@ function montarDossie(d: DossieConsultor, pergunta: string): string {
 
   ctx += 'Nenhuma contagem deste dossiê informa atividade atual, credenciamento ou disponibilidade de vagas. Campos e listas vazios são informação ausente, não evidência negativa.\n';
 
+  if (d.contagens) {
+    const pares = (p: Array<[string, number]>) => p.map(([k, v]) => `${k}: ${v}`).join('; ') || 'nenhum';
+    ctx += '--- CONTAGENS (apuradas sobre TODOS os registros do recorte, e não sobre a lista de trabalhos abaixo; a unidade é registro) ---\n';
+    ctx += `Por ano e tipo: ${d.contagens.porAno.map(([ano, tipos]) => `${ano} (${Object.entries(tipos).map(([t, n]) => `${t} ${n}`).join(', ')})`).join('; ')}. Sem ano: ${d.contagens.semAno}. Os últimos anos ainda estão em coleta: não são queda.\n`;
+    ctx += cercarDadosDoAcervo(`Por macrotema: ${pares(d.contagens.porMacrotema)}\nPalavras-chave mais frequentes: ${pares(d.contagens.porPalavra)}`) + '\n\n';
+  }
+
   const docentes = selecionarDocentes(d.docentes, pergunta);
   ctx += `--- PERFIL DE ORIENTAÇÃO (${docentes.length} de ${d.docentes.length} orientadores, escolhidos pela pergunta atual) ---\n`;
   for (const doc of docentes) {
     ctx += `- ${doc.nome} | ${doc.total} orientações | temas: ${doc.temas.join(', ')}\n`;
   }
 
-  const { itens, relevantes, total } = selecionarCatalogo(d.catalogo, pergunta);
+  const { itens, relevantes, total } = selecionarCatalogo(d.catalogo, pergunta, maxCatalogo);
   ctx += `\n--- TRABALHOS (${itens.length} de ${total} registros do recorte carregado) ---\n`;
   ctx += relevantes > 0
     ? `Os ${Math.min(relevantes, itens.length)} primeiros casam com a pergunta atual (de ${relevantes} que casam no recorte); os demais são amostra espaçada do restante. Não conclua que um trabalho ausente não existe: a lista é seleção, não a base inteira.\n`
@@ -109,7 +128,7 @@ function montarDossie(d: DossieConsultor, pergunta: string): string {
   const linhas = itens.map((item) => {
     const pks = item.conceitos.slice(0, 4).join(', ');
     const link = item.url ? ` | L: ${item.url}` : '';
-    return `T: ${item.titulo} | A: ${item.autores[0] ?? ''} | O: ${item.orientador} | M: ${item.macrotema} | C: ${pks}${link}`;
+    return `T: ${item.titulo} |${item.ano ? ` Ano: ${item.ano} |` : ''}${item.nivel ? ` Tipo: ${item.nivel} |` : ''} A: ${item.autores[0] ?? ''} | O: ${item.orientador} | M: ${item.macrotema} | C: ${pks}${link}`;
   });
   // Título e palavra-chave vieram do depósito no repositório, sem revisão pensando
   // em modelo de linguagem: entram cercados, como dado.
@@ -118,7 +137,7 @@ function montarDossie(d: DossieConsultor, pergunta: string): string {
   return ctx;
 }
 
-export function promptConsultor(d: DossieConsultor, pergunta = '', turnosHerdados = 0): string {
+export function promptConsultor(d: DossieConsultor, pergunta = '', turnosHerdados = 0, maxCatalogo = MAX_CATALOGO): string {
   return `
 ${PERSONA_UFSCAO}
 
@@ -127,7 +146,7 @@ Nesta tela você é também analista de inteligência de redes, sobre o(s) progr
 ${REGRAS_DE_SEGURANCA}
 
 O QUE VOCÊ RECEBEU
-Um contexto parcial: até 1500 registros na ordem da seleção, estatísticas e perfis agregados. O catálogo pode conter TCCs. Não recebeu resumos nem texto integral. Não afirme cobertura completa nem qualidade científica a partir de centralidade. Jamais interprete zero perfis agregados como nenhum docente ativo identificado.
+Um contexto parcial: contagens do recorte inteiro, uma seleção de trabalhos e de orientadores, e estatísticas de rede. Número sobre o recorte sai das CONTAGENS e dos perfis; nunca conte a lista de trabalhos para dar um total. O catálogo pode conter TCCs. Não recebeu resumos nem texto integral. Não afirme cobertura completa nem qualidade científica a partir de centralidade. Jamais interprete zero perfis agregados como nenhum docente ativo identificado.
 
 SUA MISSÃO:
 1. Auxiliar futuros mestrandos e doutorandos a refinarem suas propostas de pesquisa.
@@ -141,6 +160,8 @@ REGRAS DE CONDUTA:
 ${REGRA_MARCAS}
 - Se a ideia de projeto do candidato fugir completamente do escopo do programa, seja honesto e diga que o programa pode não ser o melhor encaixe, ou sugira uma adaptação para os 'Principais Conceitos Pesquisados'.
 
+${REGRA_HABILIDADES}
+
 ${turnosHerdados > 0 ? `
 CONVERSA HERDADA DA TELA INICIAL:
 As primeiras ${turnosHerdados} trocas desta conversa vieram da tela inicial e foram respondidas sobre o ACERVO INTEIRO da UFSC, por um índice com o texto dos resumos. O dossiê abaixo é outro recorte: só as coleções que estão carregadas agora, e sem resumo.
@@ -149,6 +170,6 @@ As primeiras ${turnosHerdados} trocas desta conversa vieram da tela inicial e fo
 - Trabalho citado lá pode não estar no dossiê daqui. Se a resposta depende dele, diga que ele veio da conversa sobre o acervo inteiro e não está no recorte carregado.
 ` : ''}
 DOSSIÊ DE CONHECIMENTO (BASE DE DADOS):
-${montarDossie(d, pergunta)}
+${montarDossie(d, pergunta, maxCatalogo)}
 `;
 }

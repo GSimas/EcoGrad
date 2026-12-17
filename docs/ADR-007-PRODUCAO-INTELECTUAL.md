@@ -234,6 +234,15 @@ Cada etapa tem uma porta de medição antes da próxima.
    ponte das pessoas e devolve a mesma página de 20 de `producao_do_programa`, mais `pessoas`: os nomes que a ponte
    achou. Quem não está na ponte é dito na tela ("Sem ligação com a CAPES"), e não some calado. Recorte sem
    pessoas (só temas, documentos ou coleções) continua com a produção do programa e o aviso de que é a dele inteira.
+   **Abas "Indicadores" e "Trabalhos"** (17/12/2026, pedido do dono): `producao_indicadores(codigos, nomes)` soma no
+   banco, sobre a produção inteira (a lista vem de 20 em 20 e não serviria), e devolve cerca de 5 KB. Sem ranking de
+   pessoas e sem código de pessoa na resposta. **No banco desde 17/12/2026** (migrations
+   `adr007_producao_indicadores` e `adr007_producao_indicadores_tempo`; o corpo igual ao do arquivo por md5). A
+   primeira versão passava dos 3 s do papel anônimo com os 84 programas juntos. A segunda usa 32 MB de memória, sem
+   laço aninhado, e limpa o periódico uma vez por grafia: pela API pública, 0,2 a 0,4 s por programa ou pessoa,
+   1,2 s com 30 programas e 1,8 s com os 84. Resposta idêntica à da primeira em 127 casos locais.
+   **No Motor de Busca, também em janela** (17/12/2026, pedido do dono): nos dossiês de trabalho e de orientador a
+   produção deixou de ficar aberta na página; é um bloco do grupo "Aprofundar o dossiê", e a consulta só sai ao abrir.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
    **Primeira parte pronta em 16/12/2026, no ar desde o mesmo dia (PR 39):** as obras já declaradas

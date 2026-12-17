@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Aviso, Carregando } from '@/components/ui/primitives';
 import { Janela } from '@/components/layout/Janela';
-import { itemDoAcervo, termoDoAcervo } from '@/lib/busca-global';
+import { itemDoAcervo, itemInteiro, termoDoAcervo } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { abrirEscolhaDoAcervo, colecoesDaEscolha, recorteRemotoAtivo, type EscolhaAcervo } from '@/services/abrir-item';
 import { extrairMemesCompletos } from '@/lib/memetics';
@@ -74,7 +74,7 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
     if (alvo.tipo === 'Coleção') return alvo.catalogo ? { itens: [], colecoes: [{ nome: alvo.nome, catalogo: alvo.catalogo }] } : null;
     if (!indice) return null;
     const item = alvo.tipo === 'Termo' ? termoDoAcervo(indice, alvo.nome) : itemDoAcervo(indice, alvo.tipo, alvo.nome);
-    return item ? { itens: [item], colecoes: [] } : null;
+    return item ? { itens: [itemInteiro(indice, item)], colecoes: [] } : null;
   }, [alvo, ehColecao, indice]);
 
   // Sempre todas as coleções do item; pelo índice (ADR 005), sem baixá-las inteiras.

@@ -11,18 +11,18 @@ const ECHARTS = preguicoso(() => import('./EChartsCanvas').then((m) => m.default
 const ECHARTS_GL = preguicoso(() => import('./EChartsCanvas3D').then((m) => m.default));
 import type { EChartsOption } from 'echarts';
 import { useSessionField } from '@/hooks/useSessionField';
-import { Tabela, type LeituraDados } from './Tabela';
+import { NOTA_EXPORTACAO, NOTA_FILTROS, Tabela, type LeituraDados } from './Tabela';
 import { baixarGraficoECharts, ehExportavel, type FormatoImagem } from '@/lib/exportar-imagem';
 import { BaixarImagem } from './BaixarImagem';
 import { Dica } from './primitives';
 import { useEmJanela } from './contexto-janela';
-import { TEMA_GRAFICO } from '@/lib/tema-grafico';
+import { numeroDoEixo, TEMA_GRAFICO } from '@/lib/tema-grafico';
 import { useCelular } from '@/hooks/useCelular';
 
 // Os tokens moram em `lib/tema-grafico`, para que os construtores de opção
 // puros possam usá-los sem depender de um componente. Reexportados aqui
 // porque metade da aplicação já os importa deste módulo.
-export { TEMA_GRAFICO, CORES_QUADRANTE } from '@/lib/tema-grafico';
+export { TEMA_GRAFICO, CORES_QUADRANTE, LEGENDA_NO_TOPO, numeroDoEixo } from '@/lib/tema-grafico';
 
 export function Grafico({
   option,
@@ -36,6 +36,7 @@ export function Grafico({
   tridimensional = false,
   descricaoEmDica: descricaoEmDicaPedida,
   dicaExtra,
+  mesmaAltura = false,
 }: {
   option: EChartsOption;
   leitura: LeituraDados;
@@ -64,6 +65,8 @@ export function Grafico({
   descricaoEmDica?: boolean;
   /** Instruções a mais, na mesma dica da descrição (só com `descricaoEmDica`). */
   dicaExtra?: ReactNode;
+  /** A tabela ocupa a altura do gráfico e rola por dentro: trocar de vista não muda o tamanho do bloco. */
+  mesmaAltura?: boolean;
 }) {
   const { claro, reduzir, estilo } = useAparencia();
   const cristal = estilo === 'cristal';
@@ -125,14 +128,14 @@ export function Grafico({
   return (
     <section className="min-w-0 space-y-3" aria-label={leitura.titulo}>
       {descricaoEmDica && leitura.descricao
-        ? <div className="flex items-center gap-2"><p className="text-sm font-medium">{leitura.titulo}</p><Dica rotulo={`Como ler: ${leitura.titulo}`}><p>{leitura.descricao}</p>{dicaExtra}</Dica></div>
+        ? <div className="flex items-center gap-2"><p className="text-sm font-medium">{leitura.titulo}</p><Dica rotulo={`Como ler: ${leitura.titulo}`}><p>{leitura.descricao}</p>{dicaExtra}{mesmaAltura && <p>{NOTA_FILTROS} {NOTA_EXPORTACAO}</p>}</Dica></div>
         : <><p className="text-sm font-medium">{leitura.titulo}</p>
           <p className="text-xs leading-relaxed text-slate-300">{leitura.descricao}</p></>}
       {/* Na vista de tabela, o seletor entra na própria tabela: assim o "Baixar
           dados" dela fica na mesma linha, logo à direita de "Ver dados em tabela". */}
       {vista !== 'tabela' && <div className="flex flex-wrap items-center gap-2">{seletor}<BaixarImagem titulo={leitura.titulo} onBaixar={baixar} /></div>}
       {/* `descricao` fica de fora: o Grafico já a mostra acima, nas duas vistas. */}
-      {vista === 'tabela' ? <div className={trocou ? 'eco-vista-tabela' : undefined}><Tabela {...leitura} descricao={undefined} aninhada acoes={seletor} /></div> : <div className={cn('space-y-3', trocou && 'eco-vista-entra')}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Gráfico ${leitura.titulo}; alternativa disponível no botão Ver dados em tabela`}><div style={{minWidth:larguraMinima}}>
+      {vista === 'tabela' ? <div className={trocou ? 'eco-vista-tabela' : undefined}><Tabela {...leitura} descricao={undefined} aninhada acoes={seletor} {...(mesmaAltura ? { alturaDoCorpo: altura, notasNaDica: true } : {})} /></div> : <div className={cn('space-y-3', trocou && 'eco-vista-entra')}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Gráfico ${leitura.titulo}; alternativa disponível no botão Ver dados em tabela`}><div style={{minWidth:larguraMinima}}>
     <CanvasBoundary aoTentarDeNovo={tridimensional ? ECHARTS_GL.renovar : ECHARTS.renovar}>{tridimensional ? <ECHARTS_GL.Componente
       option={opcaoFinal}
       style={{ height: altura, width: '100%' }}
@@ -185,7 +188,7 @@ export function barrasHorizontais(
       // Estreito, os números do eixo encostavam uns nos outros ("0 200400600"): menos
       // marcas, e o ECharts esconde o rótulo que ainda colidir.
       ...(larguraRotulo < 190 ? { splitNumber: 3 } : {}),
-      axisLabel: { hideOverlap: true },
+      axisLabel: { hideOverlap: true, formatter: numeroDoEixo },
       axisLine: { lineStyle: { color: TEMA_GRAFICO.eixo } },
       splitLine: { lineStyle: { color: TEMA_GRAFICO.grade } },
     },
@@ -200,7 +203,7 @@ export function barrasHorizontais(
         type: 'bar',
         data: ordenado.map(([, v]) => v),
         itemStyle: { color: cor, borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: 'right', color: TEMA_GRAFICO.texto, fontSize: 11 },
+        label: { show: true, position: 'right', color: TEMA_GRAFICO.texto, fontSize: 11, formatter: ({ value }) => numeroDoEixo(Number(value)) },
       },
     ],
   };

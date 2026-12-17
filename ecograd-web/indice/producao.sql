@@ -431,3 +431,104 @@ as $$
   );
 $$;
 grant execute on function producao_das_pessoas(text[], text, int) to anon, authenticated;
+
+-- Indicadores da produção declarada (17/12/2026, pedido do dono): a aba "Indicadores" do painel. Serve às duas listas
+-- acima: `codigos` são os programas da CAPES (como em `producao_do_programa`, até 100), `nomes` as pessoas do recorte pela ponte
+-- (como em `producao_das_pessoas`, até 50). Só contagens e as 10 obras mais citadas: nenhuma contagem por pessoa
+-- (não é ranking de pessoas) e nenhum código de pessoa na resposta (decisão 6).
+--
+-- Cada obra conta uma vez, no primeiro ano-base em que estes programas (ou estas pessoas) a declararam, para o total
+-- bater com o da lista. Os papéis são os das declarações consideradas, e `autores` é a média da declaração com mais
+-- autores de cada obra. O periódico sai sem o ISSN e sem o suporte ("(ONLINE)", "(PRINT)"), que contavam a mesma
+-- revista mais de uma vez; o lugar entre parênteses fica, porque separa revistas homônimas.
+create or replace function producao_indicadores(codigos text[] default null, nomes text[] default null)
+returns json
+language sql stable
+set search_path = public
+-- Os 84 programas juntos são 99 mil declarações e 324 mil autorias. Com os 3,5 MB de memória do banco e laço aninhado
+-- a consulta passava dos 3 s do papel anônimo; com hash em memória, não (medido em produção, 17/12/2026).
+set work_mem = '32MB'
+set enable_nestloop = off
+as $$
+  with pessoas as (
+    select s.pessoa_capes, s.nome_ri from ponte_pessoa_ri s
+    where lower(btrim(s.nome_ri)) in (select lower(btrim(x)) from unnest(producao_indicadores.nomes[1:50]) x where btrim(x) <> '')
+  ), decl as materialized (
+    select d.id, d.obra_id, d.ano_base, d.glosada from producao_declaracao d
+    where d.programa = any (producao_indicadores.codigos[1:100])
+    union
+    select d.id, d.obra_id, d.ano_base, d.glosada from pessoas ps
+    join producao_autor a on a.pessoa_capes = ps.pessoa_capes
+    join producao_declaracao d on d.id = a.declaracao_id
+  ), autoria as (
+    select a.declaracao_id, count(*) as autores,
+           bool_or(btrim(a.tipo) = 'DOCENTE') as docente, bool_or(btrim(a.tipo) = 'DISCENTE') as discente,
+           bool_or(btrim(a.tipo) = 'EGRESSO') as egresso, bool_or(btrim(a.tipo) = 'PÓS-DOC') as posdoc,
+           bool_or(btrim(a.tipo) = 'PARTICIPANTE EXTERNO') as externo
+    from producao_autor a where a.declaracao_id in (select id from decl)
+    group by a.declaracao_id
+  ), deste as (
+    select d.obra_id, min(d.ano_base) as ano, bool_and(d.glosada) as glosada, max(a.autores) as autores,
+           coalesce(bool_or(a.docente), false) as docente, coalesce(bool_or(a.discente), false) as discente,
+           coalesce(bool_or(a.egresso), false) as egresso, coalesce(bool_or(a.posdoc), false) as posdoc,
+           coalesce(bool_or(a.externo), false) as externo
+    from decl d left join autoria a on a.declaracao_id = d.id
+    group by d.obra_id
+  ), lista as materialized (
+    select s.*, o.tipo, o.titulo, coalesce(o.doi, x.doi) as doi, coalesce(nullif(btrim(o.idioma), ''), '-') as idioma, o.programas,
+           case when o.tipo = 'artigo' then o.veiculo end as veiculo,
+           x.obra_id is not null as achada, x.citacoes, x.acesso, x.retratado, x.coletado_em
+    from deste s join producao_obra o on o.id = s.obra_id
+    left join producao_openalex x on x.obra_id = s.obra_id
+  ), programas as (
+    select d.programa as codigo, count(distinct d.obra_id) as obras
+    from producao_declaracao d where d.obra_id in (select obra_id from deste) group by d.programa
+  ), periodicos as (
+    -- A limpeza do nome roda uma vez por grafia, e não por obra; o `offset 0` impede o planejador de descer o filtro.
+    select nome, sum(obras)::int as obras from (
+      select nullif(btrim(regexp_replace(regexp_replace(regexp_replace(veiculo,
+               '^\s*\([0-9]{4}-?[0-9]{3}[0-9X]\)\s*', '', 'i'),
+               '\s*\((online|on[ -]line|print|impresso|internet|testo stampato|cd-rom)\)\s*$', '', 'i'),
+               '\s*\.\s*(online|on[ -]line|print|impresso)\)\s*$', ')', 'i')), '') as nome, v.obras
+      from (select veiculo, count(*) as obras from lista where veiculo is not null group by veiculo offset 0) v
+    ) g where nome is not null group by nome
+  )
+  select json_build_object(
+    'sha256_pos', (select sha256_pos from producao_meta),
+    'sha256_lotes', (select sha256_lotes from producao_meta),
+    'pessoas', coalesce((select json_agg(distinct nome_ri) from pessoas), '[]'::json),
+    'total', (select count(*) from lista),
+    'glosadas', (select count(*) from lista where glosada),
+    'com_doi', (select count(*) from lista where doi is not null),
+    'autores', (select round(avg(autores), 1)::float from lista),
+    'varios_programas', (select count(*) from lista where programas > 1),
+    'ligadas_tese', (select count(distinct d.obra_id) from decl d join producao_vinculo_tese v on v.declaracao_id = d.id),
+    'papeis', (select json_build_object(
+      'docente', count(*) filter (where docente), 'discente', count(*) filter (where discente), 'egresso', count(*) filter (where egresso),
+      'posdoc', count(*) filter (where posdoc), 'externo', count(*) filter (where externo)) from lista),
+    'anos', coalesce((select json_agg(json_build_object('ano', t.ano, 'artigo', t.artigo, 'anais', t.anais, 'livro', t.livro,
+        'capitulo', t.capitulo, 'formacao', t.formacao, 'externo', t.externo) order by t.ano)
+      from (select ano, count(*) filter (where tipo = 'artigo') as artigo, count(*) filter (where tipo = 'anais') as anais,
+                   count(*) filter (where tipo = 'livro') as livro, count(*) filter (where tipo = 'capitulo') as capitulo,
+                   count(*) filter (where discente or egresso) as formacao, count(*) filter (where externo) as externo
+            from lista group by ano) t), '[]'::json),
+    'idiomas', coalesce((select json_object_agg(t.idioma, t.n) from (select idioma, count(*) as n from lista group by idioma) t), '{}'::json),
+    'periodicos', (select count(*) from periodicos),
+    'periodicos_top', coalesce((select json_agg(json_build_object('nome', t.nome, 'obras', t.obras) order by t.obras desc, t.nome)
+      from (select * from periodicos order by obras desc, nome limit 10) t), '[]'::json),
+    'programas', (select count(*) from programas),
+    'programas_top', coalesce((select json_agg(json_build_object('codigo', t.codigo, 'nome', pg.nome, 'obras', t.obras) order by t.obras desc, t.codigo)
+      from (select * from programas order by obras desc, codigo limit 10) t left join producao_programa pg on pg.codigo = t.codigo), '[]'::json),
+    'openalex', (select json_build_object(
+        'obras', count(*), 'em', max(coletado_em), 'citacoes', coalesce(sum(citacoes), 0),
+        'mediana', percentile_cont(0.5) within group (order by citacoes), 'retratadas', count(*) filter (where retratado),
+        'faixas', json_build_array(count(*) filter (where citacoes = 0), count(*) filter (where citacoes between 1 and 4),
+          count(*) filter (where citacoes between 5 and 9), count(*) filter (where citacoes between 10 and 49), count(*) filter (where citacoes >= 50)),
+        'acesso', coalesce((select json_object_agg(t.acesso, t.n) from (select coalesce(acesso, '-') as acesso, count(*) as n from lista where achada group by 1) t), '{}'::json))
+      from lista where achada),
+    'citadas', coalesce((select json_agg(json_build_object('id', t.obra_id, 'titulo', t.titulo, 'tipo', t.tipo, 'ano', t.ano, 'doi', t.doi, 'citacoes', t.citacoes)
+        order by t.citacoes desc, t.titulo)
+      from (select * from lista where citacoes > 0 order by citacoes desc, titulo limit 10) t), '[]'::json)
+  );
+$$;
+grant execute on function producao_indicadores(text[], text[]) to anon, authenticated;

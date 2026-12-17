@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Download, ExternalLink, Layers, MessageSquare, Settings, Sparkles, Square, TriangleAlert } from 'lucide-react';
-import { prepararBusca, type ResultadoBusca } from '@/lib/busca-global';
+import { juntarPapeis, prepararBusca, type ResultadoBusca } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { construirIndicesInvertidos } from '@/lib/entities';
 import { executarFerramenta, type ItemRecorte, type Recorte } from '@/lib/chat-ferramentas';
@@ -23,6 +23,7 @@ import {
   buscarNoIndice, colecaoNoIndice, estadoDoIndice, indiceConfigurado, macrotemasDoIndice,
   panoramaDoIndice, pessoaNoIndice, registrosDoTituloNoIndice, serieDoIndice,
 } from '@/lib/indice-remoto';
+import { AcoesDaResposta } from '@/components/chat/AcoesDaResposta';
 import { escreverSintese } from '@/services/sintese-acervo';
 import { formatarDuracao } from '@/lib/utils';
 import type { Documento, IndicesInvertidos } from '@/types';
@@ -441,7 +442,7 @@ const ListaContagem = ({ titulo, itens }: { titulo: string; itens: Array<{ nome:
 function AbrirDossie({ dados, carregando }: { dados: unknown; carregando: boolean }) {
   const p = dados as PessoaNoCatalogo | null;
   if (!p?.encontrada) return null;
-  const abrir = () => abrirEscolhaDoAcervo({ itens: p.resultados as ResultadoBusca[], colecoes: [] });
+  const abrir = () => abrirEscolhaDoAcervo({ itens: juntarPapeis(p.resultados as ResultadoBusca[]), colecoes: [] });
   return <button type="button" className="btn btn-primary" disabled={carregando} onClick={abrir}>
     <BookOpen size={16} className="shrink-0" /> Abrir o dossiê de {p.grafias[0]?.nome ?? p.consulta} <ArrowRight size={14} className="shrink-0" />
   </button>;
@@ -506,6 +507,7 @@ function SinteseCitada({ pergunta, recorte, declarar, docs, recorteCompleto }: {
   const configurado = !!config && !validarConfigIA(config);
   const [configurando, setConfigurando] = useState(false);
   const [texto, setTexto] = useState('');
+  const [modelo, setModelo] = useState<string>();
   const [estado, setEstado] = useState<'ocioso' | 'escrevendo' | 'pronto' | 'erro'>('ocioso');
   const [erro, setErro] = useState<string | null>(null);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -552,7 +554,7 @@ function SinteseCitada({ pergunta, recorte, declarar, docs, recorteCompleto }: {
   const escreverPadrao = () => void executar(async (request, ativa) => {
     setLeitura(null);
     const { sistema, mensagem } = promptSintese(pergunta, recorte, fontesPadrao, declarar);
-    await escreverSintese(ativa, sistema, mensagem, setTexto, request.signal);
+    await escreverSintese(ativa, sistema, mensagem, setTexto, request.signal, undefined, setModelo);
   });
 
   const proporAprofundamento = () => {
@@ -588,7 +590,7 @@ function SinteseCitada({ pergunta, recorte, declarar, docs, recorteCompleto }: {
       };
       await Promise.all(Array.from({ length: Math.min(LOTES_SIMULTANEOS, total) }, trabalhador));
       const { sistema, mensagem } = promptReducao(pergunta, p.recorte, p.fontes, notas, declarar);
-      await escreverSintese(ativa, sistema, mensagem, setTexto, request.signal);
+      await escreverSintese(ativa, sistema, mensagem, setTexto, request.signal, undefined, setModelo);
     });
   };
 
@@ -661,6 +663,8 @@ function SinteseCitada({ pergunta, recorte, declarar, docs, recorteCompleto }: {
         de tela releria o texto a cada trecho. O clique só recolhe o dos botões de
         citação, que nascem no HTML e são operáveis por teclado. */}
     {texto && <div className="markdown text-sm" aria-live="polite" aria-busy={estado === 'escrevendo'} role="presentation" onClick={abrirCitacao} dangerouslySetInnerHTML={{ __html: html }} />}
+    {texto && estado !== 'escrevendo' && <AcoesDaResposta key={texto} texto={texto} pergunta={pergunta} tela="catalogo" modelo={modelo} fontes={fontes} aoRefazer={leitura ? proporAprofundamento : escreverPadrao}
+      dicaRefazer={leitura ? 'Refazer a síntese aprofundada (mostra o custo antes)' : undefined} />}
     {erro && <p role="alert" className="erro text-sm">{erro}</p>}
     {verificacao && verificacao.inexistentes.length > 0 && <p className="aviso text-xs">
       A síntese citou {verificacao.inexistentes.map((n) => `[${n}]`).join(', ')}, que não {verificacao.inexistentes.length === 1 ? 'é fonte' : 'são fontes'} desta leitura. Desconsidere essas afirmações.

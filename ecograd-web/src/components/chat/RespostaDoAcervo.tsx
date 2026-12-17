@@ -8,8 +8,10 @@
  * conversa começou agora). Renderizar nos dois lugares pelo mesmo código é o que
  * impede a herdada de virar uma versão pior da original.
  */
-import { useEffect, useMemo, type MouseEvent } from 'react';
-import { itemDoAcervo, itensDaEntidade, termoDoAcervo, type IndiceBusca, type ResultadoBusca } from '@/lib/busca-global';
+import { useCallback, useEffect, useMemo, type MouseEvent } from 'react';
+import { AcoesDaResposta } from './AcoesDaResposta';
+import { TextoDoUFSCao } from './TextoDoUFSCao';
+import { itemDoAcervo, itemInteiro, itensDaEntidade, termoDoAcervo, type IndiceBusca, type ResultadoBusca } from '@/lib/busca-global';
 import { markdownParaHtml } from '@/lib/markdown';
 import { dicionarioDeItens, realcarMencoes, type Mencao } from '@/lib/mencoes';
 import {
@@ -18,6 +20,7 @@ import {
 } from '@/lib/ufscao-acervo';
 import { abrirEscolhaDoAcervo, buscarNaApresentacao } from '@/services/abrir-item';
 import { Expander, Progresso } from '@/components/ui/primitives';
+import type { Voto } from '@/lib/feedback';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { PAPEIS_PESSOA, type TipoBusca } from '@/types';
 
@@ -71,7 +74,7 @@ export function itensDaResposta(r: RespostaRenderizavel): Mencao[] {
 export function abrirNoMotor(indice: IndiceBusca | undefined, tipo: TipoBusca, nome: string, url?: string | null) {
   const itens: ResultadoBusca[] = !indice ? []
     : tipo === 'Documento' ? [itemDoAcervo(indice, 'Documento', nome)].filter((i): i is ResultadoBusca => !!i)
-    : itensDaEntidade(indice, tipo, nome);
+    : itensDaEntidade(indice, tipo, nome).slice(0, tipo === 'Pessoa' || (PAPEIS_PESSOA as readonly string[]).includes(tipo) ? 1 : undefined).map((i) => itemInteiro(indice, i));
   if (itens.length) {
     const r = abrirEscolhaDoAcervo({ itens, colecoes: [] });
     // Abrir um item pode exigir baixar as coleções dele, o que leva segundos.
@@ -127,7 +130,7 @@ export function CorpoDaResposta({ resposta: r, fontes, indice }: {
   indice: IndiceBusca | undefined;
 }) {
   const dic = useMemo(() => dicionarioDeItens(itensDaResposta(r)), [r]);
-  const html = useMemo(() => realcarMencoes(realcarCitacoes(markdownParaHtml(r.texto), fontes), dic), [r.texto, fontes, dic]);
+  const paraHtml = useCallback((t: string) => realcarMencoes(realcarCitacoes(markdownParaHtml(t), fontes), dic), [fontes, dic]);
   const invalidas = useMemo(() => citacoesInvalidas(r.texto, fontes.length), [r.texto, fontes.length]);
 
   const clique = (e: MouseEvent<HTMLDivElement>) => {
@@ -139,8 +142,7 @@ export function CorpoDaResposta({ resposta: r, fontes, indice }: {
   };
 
   return <>
-    {/* O HTML vem de `markdownParaHtml`, que escapa o texto do modelo antes de marcar. */}
-    <div className="markdown" role="presentation" onClick={clique} dangerouslySetInnerHTML={{ __html: html }} />
+    <TextoDoUFSCao texto={r.texto} paraHtml={paraHtml} aoClicar={clique} />
     {invalidas.length > 0 && <p className="erro mt-2 text-xs">A resposta cita {invalidas.map((n) => `[${n}]`).join(', ')}, que não existe entre as fontes consultadas. Desconsidere essas citações.</p>}
   </>;
 }
@@ -167,9 +169,16 @@ export function FontesDaResposta({ fontes, total, rotulo, indice }: {
 
 export const fontesDaResposta = (r: RespostaRenderizavel) => fontesDaAmostra(r.panorama);
 
+/** Guarda o voto na conversa da tela inicial, que as duas telas mostram. */
+const votarNoAcervo = (id: number, voto: Voto) => useSabemosStore.setState((s) => ({
+  ui: { ...s.ui, [CHAVE_CONVERSA_ACERVO]: ((s.ui[CHAVE_CONVERSA_ACERVO] as RespostaHerdada[] | undefined) ?? []).map((r) => (r.id === id ? { ...r, voto } : r)) },
+}));
+
 /** Um turno da tela inicial como o painel flutuante precisa ve-lo. */
 interface RespostaHerdada extends RespostaRenderizavel {
   id: number;
+  modelo?: string;
+  voto?: Voto;
   aprofundamento?: { fontes: Fonte[] };
 }
 
@@ -194,6 +203,8 @@ export function ConversaHerdada({ indice }: { indice: IndiceBusca | undefined })
         <p className="text-xs font-semibold text-slate-300">{r.pergunta}</p>
         <div className="text-sm">
           <CorpoDaResposta resposta={r} fontes={r.aprofundamento?.fontes ?? fontesDaResposta(r)} indice={indice} />
+          {/* Sem refazer: a conversa é da tela inicial, e só lá ela continua. */}
+          <AcoesDaResposta texto={r.texto} pergunta={r.pergunta} tela="acervo" modelo={r.modelo} voto={r.voto} fontes={fontesDaResposta(r)} aoVotar={(voto) => votarNoAcervo(r.id, voto)} />
         </div>
       </div>)}
     </div>

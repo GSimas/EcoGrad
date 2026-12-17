@@ -132,7 +132,7 @@ export const blocoFontes = (fontes: readonly FonteResumo[]) => [
  * Regras de pontuação da aferição (docs/AFERICAO-ETAPA-0.md), valem para as duas
  * profundidades e para as duas superfícies: coleções carregadas e índice.
  */
-export function sistemaSintese(material: string, leitura: string): string {
+export function sistemaSintese(material: string, leitura: string, formato = 'português do Brasil, no máximo 250 palavras, parágrafos curtos ou tópicos em Markdown, sem título e sem lista de referências no fim (o aplicativo já mostra as fontes)'): string {
   return [
     'Você escreve a síntese de uma resposta do Sabemos sobre o acervo de trabalhos acadêmicos da UFSC.',
     'O aplicativo já apurou o recorte (números, coleções, anos) e o mostra ao usuário antes do seu texto. Sua parte é só sintetizar o que o material fornecido diz sobre a pergunta.',
@@ -147,7 +147,7 @@ export function sistemaSintese(material: string, leitura: string): string {
     '7. Se o material não sustenta resposta, escreva "Não encontrei base suficiente nos resumos lidos para afirmar isso." e diga, com citação, do que as fontes tratam.',
     '8. Não escreva revisão de literatura nem texto em nome de quem pesquisa: agrupe o que as fontes dizem, sempre com citação.',
     '',
-    'Formato: português do Brasil, no máximo 250 palavras, parágrafos curtos ou tópicos em Markdown, sem título e sem lista de referências no fim (o aplicativo já mostra as fontes).',
+    `Formato: ${formato}.`,
     '',
     REGRAS_DE_SEGURANCA,
   ].join('\n');

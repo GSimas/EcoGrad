@@ -4,6 +4,7 @@
 @import './estilos/barras.css';
 @import './estilos/navegacao.css';
 @import './estilos/marca.css';
+@import './estilos/ufscao.css';
 
 @tailwind base;
 @tailwind components;

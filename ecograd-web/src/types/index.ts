@@ -339,6 +339,9 @@ export type SnaWorkerResponse =
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** Só nas respostas, e só na tela: quem a escreveu ("OpenAI · gpt-5-mini") e o voto que recebeu. Nunca vai ao provedor. */
+  modelo?: string;
+  voto?: 'boa' | 'ruim';
 }
 
 /**

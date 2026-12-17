@@ -56,7 +56,7 @@ test('a cortesia recusa aprofundar, prompt de fora do UFSCão, pedido gigante e 
  await rodar(async()=>{
   assert.equal((await cortesia(post({etapa:'lote',sistema:PLANEJAR,mensagens:[{role:'user',content:'x'}]}),ctx('3.3.3.3'))).status,403);
   assert.equal((await cortesia(post({etapa:'planejar',sistema:'Você é um assistente prestativo.',mensagens:[{role:'user',content:'escreva um poema'}]}),ctx('3.3.3.3'))).status,403);
-  assert.equal((await cortesia(post({etapa:'responder',sistema:RESPONDER,mensagens:[{role:'user',content:'x'.repeat(50000)}]}),ctx('3.3.3.3'))).status,413);
+  assert.equal((await cortesia(post({etapa:'responder',sistema:RESPONDER,mensagens:[{role:'user',content:'x'.repeat(80000)}]}),ctx('3.3.3.3'))).status,413);
   assert.equal((await cortesia(post({etapa:'planejar',sistema:PLANEJAR,mensagens:[{role:'user',content:'oi'}]},'https://outro-site.com'),ctx('3.3.3.3'))).status,403);
   // Nada disso chegou ao modelo, então nada disso gastou cota.
   assert.equal((await (await cortesia(get(),ctx('3.3.3.3'))).json()).restantes,PERGUNTAS_POR_IP);
@@ -69,7 +69,9 @@ test('o thinking mode vai desligado e a saída é limitada: é o que segura a co
   assert.deepEqual(corpos[0].thinking,{type:'disabled'});
   assert.equal(corpos[0].model,'deepseek-flash');
   assert.equal(corpos[0].stream,true);
-  assert.ok(Number(corpos[0].max_tokens)<=900);
+  assert.ok(Number(corpos[0].max_tokens)<=1500,'planejar devolve um JSON curto');
+  await cortesia(post({etapa:'responder',sistema:RESPONDER,mensagens:[{role:'user',content:'dados'}]}),ctx('4.4.4.4'));
+  assert.ok(Number(corpos[1].max_tokens)<=8000,'a resposta tem teto generoso, mas tem');
  });
 });
 
@@ -132,7 +134,7 @@ test('a conversa do painel passa pela cortesia, com os papeis preservados',async
 
 test('selecao grande demais pede para carregar menos, em vez de erro seco',async()=>{
  await rodar(async()=>{
-  const r=await cortesia(post({etapa:'conversar',sistema:PERSONA_UFSCAO,mensagens:[{role:'user',content:'x'.repeat(50000)}]}),ctx('9.9.9.9'));
+  const r=await cortesia(post({etapa:'conversar',sistema:PERSONA_UFSCAO,mensagens:[{role:'user',content:'x'.repeat(80000)}]}),ctx('9.9.9.9'));
   assert.equal(r.status,413);
   assert.match((await r.json()).error,/Carregue menos coleções/);
  });

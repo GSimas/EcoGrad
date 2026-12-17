@@ -115,7 +115,7 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
       <footer className="mt-6 flex justify-center border-t border-eco-border pt-4">
         {/* Numa pílula com o fundo do painel: solto sobre o fundo do Cristal, o texto em
             cor de destaque sumia quando passava por cima do brilho claro. */}
-        <AvisoIA className="flex items-center gap-1.5 rounded-full border border-eco-border bg-eco-panel/85 px-3.5 py-1.5 text-center font-mono text-[.7rem] uppercase tracking-[.1em] text-slate-100 shadow-lg backdrop-blur-md underline-offset-4 transition hover:border-eco-accent/60 hover:underline [&>svg]:text-eco-accent" />
+        <AvisoIA className="flex items-center gap-1.5 rounded-full border border-eco-border bg-eco-panel/85 px-3.5 py-1.5 text-center font-mono text-[.7rem] uppercase tracking-[.1em] text-slate-100 shadow-lg backdrop-blur-md transition hover:border-eco-accent/60 [&>svg]:text-eco-accent" />
       </footer>
     </div>
   );
