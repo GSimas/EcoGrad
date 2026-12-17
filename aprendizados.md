@@ -1239,6 +1239,8 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   mais de `indice:producao` ter rodado antes. Conferido: derivar, ligar e derivar de novo dá o mesmo arquivo.
 - `semelhanca` e `tituloPlano` foram para `afericao-padroes.mjs`, porque `openalex-coletar` passou a importar de
   `indice-producao`. A `semelhanca` de `capes-ponte` é outra (Dice) e separaria títulos que só têm subtítulo num lado.
-- **75 grupos seguem separados**, quase todos o mesmo artigo em português e em inglês. Juntá-los pede conferência
-  humana, como a da ponte.
 - Dependências, tabelas e migrations novas: nenhuma. Vale no site depois do merge na `main` e de nova carga.
+- **Planilha dos 75 casos:** `docs/evidencias/obras-repetidas/conferencia-titulos.csv`, com sugestão por leitura dos títulos
+  completos (68 `mesma`, 6 `outra`, 1 `duvida`), aceita por inteiro pelo dono. `juntarRepetidas` a lê, e a decisão vale mais que a
+  semelhança. Na `outra`, a obra perde o DOI alheio e os dados do OpenAlex. São 81.066 obras. Sinal útil: três
+  das seis distintas têm registro próprio no OpenAlex com outro DOI, isto é, o DOI declarado está errado.

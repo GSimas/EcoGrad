@@ -138,15 +138,15 @@ export function amostrar(pares) {
 
 const normalizarDecisao = (v) => chave(v).trim();
 
-/** Decisões já gravadas, por tese da CAPES e tese do RI: se o par mudar, a decisão antiga não vale. */
-export function lerDecisoes(texto) {
+/** Decisões já gravadas, pelo par de ids (aqui, tese da CAPES e tese do RI): se o par mudar, a decisão antiga não vale. */
+export function lerDecisoes(texto, [a, b] = ['id_capes', 'url_ri']) {
   const { data } = Papa.parse(texto.replace(/^﻿/, ''), { header: true, skipEmptyLines: true });
   const decisoes = new Map();
   for (const l of data) {
     const decisao = normalizarDecisao(l.decisao);
     if (!decisao && !String(l.observacao ?? '').trim()) continue;
-    if (decisao && !DECISOES.includes(decisao)) throw new Error(`Decisão inválida em ${l.id_capes}: "${l.decisao}". Use ${DECISOES.join(', ')}.`);
-    decisoes.set(`${l.id_capes}|${l.url_ri}`, { decisao, observacao: l.observacao ?? '' });
+    if (decisao && !DECISOES.includes(decisao)) throw new Error(`Decisão inválida em ${l[a]}: "${l.decisao}". Use ${DECISOES.join(', ')}.`);
+    decisoes.set(`${l[a]}|${l[b]}`, { decisao, observacao: l.observacao ?? '' });
   }
   return decisoes;
 }

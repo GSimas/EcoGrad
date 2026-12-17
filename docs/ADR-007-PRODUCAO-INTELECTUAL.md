@@ -232,7 +232,9 @@ Cada etapa tem uma porta de medição antes da próxima.
      mesma declarada com e sem DOI, com o ISSN impresso e o online, com o livro e a série. `indice:producao` agora
      as junta (`juntarRepetidas`) se o tipo declarado é o mesmo e pelo menos 85% das palavras do título mais curto
      estão no outro. São 716 obras a menos (81.850 para 81.134), sem perder declaração, autor nem vínculo.
-     Ficam separados 88 trabalhos: 13 declarados como artigo e como anais, e 75 com títulos diferentes, quase todos
-     traduções. Entre os 75 há obras distintas (DOI de outro trabalho digitado na CAPES), e nenhum sinal medido
-     (autores, revista, idioma) as separa das traduções.
+     Os 75 com títulos diferentes, quase todos traduções, foram decididos numa planilha
+     (`docs/evidencias/obras-repetidas/conferencia-titulos.csv`), que a derivação lê: 68 `mesma`, 6 `outra` e 1
+     `duvida`, que segue separada. Total: 81.066 obras. Nas 6 `outra`, o DOI declarado à CAPES é de outro trabalho:
+     a obra fica sem o DOI e sem os dados do OpenAlex, e a declaração guarda o DOI como foi dado. Seguem separados
+     também os 13 declarados como artigo e como anais.
    - **Falta:** a produção fora dos programas, com medição própria.
