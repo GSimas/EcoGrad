@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agruparObras, campo, chaveTitulo, extrairDoi, extrairIssn, idDaObra, ids, juntarRepetidas, limpo, nomesDosProgramas, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
+import { agruparObras, campo, chaveTitulo, comDoiAlheio, extrairDoi, extrairIssn, idDaObra, ids, juntarRepetidas, limpo, nomesDosProgramas, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
+import { lerDecisoes } from '../scripts/capes-ponte.mjs';
 
 const decl = (o) => ({ id: '1', programa: '41001010001P1', ano: 2022, tipo: 'artigo', titulo: 'Redes e água', doi: null, issn: null, idioma: 'PORTUGUES', veiculo: '(0000-0000) REVISTA', livro: null, ...o });
 
@@ -71,6 +72,26 @@ test('repetidas: o mesmo trabalho no OpenAlex junta, se o tipo e o título conco
   assert.deepEqual([junta.declaracoes, junta.programas, junta.ano_min, junta.ano_max, junta.doi], [3, 2, 2021, 2022, '10.1000/a']);
   assert.deepEqual(obras.map((o) => o.id).sort(), [c, anais, pais, maes, semPar].sort());
   assert.equal(juntarRepetidas(separadas, ds, []).length, separadas.length, 'sem a coleta, nada muda');
+});
+
+test('repetidas: a conferência vale mais que a semelhança do título', () => {
+  const ds = [
+    decl({ id: '1', titulo: 'Networks and water', doi: '10.1000/a' }),
+    decl({ id: '2', titulo: 'Redes e água' }),
+    decl({ id: '3', titulo: 'Yang-Mills', doi: '10.1000/b' }),
+    decl({ id: '4', titulo: 'Yang-Mills e estatística' }),
+    decl({ id: '5', titulo: 'Perfil de agravos', doi: '10.1000/c' }),
+    decl({ id: '6', titulo: 'Perfil de agravos em professores' }),
+  ];
+  const separadas = agruparObras(ds);
+  const [en, pt, curto, longo, perfil, perfil2] = ds.map((d) => d.obra);
+  const decisoes = lerDecisoes(`id_com_doi;id_sem_doi;decisao\n${en};${pt};mesma\n${curto};${longo};outra\n${perfil};${perfil2};duvida\n`, ['id_com_doi', 'id_sem_doi']);
+  const obras = juntarRepetidas(separadas, ds, [[en, 'W1'], [pt, 'W1'], [curto, 'W2'], [longo, 'W2'], [perfil, 'W3'], [perfil2, 'W3']], decisoes);
+  assert.deepEqual(ds.map((d) => d.obra), [en, en, curto, longo, perfil, perfil2], 'mesma junta a tradução; outra e dúvida não juntam nem com título parecido');
+  const doi = (id) => obras.find((o) => o.id === id).doi;
+  assert.deepEqual([doi(en), doi(curto), doi(perfil)], ['10.1000/a', null, '10.1000/c'], 'só a outra perde o DOI, que é do outro trabalho');
+  assert.equal(ds[2].doi, '10.1000/b', 'a declaração guarda o DOI dado à CAPES');
+  assert.deepEqual([...comDoiAlheio(decisoes)], [curto]);
 });
 
 test('vínculos dos dois lados, com vários ids num campo só', () => {

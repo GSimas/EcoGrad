@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DatabaseZap } from 'lucide-react';
 import { Janela } from '@/components/layout/Janela';
 import { Aviso, Carregando } from '@/components/ui/primitives';
 import { itensDaEntidade, ORCAMENTO_DOWNLOAD_BYTES } from '@/lib/busca-global';
 import { carregarIndiceBusca } from '@/services/indice-busca';
 import { carregarCobertura } from '@/lib/colecoes';
-import { somarAoRecorte } from '@/lib/recorte';
+import { itemCobre, somarAoRecorte } from '@/lib/recorte';
 import { analisarSoAEntidade, somarEntidadeAAnalise } from '@/services/abrir-item';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { PAPEIS_PESSOA, type TipoBusca } from '@/types';
@@ -39,8 +39,12 @@ export function CarregarDoAcervo({ tipo, termo, registrosNaAnalise }: { tipo: Ti
   const programas = useSabemosStore((s) => s.programasSelecionados);
   const cursosTcc = useSabemosStore((s) => s.cursosTccSelecionados);
   const recorte = useSabemosStore((s) => s.recorte);
+  const recorteIncompleto = useSabemosStore((s) => s.recorteIncompleto);
+  // Índice já baixado nesta sessão (a busca da apresentação o traz): a conta de "já está
+  // tudo aqui" sai sem pedir nada; sem ele, o índice só vem quando a janela abre.
+  const indiceEmCache = !!useQueryClient().getQueryData(['indice-busca']);
 
-  const indice = useQuery({ queryKey: ['indice-busca'], queryFn: ({ signal }) => carregarIndiceBusca(signal), enabled: aberta, staleTime: Infinity, gcTime: Infinity, retry: 1 });
+  const indice = useQuery({ queryKey: ['indice-busca'], queryFn: ({ signal }) => carregarIndiceBusca(signal), enabled: aberta || indiceEmCache, staleTime: Infinity, gcTime: Infinity, retry: 1 });
   // Mesma chave da busca da apresentação: a prévia das coleções vem uma vez por sessão.
   const cobertura = useQuery({ queryKey: ['colecoes-cobertura', 5], queryFn: ({ signal }) => carregarCobertura(signal), enabled: aberta, staleTime: Infinity, retry: 1 });
 
@@ -79,6 +83,11 @@ export function CarregarDoAcervo({ tipo, termo, registrosNaAnalise }: { tipo: Ti
   const status = !pediu ? ''
     : carregando ? `Carregando do acervo tudo sobre “${termo}”. ${mensagem}`
       : erroCarregamento ? `Não foi possível carregar “${termo}”: ${erroCarregamento}` : '';
+
+  // A análise já tem tudo da entidade: o recorte é ela (ou a contém) e nada ficou de fora,
+  // ou o índice confirma que somar não mudaria nada. Aí o convite só confundia (2026-12-17).
+  const recorteJaTraz = !recorteIncompleto && recorte.some((y) => itemCobre(y, { tipo, nome: termo }));
+  if (!pediu && !aberta && (recorteJaTraz || (soma && !soma.mudou))) return null;
 
   return <div className="card flex flex-wrap items-center justify-between gap-3 border-eco-accent/30">
     <p className="min-w-0 flex-1 text-sm text-slate-300">

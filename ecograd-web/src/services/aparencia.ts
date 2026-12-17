@@ -11,13 +11,28 @@ export type Contraste = 'padrao' | 'alto';
  * gravado `padrao` cai no Cristal, como qualquer valor desconhecido.
  */
 export type Estilo = 'cristal' | 'verde';
-type Preferencias = { tema: Tema; fonte: Fonte; tamanho: Tamanho; movimento: Movimento; contraste: Contraste; estilo: Estilo };
+/**
+ * Interruptores de acessibilidade (Configurações): cada um liga um atributo na raiz
+ * (`data-espaco-texto`, `data-sublinhar-links`, `data-foco-reforcado`, `data-cursor-grande`,
+ * tratados no index.css) ou um componente global (guia de leitura e VLibras, em
+ * `components/layout/Acessibilidade.tsx`).
+ */
+export const ACESSOS = ['espacoTexto', 'sublinharLinks', 'focoReforcado', 'cursorGrande', 'guiaLeitura', 'vlibras'] as const;
+export type Acesso = typeof ACESSOS[number];
+type Preferencias = { tema: Tema; fonte: Fonte; tamanho: Tamanho; movimento: Movimento; contraste: Contraste; estilo: Estilo } & Record<Acesso, boolean>;
+/** Atributo da raiz de cada interruptor que muda só o CSS. */
+const ATRIBUTOS: Partial<Record<Acesso, string>> = {
+  espacoTexto: 'espacoTexto', sublinharLinks: 'sublinharLinks', focoReforcado: 'focoReforcado', cursorGrande: 'cursorGrande',
+};
 // Prefixo `ecograd` do nome anterior da plataforma: mantido de propósito, para não perder o que já está salvo nos navegadores.
 const CHAVE = 'ecograd.aparencia.v1';
 // No celular (< 640 px, a largura do `max-sm` do Tailwind) a fonte de partida é a pequena. Só vale para
 // quem não tem tamanho salvo; o `index.html` repete a regra antes da primeira pintura.
 const celular = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 639.98px)').matches;
-const padrao: Preferencias = { tema: 'escuro', fonte: 'sem-serifa', tamanho: celular ? 'pequeno' : 'medio', movimento: 'sistema', contraste: 'padrao', estilo: 'cristal' };
+const padrao: Preferencias = {
+  tema: 'escuro', fonte: 'sem-serifa', tamanho: celular ? 'pequeno' : 'medio', movimento: 'sistema', contraste: 'padrao', estilo: 'cristal',
+  espacoTexto: false, sublinharLinks: false, focoReforcado: false, cursorGrande: false, guiaLeitura: false, vlibras: false,
+};
 const umDe = <T extends string>(valores: readonly T[], v: unknown, alternativa: T): T => (valores as readonly unknown[]).includes(v) ? v as T : alternativa;
 export function validarAparencia(valor: unknown): Preferencias {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Preferencias>;
@@ -28,6 +43,7 @@ export function validarAparencia(valor: unknown): Preferencias {
     movimento: v.movimento === 'reduzido' ? 'reduzido' : padrao.movimento,
     contraste: v.contraste === 'alto' ? 'alto' : padrao.contraste,
     estilo: v.estilo === 'verde' ? 'verde' : padrao.estilo,
+    ...Object.fromEntries(ACESSOS.map((a) => [a, v[a] === true])) as Record<Acesso, boolean>,
   };
 }
 function ler(): Preferencias {
@@ -59,6 +75,10 @@ function aplicar() {
     document.documentElement.dataset.tamanho = s.tamanho;
     document.documentElement.dataset.contraste = s.contraste;
     document.documentElement.dataset.movimento = reduzir ? 'reduzido' : 'padrao';
+    for (const [acesso, atributo] of Object.entries(ATRIBUTOS) as [Acesso, string][]) {
+      if (s[acesso]) document.documentElement.dataset[atributo] = '';
+      else delete document.documentElement.dataset[atributo];
+    }
     // O script do <head> (index.html) já pôs estes atributos antes da primeira pintura; aqui eles seguem a escolha.
     if (s.estilo === 'cristal') document.documentElement.dataset.look = 'glass';
     else delete document.documentElement.dataset.look;

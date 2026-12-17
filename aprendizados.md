@@ -1239,6 +1239,83 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   mais de `indice:producao` ter rodado antes. Conferido: derivar, ligar e derivar de novo dá o mesmo arquivo.
 - `semelhanca` e `tituloPlano` foram para `afericao-padroes.mjs`, porque `openalex-coletar` passou a importar de
   `indice-producao`. A `semelhanca` de `capes-ponte` é outra (Dice) e separaria títulos que só têm subtítulo num lado.
-- **75 grupos seguem separados**, quase todos o mesmo artigo em português e em inglês. Juntá-los pede conferência
-  humana, como a da ponte.
 - Dependências, tabelas e migrations novas: nenhuma. Vale no site depois do merge na `main` e de nova carga.
+- **Planilha dos 75 casos:** `docs/evidencias/obras-repetidas/conferencia-titulos.csv`, com sugestão por leitura dos títulos
+  completos (68 `mesma`, 6 `outra`, 1 `duvida`), aceita por inteiro pelo dono. `juntarRepetidas` a lê, e a decisão vale mais que a
+  semelhança. Na `outra`, a obra perde o DOI alheio e os dados do OpenAlex. São 81.066 obras. Sinal útil: três
+  das seis distintas têm registro próprio no OpenAlex com outro DOI, isto é, o DOI declarado está errado.
+
+## 2026-12-17 · Carregar sempre todas as coleções e varredura do celular
+
+- **A pergunta "só as maiores ou todas" saiu.** `abrirEscolhaDoAcervo` e `colecoesDaEscolha` passaram a trazer
+  todas as coleções dos itens por padrão (`orcamento = Infinity`); o diálogo de `BuscaGlobal` e o aviso de
+  "coleções a mais" de `AbrirItemDoAcervo` foram retirados. Sem reserva no pedido, se o índice falha o worker
+  baixa as coleções inteiras, e `recorteIncompleto` não aparece mais em sessões novas. O orçamento de 10 MiB
+  continua em `busca-global.ts` (chat, ampliar recorte em `RecorteAtivo`). "florianopolis (sc)": 63 coleções,
+  ~34,6 MiB, contra 14 antes.
+- **Abas e `GrupoOpcoes` no celular são um trilho rolável** (`useTrilhoDeAbas` em `Tabs.tsx`, `.eco-abas-trilho`
+  no CSS): uma linha, sem barra, a aba ativa centrada e a ponta com mais abas esmaecida. A partir de `sm` voltam a
+  quebrar. O `-mb-px` dos gatilhos vale só no desktop: com `overflow-x: auto` o eixo y também vira rolagem e o
+  sublinhado saía cortado.
+- **`.btn { white-space: normal }` fica fora das camadas e vence `whitespace-nowrap`** no próprio botão. Para não
+  quebrar o rótulo, o `whitespace-nowrap` vai num `span` dentro dele.
+- **Gráficos no celular** (`useCelular`, para o que o CSS não alcança no canvas): o título desenhado no ECharts sai
+  quando repete o da seção, e o ranking perde a largura mínima de 460 px (rótulos de 110 px, `splitNumber: 3`,
+  `hideOverlap`). Antes rolava de lado e cortava título e eixo.
+- **Barra inferior sempre centrada.** Abaixo de 480 px ela encostava à esquerda para dar lugar ao UFSCão. Agora,
+  abaixo de 420 px, os itens estreitam para 2,5rem (45 px) e o UFSCão vira círculo de 3rem na mesma linha; só abaixo
+  de 340 px ele sobe para cima da barra. Conferido em 375 e 430 px: centro da barra no meio da tela, centros
+  verticais iguais.
+- **Medir em vez de supor:** um script no navegador procurou transbordo horizontal (nenhum, em todas as páginas),
+  alvos de toque abaixo de 40 px e grupos de botões quebrados. O que sobrou para olhar foi visual: rótulos longos
+  que empilhavam (gráfico/tabela, cartão de trabalho, paginação), resolvidos com rótulo curto no celular e nome
+  acessível completo.
+- Em aberto: o cartão "Análise recortada" ocupa meia tela no topo do Dashboard e da Análise avançada no celular;
+  ícones "i" de métricas têm 25 px de alvo.
+- **Troca de página dos trabalhos animada** (`.eco-pagina`, `Trabalhos.tsx`): o `<ol>` ganha `key` da página e
+  `data-sentido`; os cartões entram do lado da seta, 40 ms um após o outro. Sem sentido (primeiro desenho, filtro)
+  não anima. As setas ficam embaixo da lista, então a troca rola até o primeiro cartão quando ele está acima da
+  tela; o movimento reduzido zera duração e atraso pela regra global, sem regra própria.
+- **Menu do celular piscava ao fechar.** A saída com `display … allow-discrete` devolvia um quadro do painel no fim em
+  alguns navegadores de celular. Agora o painel fica montado e fechado é `visibility: hidden` com atraso na transição;
+  o `data-fechando` passou a `useLayoutEffect` (antes da pintura).
+- **Abas deslizam como as páginas** (`Tabs.tsx`, `lib/gesto-abas.ts`): a aba que sai fica montada (`forceMount`) até sair,
+  e no arrasto a vizinha é montada colada ao lado e segue o dedo (`--aba-arrasto`, registrada com `@property` para a
+  volta animar). O toque é de quem está mais por dentro: abas aninhadas, depois abas, depois páginas (`abasNoToque`).
+  Armadilhas: animação com `fill-mode: both` segura o `transform` e anula o arrasto (usar `backwards`); e a altura do
+  painel tem de ser medida por `getBoundingClientRect` da raiz, não por `offsetTop`, porque a raiz só vira `relative`
+  durante o deslize e antes o `offsetTop` vinha da janela (vizinha aparecia mais abaixo).
+- **Acessibilidade nas Configurações:** interruptores para alto contraste, fonte legível, mais espaço no texto (mínimos
+  da WCAG 1.4.12), sublinhar links, foco reforçado, cursor grande, guia de leitura, pausar animações e VLibras. O
+  seletor de Fonte e os grupos Contraste/Movimento saíram (viraram interruptores). O VLibras 7.12 monta o próprio botão
+  (`#vlibras-access-wrapper`, em shadow root) quando o script chega; a marcação `[vw]` da documentação antiga não é
+  mais usada. O script só é baixado quando a pessoa liga a opção.
+- **"Carregar tudo do acervo" aparecia com o item já carregado.** O cartão não olhava o recorte: agora some quando o
+  recorte já traz a entidade (`itemCobre`, em `lib/recorte`) ou quando o índice em cache diz que somar não muda nada.
+- **Título do Motor de busca:** com um item escolhido pelo índice vêm só os registros dele (1.065 de 63 coleções), não
+  as coleções inteiras; o título diz "Motor de busca do recorte" e, sem recorte, "das N Coleções carregadas".
+- **`npm run test:all` falha com EPERM** ao renomear `public/data/manifest.json` quando o servidor de desenvolvimento
+  está aberto (arquivo preso no Windows). Rodar `npx tsc -p tests/tsconfig.json && node scripts/test-all.mjs`.
+- **Vizinha cortada embaixo no deslize das abas:** a raiz recortava nos dois eixos (`overflow: clip`) e a vizinha,
+  absoluta, não entra na altura dela. Recortar só de lado (`overflow-x: clip; overflow-y: visible`).
+- **Motor de busca esquecia o item ao trocar de aba** (Tudo, Documentos, Pessoas, Temas e os subfiltros): a troca
+  chamava `navegarPara(tipo, null)`. Agora cada aba lembra o item em `ui['busca.lembrados']` (papel só conta em
+  Pessoas e origem só em Temas, para trocar o papel não esquecer o item de Tudo). Aba nunca visitada herda o item
+  atual se ele cabe no catálogo dela; item que não existe mais na análise não volta. `null` gravado é aba esvaziada
+  de propósito e vale como lembrança (não herda).
+- **Logos UFSC/EGC** (Home opção B, cabeçalho opção 3) em `MarcasInstitucionais.tsx`, lidos de
+  `public/logos/ufsc-brasao.{svg,png}` e `public/logos/egc.{svg,png}`. Arquivos colocados em 2026-12-17 (brasão em SVG do CorelDRAW, 352 KB; EGC em PNG 2929×851). As
+  imagens coladas no chat não ficam em disco. Sem arquivo, o `<img>` cai no `onError` (o Vite devolve o index.html,
+  que não decodifica) e fica só o texto.
+- **Logos da Home:** só o brasão (sem "UFSC" escrito; o nome fica no `alt`), 36 px, e o EGC com 28 px. Os dois são links
+  em nova aba (ufsc.br e ppgegc.paginas.ufsc.br), com área de toque de 44 px e aviso "abre em nova aba" para leitor de tela.
+- **Arrasto entre páginas travava no celular.** `--arrasto` (no trilho) e `--aba-arrasto` (na raiz das abas) eram
+  variáveis herdadas: cada movimento do dedo fazia o navegador recalcular o estilo de todo o conteúdo das páginas
+  (3,4 ms por quadro com só 563 elementos; com o app inteiro montado, passa dos 16 ms). Registradas com
+  `@property … inherits: false` caiu para 0,14 ms; nas abas, os painéis diretos pegam o valor com `inherit` explícito.
+  Regra: variável que muda a cada quadro não pode ser herdada por uma árvore grande.
+- **Também no gesto:** no arrasto só as páginas vizinhas são desenhadas (antes, as quatro de uma vez no primeiro
+  quadro), e o "lance" usa a velocidade dos últimos 100 ms (`Lance`, em `lib/gesto-abas`), não a média do gesto:
+  começar devagar e soltar rápido dava 0,11 px/ms, abaixo do limite de 0,5, e não trocava.
+- **Brasão da UFSC na Home** com 48 px de altura para ter o peso visual do logo do EGC (28 px de altura, mas largo).
+- **Sobre** abre com "O que é o Sabemos", antes de "De onde vêm os dados".

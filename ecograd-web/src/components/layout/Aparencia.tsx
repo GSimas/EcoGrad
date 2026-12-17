@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
-import { AArrowDown, AArrowUp, Accessibility, ALargeSmall, Activity, BookType, Contrast, Gem, Leaf, Monitor, Moon, Snail, Sun, Type, type LucideIcon } from 'lucide-react';
+import { AArrowDown, AArrowUp, ALargeSmall, Contrast, Focus, Gem, Hand, Leaf, Monitor, Moon, MousePointer2, Pause, ScanText, Space, Sun, Type, Underline, type LucideIcon } from 'lucide-react';
 import { ConfiguracaoIA } from '@/components/chat/ConfiguracaoIA';
 import { Expander } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 import { lerConfigIA, provedorPorId, validarConfigIA } from '@/lib/provedores-ia';
-import { useAparencia, type Contraste, type Estilo, type Fonte, type Movimento, type Tamanho, type Tema } from '@/services/aparencia';
+import { useAparencia, type Estilo, type Tamanho, type Tema } from '@/services/aparencia';
 
 /** `nome`: nome acessível quando o rótulo curto não diz o que a opção faz. */
 interface Opcao<T> { valor: T; rotulo: string; icone: LucideIcon; nome?: string }
@@ -14,27 +14,14 @@ const TEMAS: Opcao<Tema>[] = [
   { valor: 'claro', rotulo: 'Claro', icone: Sun },
   { valor: 'sistema', rotulo: 'Sistema', icone: Monitor },
 ];
-const FONTES: Opcao<Fonte>[] = [
-  { valor: 'sem-serifa', rotulo: 'Sem serifa', icone: Type },
-  { valor: 'serifada', rotulo: 'Serifa', icone: BookType },
-  { valor: 'dislexica', rotulo: 'Disléxica', icone: Accessibility },
-];
 const TAMANHOS: Opcao<Tamanho>[] = [
   { valor: 'pequeno', rotulo: 'Pequena', icone: AArrowDown },
   { valor: 'medio', rotulo: 'Média', icone: ALargeSmall },
   { valor: 'grande', rotulo: 'Grande', icone: AArrowUp },
 ];
-const MOVIMENTOS: Opcao<Movimento>[] = [
-  { valor: 'sistema', rotulo: 'Do sistema', icone: Activity },
-  { valor: 'reduzido', rotulo: 'Reduzido', icone: Snail },
-];
 const ESTILOS: Opcao<Estilo>[] = [
   { valor: 'cristal', rotulo: 'Cristal', icone: Gem, nome: 'Cristal: moldura de vidro translúcido' },
   { valor: 'verde', rotulo: 'Verde Luminoso', icone: Leaf, nome: 'Verde Luminoso: painéis opacos sobre a malha' },
-];
-const CONTRASTES: Opcao<Contraste>[] = [
-  { valor: 'padrao', rotulo: 'Padrão', icone: Sun },
-  { valor: 'alto', rotulo: 'Alto', icone: Contrast },
 ];
 
 /** Grupo de botões exclusivos — o papel `radiogroup` mantém a semântica da escolha única. */
@@ -60,6 +47,59 @@ function Grupo<T extends string>({ titulo, opcoes, valor, onChange }: {
           <span className="leading-tight">{rotulo}</span>
         </button>;
       })}
+    </div>
+  </fieldset>;
+}
+
+/**
+ * Uma linha de acessibilidade: a linha inteira é o interruptor (`role="switch"`), com o
+ * nome e a explicação ligados a ele; o trilho à direita só desenha o estado.
+ */
+function Interruptor({ icone: Icone, titulo, descricao, ativo, onChange }: {
+  icone: LucideIcon; titulo: string; descricao: string; ativo: boolean; onChange: (v: boolean) => void;
+}) {
+  const id = useId();
+  return <button type="button" role="switch" aria-checked={ativo} aria-labelledby={`${id}t`} aria-describedby={`${id}d`}
+    onClick={() => onChange(!ativo)}
+    className="flex min-h-11 w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5">
+    <Icone size={18} className={cn('mt-0.5 shrink-0', ativo ? 'text-eco-accent' : 'text-slate-400')} aria-hidden />
+    <span className="min-w-0 flex-1">
+      <span id={`${id}t`} className="block text-sm font-semibold text-slate-100">{titulo}</span>
+      <span id={`${id}d`} className="block text-xs leading-snug text-slate-400">{descricao}</span>
+    </span>
+    <span aria-hidden className="eco-interruptor mt-0.5" />
+  </button>;
+}
+
+/**
+ * Acessibilidade: tudo liga e desliga com um toque. Alto contraste, fonte legível e
+ * pausar animações são atalhos das mesmas preferências (contraste, fonte disléxica e
+ * movimento reduzido); as outras moram em `ACESSOS` (services/aparencia).
+ */
+function Acessibilidade() {
+  const a = useAparencia();
+  const { definir } = a;
+  return <fieldset className="space-y-1.5">
+    <legend className="text-xs font-medium uppercase tracking-wide text-slate-400">Acessibilidade</legend>
+    <div className="grid gap-x-4 sm:grid-cols-2">
+      <Interruptor icone={Contrast} titulo="Alto contraste" descricao="Fundo preto, texto branco e destaques mais fortes."
+        ativo={a.contraste === 'alto'} onChange={(v) => definir({ contraste: v ? 'alto' : 'padrao' })} />
+      <Interruptor icone={Type} titulo="Fonte mais legível" descricao="Letras mais abertas, para baixa visão e dislexia."
+        ativo={a.fonte === 'dislexica'} onChange={(v) => definir({ fonte: v ? 'dislexica' : 'sem-serifa' })} />
+      <Interruptor icone={Space} titulo="Mais espaço no texto" descricao="Entre linhas, letras, palavras e parágrafos."
+        ativo={a.espacoTexto} onChange={(v) => definir({ espacoTexto: v })} />
+      <Interruptor icone={Underline} titulo="Sublinhar links" descricao="Links não dependem só da cor."
+        ativo={a.sublinharLinks} onChange={(v) => definir({ sublinharLinks: v })} />
+      <Interruptor icone={Focus} titulo="Foco reforçado" descricao="Moldura grossa no item com o foco do teclado."
+        ativo={a.focoReforcado} onChange={(v) => definir({ focoReforcado: v })} />
+      <Interruptor icone={MousePointer2} titulo="Cursor grande" descricao="Ponteiro do mouse maior."
+        ativo={a.cursorGrande} onChange={(v) => definir({ cursorGrande: v })} />
+      <Interruptor icone={ScanText} titulo="Guia de leitura" descricao="Faixa que acompanha o mouse na linha lida."
+        ativo={a.guiaLeitura} onChange={(v) => definir({ guiaLeitura: v })} />
+      <Interruptor icone={Pause} titulo="Pausar animações" descricao="Sem movimentos e transições."
+        ativo={a.movimento === 'reduzido'} onChange={(v) => definir({ movimento: v ? 'reduzido' : 'sistema' })} />
+      <Interruptor icone={Hand} titulo="VLibras" descricao="Tradutor de Libras do governo federal. Carrega o widget de vlibras.gov.br."
+        ativo={a.vlibras} onChange={(v) => definir({ vlibras: v })} />
     </div>
   </fieldset>;
 }
@@ -92,15 +132,13 @@ function ProvedorDeIA() {
 
 /** As preferências de aparência, o provedor de IA e o convite do tour (aba Configurações). */
 export function Aparencia() {
-  const { tema, fonte, tamanho, movimento, contraste, estilo, reduzir, claro, erro, definir } = useAparencia();
+  const { tema, tamanho, contraste, estilo, reduzir, claro, erro, definir } = useAparencia();
   return (
     <div className="space-y-4">
       <Grupo titulo="Tema" opcoes={TEMAS} valor={tema} onChange={(v) => definir({ tema: v })} />
       <Grupo titulo="Estilo" opcoes={ESTILOS} valor={estilo} onChange={(v) => definir({ estilo: v })} />
-      <Grupo titulo="Fonte" opcoes={FONTES} valor={fonte} onChange={(v) => definir({ fonte: v })} />
       <Grupo titulo="Tamanho da fonte" opcoes={TAMANHOS} valor={tamanho} onChange={(v) => definir({ tamanho: v })} />
-      <Grupo titulo="Contraste" opcoes={CONTRASTES} valor={contraste} onChange={(v) => definir({ contraste: v })} />
-      <Grupo titulo="Movimento" opcoes={MOVIMENTOS} valor={movimento} onChange={(v) => definir({ movimento: v })} />
+      <Acessibilidade />
       <p role="status" className="info">Tema {claro ? 'claro' : 'escuro'} · estilo {estilo === 'cristal' ? 'Cristal' : 'Verde Luminoso'} · {contraste === 'alto' ? 'alto contraste' : 'contraste padrão'} · {reduzir ? 'movimento reduzido' : 'movimento conforme os controles'}. {erro ? 'Ajustes ativos nesta página.' : 'Preferências salvas neste navegador.'}</p>
       {erro && <p role="alert" className="aviso">O navegador não permitiu salvar as preferências. Os ajustes continuam ativos até recarregar.</p>}
       <ProvedorDeIA />

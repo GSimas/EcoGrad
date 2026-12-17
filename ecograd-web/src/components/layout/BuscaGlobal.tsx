@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useState, typ
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Check, Info, Rocket, Search, X } from 'lucide-react';
 import { chaveBusca, cn, termosBusca } from '@/lib/utils';
-import { ORCAMENTO_DOWNLOAD_BYTES, type ResultadoBusca } from '@/lib/busca-global';
+import type { ResultadoBusca } from '@/lib/busca-global';
 import { buscarNoIndice, completarIndiceDeBusca, prepararIndiceDeBusca } from '@/services/indice-busca';
 import { configBuscaRemota } from '@/lib/config-indice';
 import { carregarCobertura, type ColecaoCobertura } from '@/lib/colecoes';
@@ -15,7 +15,6 @@ import { DetalhesCobertura, resumoCobertura } from './ColecoesPicker';
 import { UnificarPessoas, ehPessoa, type Candidato } from './UnificarPessoas';
 import { grupoDe, usePessoas } from '@/services/pessoas';
 
-const MIB_ORCAMENTO = ORCAMENTO_DOWNLOAD_BYTES / 1024 / 1024;
 /** Com o índice ligado (ADR 006), a busca responde antes de o catálogo chegar. */
 const BUSCA_REMOTA = !!configBuscaRemota();
 
@@ -152,29 +151,20 @@ export function BuscaGlobal() {
     itens: escolhidos.flatMap((e) => e.kind === 'item' ? [e.item] : []),
     colecoes: escolhidos.flatMap((e) => e.kind === 'colecao' ? [{ nome: e.colecao.nome, catalogo: e.colecao.tipo }] : []),
   }), [escolhidos]);
+  // Sempre todas as coleções em que os itens aparecem: a análise bate com os números da busca.
   const previa = useMemo(() => colecoesDaEscolha(escolha), [escolha]);
   const totalColecoes = previa.programas.length + previa.cursosTcc.length;
-  // A alternativa sem orçamento, oferecida quando os itens passam dele.
-  const previaTodas = useMemo(() => colecoesDaEscolha(escolha, Infinity), [escolha]);
-  const totalTodas = previaTodas.programas.length + previaTodas.cursosTcc.length;
-  const [perguntandoLimite, setPerguntandoLimite] = useState(false);
   const totalItens = escolha.itens.length;
   /** Itens servidos pelo índice: a análise traz todas as coleções deles, sem baixá-las. */
   const remoto = useMemo(() => recorteRemotoAtivo(escolha), [escolha]);
-  /** Quantas coleções a análise vai cobrir: pelo índice, todas as dos itens. */
-  const colecoesAlvo = remoto ? totalTodas : totalColecoes;
-  /** Itens com alguma coleção fora do orçamento: os que a análise mostraria menores. */
-  const itensCortados = useMemo(() => {
-    const vem = new Set([...previa.programas.map((n) => `ppg\u0000${n}`), ...previa.cursosTcc.map((n) => `tcc\u0000${n}`)]);
-    return escolha.itens.filter((i) => i.colecoes.some((c) => !vem.has(`${c.catalogo}\u0000${c.nome}`)));
-  }, [escolha, previa]);
+  /** Quantas coleções a análise vai cobrir. */
+  const colecoesAlvo = totalColecoes;
   /** Volume comprimido que um conjunto de coleções vai baixar. */
   const mibDe = useCallback((p: { programas: string[]; cursosTcc: string[] }) => cobertura.data
     ? cobertura.data.colecoes.filter((c) => (c.tipo === 'ppg' ? p.programas : p.cursosTcc).includes(c.nome))
       .reduce((total, c) => total + c.downloadBytes, 0) / 1024 / 1024
     : null, [cobertura.data]);
   const downloadMiB = useMemo(() => mibDe(previa), [mibDe, previa]);
-  const downloadTodasMiB = useMemo(() => mibDe(previaTodas), [mibDe, previaTodas]);
   // Só pessoas entram na fusão; coleções e temas ficam de fora.
   const candidatos = useMemo<Candidato[]>(
     () => escolhidos.flatMap((e) => e.kind === 'item' && ehPessoa(e.item.tipo) ? [{ nome: e.item.nome, tipo: e.item.tipo, registros: e.item.registros }] : []),
@@ -188,25 +178,11 @@ export function BuscaGlobal() {
     return g && g.canonico !== e.item.nome ? g.canonico : null;
   };
 
-  const carregar = (orcamento = ORCAMENTO_DOWNLOAD_BYTES) => {
+  /** Carrega todas as coleções da escolha, sem perguntar quantas. */
+  const carregar = () => {
     setAberta(false);
-    setPerguntandoLimite(false);
-    const resultado = abrirEscolhaDoAcervo(escolha, orcamento);
+    const resultado = abrirEscolhaDoAcervo(escolha);
     setEnvio(resultado.carregando ? { colecoes: resultado.colecoes, omitidas: resultado.omitidas } : null);
-  };
-  /**
-   * Itens cujas coleções passam do orçamento de download: só as maiores deixam a análise
-   * com números menores que os da busca, e todas pesam no download. Quem escolhe
-   * entre rapidez e números completos é o usuário, antes de baixar.
-   */
-  const pedirCarregar = () => {
-    // Pelo índice não há o que escolher: vêm todos os registros, sem baixar coleção inteira.
-    if (previa.omitidas > 0 && !remoto) {
-      setAberta(false);
-      setPerguntandoLimite(true);
-      return;
-    }
-    carregar();
   };
 
   const teclar = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -298,9 +274,7 @@ export function BuscaGlobal() {
                       </>)}
                     </div>
                   ))}
-                  {remoto
-                    ? <p className="text-xs text-slate-400">O índice do acervo traz só os registros destes itens, de todas as {plural(totalTodas, 'coleção', 'coleções')}, sem baixá-las inteiras. Se ele não responder, carregam-se as maiores ({plural(totalColecoes, 'coleção', 'coleções')}, até {MIB_ORCAMENTO} MiB).</p>
-                    : previa.omitidas > 0 && <p className="text-xs text-slate-400">As coleções destes itens passam de {MIB_ORCAMENTO} MiB. Ao carregar, você escolhe entre só as maiores ({plural(totalColecoes, 'coleção', 'coleções')}) e todas ({plural(totalTodas, 'coleção', 'coleções')}).</p>}
+                  {remoto && <p className="text-xs text-slate-400">O índice do acervo traz só os registros destes itens, de todas as {plural(totalColecoes, 'coleção', 'coleções')}, sem baixá-las inteiras. Se ele não responder, as coleções são carregadas inteiras.</p>}
                   {downloadMiB !== null && !remoto && <p className="text-xs text-slate-400">Download aproximado: {downloadMiB.toFixed(2)} MiB comprimidos. Coleções podem conter registros sobrepostos; somar volumes não produz um total de trabalhos únicos.</p>}
                 </div>
               </Janela>
@@ -356,7 +330,7 @@ export function BuscaGlobal() {
             {pulso > 0 && <span key={pulso} aria-hidden="true" className="eco-selecao-pulso pointer-events-none absolute inset-0 rounded-lg border-2 border-eco-accent" />}
           </div>
 
-          <button type="button" className="btn btn-primary min-h-11 shrink-0 px-3 sm:px-4" onClick={pedirCarregar}
+          <button type="button" className="btn btn-primary min-h-11 shrink-0 px-3 sm:px-4" onClick={carregar}
             disabled={totalColecoes === 0 || carregando}
             aria-label={remoto ? `Carregar o recorte de ${plural(colecoesAlvo, 'coleção', 'coleções')}` : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}
             title={totalColecoes === 0 ? 'Selecione um item ou uma coleção para carregar' : remoto ? `Carregar o recorte de ${plural(colecoesAlvo, 'coleção', 'coleções')}, pelo índice` : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}>
@@ -409,24 +383,6 @@ export function BuscaGlobal() {
         )}
       </div>
 
-      <Janela aberta={perguntandoLimite} onOpenChange={setPerguntandoLimite} titulo="Quantas coleções carregar?"
-        descricao={`As coleções em que ${itensCortados.length === 1 ? 'o item escolhido aparece' : 'os itens escolhidos aparecem'} passam de ${MIB_ORCAMENTO} MiB de download. A análise só conta o que for carregado.`}>
-        <div className="space-y-3 text-sm">
-          <ul className="space-y-1 text-slate-300">
-            {itensCortados.map((i) => (
-              <li key={`${i.tipo}:${i.nome}`}><strong className="text-slate-100">{i.nome}</strong> · {i.tipo}: {plural(i.registros, 'registro', 'registros')} em {plural(i.colecoes.length, 'coleção', 'coleções')}</li>
-            ))}
-          </ul>
-          <button type="button" className="btn w-full flex-col items-start gap-1 py-3 text-left" onClick={() => carregar(ORCAMENTO_DOWNLOAD_BYTES)}>
-            <span className="font-semibold">Só as maiores: {plural(totalColecoes, 'coleção', 'coleções')}{downloadMiB !== null && ` · ~${downloadMiB.toFixed(1)} MiB`}</span>
-            <span className="text-xs text-slate-400">Carrega mais rápido, mas {plural(previa.omitidas, 'coleção fica', 'coleções ficam')} de fora: os números da análise serão menores que os mostrados na busca.</span>
-          </button>
-          <button type="button" className="btn w-full flex-col items-start gap-1 py-3 text-left" onClick={() => carregar(Infinity)}>
-            <span className="font-semibold">Todas: {plural(totalTodas, 'coleção', 'coleções')}{downloadTodasMiB !== null && ` · ~${downloadTodasMiB.toFixed(1)} MiB`}</span>
-            <span className="text-xs text-slate-400">Os números da análise batem com os da busca. O download é maior e a análise pode ficar lenta em celulares.</span>
-          </button>
-        </div>
-      </Janela>
       {aviso && <p role="status" className="mt-2 text-xs text-amber-200">{aviso}</p>}
       <p id={statusId} role="status" className="mt-2 min-h-5 text-xs text-slate-300">{status}</p>
       {carregando && <div className="mt-2"><Progresso valor={progresso} texto={mensagem || 'Preparando o carregamento...'} /></div>}

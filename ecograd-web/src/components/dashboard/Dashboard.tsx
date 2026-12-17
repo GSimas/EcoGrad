@@ -129,7 +129,7 @@ export function Dashboard() {
         <BlocoEmJanela titulo="Trabalhos, temas e orientadores" elemento={rotulo} icone={<BookOpenText size={20} aria-hidden="true" />}
           descricao={`${docs.length.toLocaleString('pt-BR')} registros para ler, ${relacionados(docs, 'Palavra-chave').length.toLocaleString('pt-BR')} temas e ${relacionados(docs, 'Orientador').length.toLocaleString('pt-BR')} orientadores do recorte.`}>
           <Tabs chaveSessao="dashboard.leituras" abas={[
-            { valor: 'trabalhos', rotulo: 'Trabalhos para ler', conteudo: <Trabalhos docs={docs} sessionKey="dashboard.trabalhos" mostrarResumo={false} semCabecalho /> },
+            { valor: 'trabalhos', rotulo: 'Trabalhos', conteudo: <Trabalhos docs={docs} sessionKey="dashboard.trabalhos" mostrarResumo={false} semCabecalho /> },
             { valor: 'temas', rotulo: 'Temas', conteudo: <PainelRelacionados docs={docs} tipo="Palavra-chave" titulo="Temas do recorte" porColecao /> },
             { valor: 'orientadores', rotulo: 'Orientadores', conteudo: <PainelRelacionados docs={docs} tipo="Orientador" titulo="Orientadores do recorte" porColecao /> },
           ]} />

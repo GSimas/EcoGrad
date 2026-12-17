@@ -10,7 +10,8 @@
  * - **Obra:** declarações juntas pelo DOI; sem DOI, pelo tipo e pela `identidadeObra` do título, mais o
  *   ISSN no artigo e o título do livro no capítulo (`chaveTitulo`).
  *   Se as declarações sem DOI de um título têm um único DOI entre as irmãs, entram na obra desse DOI.
- *   Depois, o OpenAlex junta as que sobraram repetidas (`juntarRepetidas`).
+ *   Depois, o OpenAlex junta as que sobraram repetidas (`juntarRepetidas`), com a planilha
+ *   `docs/evidencias/obras-repetidas/conferencia-titulos.csv` decidindo os títulos diferentes.
  * - **DOI:** de `DS_DOI`, senão de `DS_URL_DOI`, em minúsculas. O que não tem a forma `10.xxxx/...` fica fora.
  * - **Ponte:** a mesma de `capes:ponte` (`ligar`), sem os pares que a conferência marcou como `outra`.
  *
@@ -111,16 +112,18 @@ export function agruparObras(declaracoes) {
   });
 }
 
-/** Abaixo disto há obras diferentes com o DOI uma da outra; a tradução do título também fica de fora (ADR 007). */
+/** Abaixo disto há traduções do título e obras diferentes com o DOI uma da outra: quem decide é a conferência (ADR 007). */
 const MESMO_TITULO = 0.85;
 
 /**
  * Junta as obras que o OpenAlex diz serem o mesmo trabalho: a mesma declarada com e sem DOI, com o ISSN impresso e o
  * online, com o livro e a série. O registro em comum não basta, porque há DOI declarado que é de outro trabalho: o
  * tipo tem de ser o mesmo, e o título, parecido. Fica o id de quem tem DOI; sem DOI, o da mais declarada.
- * Muda `obra` nas declarações e devolve as obras. `pares`: linhas de `openalex/producao.json.gz`.
+ * Muda `obra` nas declarações e devolve as obras. `pares`: linhas de `openalex/producao.json.gz`; `decisoes`: a
+ * conferência, por `id com DOI|id sem DOI`, que vale mais que a semelhança. Na decidida `outra`, o DOI declarado é
+ * da sem DOI: sai da obra (fica na declaração, como foi dado à CAPES).
  */
-export function juntarRepetidas(obras, declaracoes, pares) {
+export function juntarRepetidas(obras, declaracoes, pares, decisoes = new Map()) {
   const trabalho = new Map(pares.map(([o, w]) => [o, w]));
   const principais = new Map();
   const destino = new Map();
@@ -130,7 +133,10 @@ export function juntarRepetidas(obras, declaracoes, pares) {
     if (!w) continue;
     const k = `${w}|${o.tipo}`;
     const grupo = principais.get(k) ?? principais.set(k, []).get(k);
-    const principal = grupo.find((p) => semelhanca(p.titulo, o.titulo) >= MESMO_TITULO);
+    const principal = grupo.find((p) => {
+      const decisao = decisoes.get(`${p.id}|${o.id}`)?.decisao;
+      return decisao ? decisao === 'mesma' : semelhanca(p.titulo, o.titulo) >= MESMO_TITULO;
+    });
     if (principal) destino.set(o.id, principal.id);
     else grupo.push(o);
   }
@@ -139,8 +145,14 @@ export function juntarRepetidas(obras, declaracoes, pares) {
     d.obra = destino.get(d.obra) ?? d.obra;
     juntas.get(d.obra)?.push(d);
   }
-  return obras.filter((o) => !destino.has(o.id)).map((o) => (juntas.has(o.id) ? obra(o.id, o.chave, juntas.get(o.id)) : o));
+  const alheio = comDoiAlheio(decisoes);
+  return obras.filter((o) => !destino.has(o.id))
+    .map((o) => (juntas.has(o.id) ? obra(o.id, o.chave, juntas.get(o.id)) : o))
+    .map((o) => (alheio.has(o.id) ? { ...o, doi: null } : o));
 }
+
+/** Obras cujo DOI declarado é de outro trabalho, pela conferência: sem o DOI e sem os dados do OpenAlex que vieram dele. */
+export const comDoiAlheio = (decisoes) => new Set([...decisoes].filter(([, d]) => d.decisao === 'outra').map(([par]) => par.split('|')[0]));
 
 function obra(id, chave, ds) {
   return {
@@ -316,7 +328,11 @@ async function principal() {
   const caminhoOpenAlex = join(raizRepo, 'openalex', 'producao.json.gz');
   const arquivoOpenAlex = existsSync(caminhoOpenAlex) ? JSON.parse(gunzipSync(readFileSync(caminhoOpenAlex)).toString('utf8')) : null;
   const separadas = agruparObras(declaracoes);
-  const obras = juntarRepetidas(separadas, declaracoes, arquivoOpenAlex?.linhas ?? []);
+  const caminhoTitulos = join(raizRepo, 'docs', 'evidencias', 'obras-repetidas', 'conferencia-titulos.csv');
+  const decisoesTitulos = existsSync(caminhoTitulos) ? lerDecisoes(readFileSync(caminhoTitulos, 'utf8'), ['id_com_doi', 'id_sem_doi']) : new Map();
+  const existentes = new Set(separadas.map((o) => o.id));
+  const orfas = [...decisoesTitulos.keys()].filter((par) => par.split('|').some((id) => !existentes.has(id)));
+  const obras = juntarRepetidas(separadas, declaracoes, arquivoOpenAlex?.linhas ?? [], decisoesTitulos);
   const { autores, orfaos } = lerAutores(new Set(declaracoes.map((d) => d.id)), hashes);
   const tesesCapes = lerTesesCapes();
   // O catálogo de teses entra no carimbo também: a ponte e os vínculos saem dele.
@@ -345,7 +361,8 @@ async function principal() {
   n.programas = await gravar(destino, 'producao_programa.csv', [...programas].sort(([a], [b]) => a.localeCompare(b)));
   n.pontes = await gravar(destino, 'ponte_tese_ri.csv', pontes.map((p) => [p.capes.id, p.ri.url, identidadeObra(p.ri.titulo), p.confianca, p.regra,
     p.capes.programa, p.capes.ano, limpo(p.capes.orientadorId), p.orientadorConfere, p.orientadorPrincipalConfere, p.autorConfere, decisaoDe(p)]));
-  const openalex = linhasDoOpenAlex(arquivoOpenAlex, new Set(obras.map((o) => o.id)));
+  const alheio = comDoiAlheio(decisoesTitulos);
+  const openalex = linhasDoOpenAlex(arquivoOpenAlex, new Set(obras.map((o) => o.id).filter((id) => !alheio.has(id))));
   n.openalex = await gravar(destino, 'producao_openalex.csv', openalex);
   await gravar(destino, 'producao_meta.csv', [[true, sha256(hashes.sort().join('\n')), shaPos, shaLotes, sha256(conferencia),
     new Date().toISOString(), n.obras, n.declaracoes, n.autores, n.vinculos, n.pontes]]);
@@ -357,6 +374,7 @@ async function principal() {
   console.log(`obras com DOI        ${comDoi} (${((100 * comDoi) / obras.length).toFixed(1)}%)`);
   console.log(`obras em 2+ programas ${obras.filter((o) => o.programas > 1).length}`);
   console.log(`obras repetidas juntas ${separadas.length - obras.length}`);
+  if (orfas.length) console.log(`decisões de títulos sem a obra (não valem) ${orfas.length}`);
   console.log(`declarações glosadas ${declaracoes.filter((d) => d.glosada).length}`);
   for (const [k, v] of Object.entries(n)) console.log(`${k.padEnd(20)} ${v}`);
   if (orfaos) console.log(`autores sem produção (fora) ${orfaos}`);

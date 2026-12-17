@@ -83,9 +83,10 @@ export function Tabela<T extends Record<string, unknown>>({
   // Duas regiões aninhadas com o mesmo nome fazem quem navega por landmarks ouvir
   // o rótulo repetido, sem saber qual escolher.
   const Raiz = aninhada ? 'div' : 'section';
-  const botaoBaixar = <button type="button" className="btn" disabled={!filtradas.length} onClick={() => setBaixando(true)} aria-label={`Baixar dados de ${titulo}`}><Download size={16} aria-hidden /> Baixar dados</button>;
+  // Ao lado de "Gráfico" e "Tabela", no celular, só o ícone: com o texto, os três quebravam linha.
+  const botaoBaixar = <button type="button" className={cn('btn', acoes && 'max-sm:w-11 max-sm:px-0')} disabled={!filtradas.length} onClick={() => setBaixando(true)} aria-label={`Baixar dados de ${titulo}`} title="Baixar dados"><Download size={16} aria-hidden /> <span className={acoes ? 'max-sm:sr-only' : undefined}>Baixar dados</span></button>;
   return <Raiz className="min-w-0 space-y-3" aria-label={aninhada ? undefined : titulo}>
-    {acoes && <div className="flex flex-wrap gap-2">{acoes}{botaoBaixar}</div>}
+    {acoes && <div className="flex flex-wrap items-center gap-2">{acoes}{botaoBaixar}</div>}
     {descricao && !notasNaDica && <p className="text-xs leading-relaxed text-slate-300">{descricao}</p>}
     <div className="flex flex-wrap items-end gap-2">
       <label htmlFor={id} className="min-w-0 flex-1 basis-56 text-sm"><span>Buscar em {titulo}</span><input className="input mt-1" id={id} type="search" value={consulta.busca} onChange={(e) => alterar({ busca: e.target.value })} /></label>

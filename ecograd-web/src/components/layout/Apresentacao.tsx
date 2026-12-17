@@ -6,6 +6,7 @@ import { Confirmacao } from './Janela';
 import { AvisoIA } from './AvisoIA';
 import { ConviteDoTour, type useTourGuiado } from './TourGuiado';
 import { BuscaGlobal } from './BuscaGlobal';
+import { AssinaturaInstitucional } from './MarcasInstitucionais';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { navigatePage } from '@/services/navigation';
 
@@ -79,7 +80,9 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
             </TutorialModal>
           </div>
           {/* Abaixo do título. No celular, sem o traço à esquerda, para o texto ficar centrado. */}
-          <p className="eco-sobretitulo mt-4 max-sm:before:hidden">Ecologia do Conhecimento · UFSC</p>
+          <p className="eco-sobretitulo mt-4 max-sm:before:hidden">Ecologia do Conhecimento</p>
+          {/* A UFSC e o EGC assinam logo abaixo, no lugar do antigo "· UFSC" do sobretítulo. */}
+          <AssinaturaInstitucional className="mt-3" />
         </header>
 
         <section aria-label="Começar" className="flex flex-col items-center text-center lg:self-center">
