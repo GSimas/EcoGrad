@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ABAS, type Aba } from '@/lib/navigation';
 import { useAparencia } from '@/services/aparencia';
 import { useGestoDoTrilho } from '@/hooks/useGestoDoTrilho';
@@ -53,17 +53,51 @@ export function TrilhoDeAbas({ atual, montar, geracao, refAtual, cabecalho, comC
   }, [indice, reduzir]);
   useGestoDoTrilho(trilho, indice);
 
+  // As vizinhas da aba na tela montam com a página ociosa: no arrasto com o dedo o conteúdo
+  // da próxima já está lá, em vez de um vão que só se enche depois de soltar (2026-12-17).
+  // Só depois de a aba da tela estar montada (`montar === atual`), para não disputar com ela.
+  useEffect(() => {
+    if (montar !== atual) return;
+    const vizinhas = [ABAS[indice - 1], ABAS[indice + 1]].filter((a): a is Aba => !!a && !guardadas.abas.includes(a));
+    if (!vizinhas.length) return;
+    const montarVizinhas = () => startTransition(() => setGuardadas((g) => g.geracao !== geracao ? g
+      : { geracao, abas: [...g.abas, ...vizinhas.filter((a) => !g.abas.includes(a))] }));
+    if (typeof window.requestIdleCallback !== 'function') {
+      const t = window.setTimeout(montarVizinhas, 600);
+      return () => window.clearTimeout(t);
+    }
+    const id = window.requestIdleCallback(montarVizinhas, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }, [montar, atual, indice, geracao, guardadas.abas]);
+
+  // O cabeçalho fica por cima do trilho (absoluto) e desliza com as páginas de análise; as
+  // abas que o têm reservam a altura dele, medida aqui.
+  const janela = useRef<HTMLElement>(null);
+  const cabecalhoRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const cab = cabecalhoRef.current, main = janela.current;
+    if (!cab || !main) return;
+    const medir = () => main.style.setProperty('--cabecalho-altura', `${cab.offsetHeight}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(cab);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     // `relative`: o véu do fundo (App) é `fixed` e vem antes; sem posição, o cabeçalho
     // ficava por baixo dele, esmaecido e sem receber clique.
-    <main id="conteudo-principal" aria-label="Conteúdo principal" className="eco-trilho-janela relative flex h-dvh flex-col">
-      <div className="eco-cabecalho" data-recolhido={comCabecalho ? undefined : ''} {...(comCabecalho ? {} : { inert: '' } as Record<string, string>)}>
-        <div className="min-h-0">{cabecalho}</div>
+    <main ref={janela} id="conteudo-principal" aria-label="Conteúdo principal" className="eco-trilho-janela relative flex h-dvh flex-col">
+      <div ref={cabecalhoRef} className="eco-cabecalho" data-recolhido={comCabecalho ? undefined : ''} {...(comCabecalho ? {} : { inert: '' } as Record<string, string>)}>
+        {cabecalho}
       </div>
       <div ref={trilho} className="eco-trilho flex min-h-0 flex-1" style={{ '--aba': indice } as CSSProperties}>
         {ABAS.map((aba, i) => {
           const naTela = i === indice;
+          // A Home só reserva o cabeçalho quando ele aparece nela (página não encontrada).
+          const comEspaco = aba !== 'inicio' || (naTela && comCabecalho);
           return <div key={aba} ref={naTela ? refAtual as RefObject<HTMLDivElement> : undefined} tabIndex={-1} data-aba={aba} data-atual={naTela || undefined}
+            data-com-cabecalho={comEspaco || undefined}
             {...(naTela ? {} : { inert: '' } as Record<string, string>)} className="eco-aba focus:outline-none">
             <AbaAtiva.Provider value={naTela}>
               {guardadas.abas.includes(aba) && <>{topo}{conteudo(aba)}</>}

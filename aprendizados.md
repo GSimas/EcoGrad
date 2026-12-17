@@ -1319,3 +1319,13 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   começar devagar e soltar rápido dava 0,11 px/ms, abaixo do limite de 0,5, e não trocava.
 - **Brasão da UFSC na Home** com 48 px de altura para ter o peso visual do logo do EGC (28 px de altura, mas largo).
 - **Sobre** abre com "O que é o Sabemos", antes de "De onde vêm os dados".
+- **Deslize entre páginas no estilo "trilho contínuo" (escolha do dono, opção A).** Três causas do deslize ruim: (1) a
+  página vizinha só montava na primeira visita, e o arrasto mostrava um vão; agora as vizinhas montam com a página
+  ociosa (`requestIdleCallback` + `startTransition`, no TrilhoDeAbas); (2) o cabeçalho ficava fora do trilho e
+  recolhia com esmaecimento depois de soltar, fazendo o conteúdo pular; agora é absoluto por cima do trilho, as abas
+  de análise reservam a altura dele (`--cabecalho-altura`, ResizeObserver) e, na Home, ele espera fora da tela à
+  direita e entra deslizando com o Dashboard (no arrasto, seguindo o dedo); (3) o papel de parede esmaecia em outro
+  tempo; agora usa `--trilho-tempo` e, no arrasto, a opacidade segue o dedo. Estilos inline do gesto saem ao soltar,
+  e a transição do CSS parte de onde o dedo largou.
+- **Reflexo dos logos da Home** igual ao do "mos": para imagem não dá `background-clip: text`; a faixa clara é um
+  `::after` mascarado pela própria imagem (`mask: var(--logo)`), com a animação `eco-titulo-reflexo`.

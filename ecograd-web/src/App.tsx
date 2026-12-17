@@ -108,7 +108,8 @@ export default function App() {
     <TrilhoDeAbas atual={aba} montar={abaDaPagina(page)} geracao={analysisId} refAtual={conteudoRef}
       comCabecalho={aba !== 'inicio' || paginaPedida === 'nao-encontrada'}
       cabecalho={<div className="mx-auto w-full max-w-[1400px] px-3 pt-4 sm:px-6 lg:px-8 lg:pt-6">
-        <CabecalhoDaPagina page={aba === 'inicio' ? paginaPedida : aba} aoFazerTour={tour.comecar} />
+        {/* Na Home o cabeçalho espera fora da tela, à direita, e entra junto com o Dashboard. */}
+        <CabecalhoDaPagina page={aba !== 'inicio' ? aba : paginaPedida === 'nao-encontrada' ? paginaPedida : 'dashboard'} aoFazerTour={tour.comecar} />
       </div>}
       topo={<><PainelAtividades /><AtividadesIA /></>} conteudo={conteudo} />
     <BarraInferior />

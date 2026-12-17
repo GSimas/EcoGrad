@@ -144,16 +144,22 @@
 
 /* Cabeçalho das abas, acima do trilho: parado enquanto as páginas deslizam. Na Home
    se recolhe no tempo do deslize (`0fr` ↔ `1fr`), em vez de sumir de uma vez. */
+/* O cabeçalho fica por cima do trilho e pertence às páginas de análise: na Home ele espera
+   fora da tela, à direita, e entra deslizando junto com o Dashboard (no clique, pela
+   transição; no arrasto, seguindo o dedo, em useGestoDoTrilho). Antes ele recolhia com
+   esmaecimento depois da troca, e o conteúdo pulava de altura (2026-12-17). As abas com
+   cabeçalho reservam a altura dele (`--cabecalho-altura`, medida no TrilhoDeAbas). */
 .eco-cabecalho {
-  display: grid;
-  grid-template-rows: 1fr;
-  flex-shrink: 0;
-  transition: grid-template-rows var(--trilho-tempo), opacity var(--trilho-tempo);
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  transition: transform var(--trilho-tempo);
 }
-.eco-cabecalho > * { overflow: hidden; }
-/* Menu do celular aberto ou saindo: o painel passa da altura do cabeçalho e não pode ser cortado. */
-.eco-cabecalho:not([data-recolhido]) > :has(.eco-menu-cabecalho:is([data-aberto], [data-fechando])) { overflow: visible; }
-.eco-cabecalho[data-recolhido] { grid-template-rows: 0fr; opacity: 0; }
+.eco-cabecalho[data-recolhido] { transform: translateX(100%); }
+.eco-aba[data-com-cabecalho] {
+  margin-top: var(--cabecalho-altura, 0px);
+  height: calc(100% - var(--cabecalho-altura, 0px));
+}
 :root[data-movimento="reduzido"] .eco-cabecalho { transition: none; }
 
 /* O `transform` do trilho cria um contexto de empilhamento: um z-index lá dentro não

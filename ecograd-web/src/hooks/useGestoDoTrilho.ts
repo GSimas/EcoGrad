@@ -24,7 +24,27 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
     let gesto: { id: number; x: number; y: number; t: number; lado: boolean | null; dx: number; abas?: LadosDasAbas; lance: Lance } | null = null;
     let volta = 0;
 
-    const limpar = () => { el.style.removeProperty('--arrasto'); el.removeAttribute('data-arrastando'); };
+    // O cabeçalho e o papel de parede mudam entre a Home e o Dashboard: no arrasto eles seguem
+    // o dedo; ao soltar, voltam para as transições do CSS, que partem de onde o dedo largou.
+    const cabecalho = el.parentElement?.querySelector<HTMLElement>(':scope > .eco-cabecalho') ?? null;
+    const papel = () => document.querySelector<SVGElement>('.cristal-papel .wallpaper');
+    let repouso = 0;
+    const acompanhar = (dx: number) => {
+      if (indice > 1) return;
+      const w = el.clientWidth || 1;
+      // 0 = Home, 1 = Dashboard, contando o quanto o dedo já levou.
+      const p = Math.min(1, Math.max(0, indice - dx / w));
+      if (cabecalho) { cabecalho.style.transition = 'none'; cabecalho.style.transform = `translateX(${(1 - p) * w}px)`; }
+      const wp = papel();
+      if (wp) { wp.style.transition = 'none'; wp.style.opacity = String(1 - p * (1 - repouso)); }
+    };
+    const soltarAcompanhantes = () => {
+      for (const alvo of [cabecalho, papel()]) {
+        if (!alvo) continue;
+        alvo.style.removeProperty('transition'); alvo.style.removeProperty('transform'); alvo.style.removeProperty('opacity');
+      }
+    };
+    const limpar = () => { el.style.removeProperty('--arrasto'); el.removeAttribute('data-arrastando'); soltarAcompanhantes(); };
     const desistir = () => {
       if (gesto?.lado) {
         limpar();
@@ -55,11 +75,15 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
         if (!gesto.lado || abasFicamCom(gesto.abas, dx)) { gesto = null; return; }
         window.clearTimeout(volta);
         el.setAttribute('data-arrastando', '');
+        // Quanto o papel esmaece fora da Home (`--glass-wall-rest`, em %), lido uma vez por gesto.
+        const wp = papel();
+        repouso = wp ? (parseFloat(getComputedStyle(wp.parentElement!).getPropertyValue('--glass-wall-rest')) || 100) / 100 : 1;
       }
       // Na primeira e na última aba não há para onde ir: o trilho cede pouco (resistência).
       const semVizinha = (dx > 0 && indice === 0) || (dx < 0 && indice === ABAS.length - 1);
       gesto.dx = semVizinha ? dx / 4 : dx;
       el.style.setProperty('--arrasto', `${gesto.dx}px`);
+      acompanhar(gesto.dx);
     };
     const soltar = (e: PointerEvent) => {
       if (!gesto || e.pointerId !== gesto.id) return;
