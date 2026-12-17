@@ -3,9 +3,7 @@ import { flushSync } from 'react-dom';
 import { ABAS } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
 import { useSabemosStore } from '@/stores/useSabemosStore';
-
-/** Onde o gesto não começa: quem já arrasta ou rola de lado por conta própria. */
-const SEM_GESTO = '[data-sem-gesto], canvas, input, textarea, select, [role="slider"], [contenteditable="true"]';
+import { abasFicamCom, abasNoToque, Lance, rolaDeLado, SEM_GESTO, type LadosDasAbas } from '@/lib/gesto-abas';
 /** Distância até decidir se o dedo vai de lado (gesto) ou de pé (rolagem da aba). */
 const DECISAO_PX = 10;
 /** Basta passar desta fração da largura, ou soltar com esta velocidade (px/ms). */
@@ -13,13 +11,6 @@ const FRACAO = 0.25;
 const VELOCIDADE = 0.5;
 /** Duração do deslizamento (`--trilho-tempo`) mais uma folga, como no trilho. */
 const VOLTA_MS = 680;
-
-function rolaDeLado(alvo: Element, limite: Element) {
-  for (let el: Element | null = alvo; el && el !== limite; el = el.parentElement) {
-    if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
-  }
-  return false;
-}
 
 /**
  * Arrastar com o dedo troca de aba, só no celular (até 767 px) e só no trilho. O trilho
@@ -30,7 +21,7 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
   useEffect(() => {
     const el = trilho.current;
     if (!el) return;
-    let gesto: { id: number; x: number; y: number; t: number; lado: boolean | null; dx: number } | null = null;
+    let gesto: { id: number; x: number; y: number; t: number; lado: boolean | null; dx: number; abas?: LadosDasAbas; lance: Lance } | null = null;
     let volta = 0;
 
     const limpar = () => { el.style.removeProperty('--arrasto'); el.removeAttribute('data-arrastando'); };
@@ -49,15 +40,19 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
       if (useSabemosStore.getState().carregando) return;
       const alvo = e.target as Element;
       if (alvo.closest(SEM_GESTO) || rolaDeLado(alvo, el)) return;
-      gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, lado: null, dx: 0 };
+      // Abas sob o dedo (registradas antes, pois o evento sobe delas até aqui).
+      gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, lado: null, dx: 0, abas: abasNoToque.get(e.pointerId), lance: new Lance() };
+      gesto.lance.marcar(e.clientX, e.timeStamp);
     };
     const mover = (e: PointerEvent) => {
       if (!gesto || e.pointerId !== gesto.id) return;
       const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
+      gesto.lance.marcar(e.clientX, e.timeStamp);
       if (gesto.lado === null) {
         if (Math.hypot(dx, dy) < DECISAO_PX) return;
         gesto.lado = Math.abs(dx) > Math.abs(dy);
-        if (!gesto.lado) { gesto = null; return; }
+        // Deslize para um lado em que as abas sob o dedo têm vizinha: o toque é delas.
+        if (!gesto.lado || abasFicamCom(gesto.abas, dx)) { gesto = null; return; }
         window.clearTimeout(volta);
         el.setAttribute('data-arrastando', '');
       }
@@ -69,7 +64,7 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
     const soltar = (e: PointerEvent) => {
       if (!gesto || e.pointerId !== gesto.id) return;
       const { dx, lado } = gesto;
-      const rapido = Math.abs(e.clientX - gesto.x) / Math.max(1, e.timeStamp - gesto.t) > VELOCIDADE;
+      const rapido = gesto.lance.velocidade(e.clientX, e.timeStamp) > VELOCIDADE;
       const destino = indice + (dx < 0 ? 1 : -1);
       if (!lado || !(Math.abs(dx) > el.clientWidth * FRACAO || rapido) || destino < 0 || destino >= ABAS.length) { desistir(); return; }
       gesto = null;

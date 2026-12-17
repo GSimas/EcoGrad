@@ -21,6 +21,8 @@
         r.dataset.tamanho = p.tamanho === 'pequeno' || p.tamanho === 'medio' || p.tamanho === 'grande' ? p.tamanho
           : mm('(max-width: 639.98px)') ? 'pequeno' : 'medio';
         r.dataset.movimento = p.movimento === 'reduzido' || mm('(prefers-reduced-motion: reduce)') ? 'reduzido' : 'padrao';
+        // Interruptores de acessibilidade que só mudam o CSS (ATRIBUTOS, em aparencia.ts).
+        ['espacoTexto', 'sublinharLinks', 'focoReforcado', 'cursorGrande'].forEach(function (a) { if (p[a] === true) r.dataset[a] = ''; });
         if (p.estilo !== 'verde') r.dataset.look = 'glass';
         else document.querySelectorAll('link[rel="icon"]').forEach(function (l) { l.href = l.href.replace(/(\.\w+)$/, '-verde$1'); });
         // Ondulação do Cristal: só no Chromium (`userAgentData` existe só lá, em https ou localhost).

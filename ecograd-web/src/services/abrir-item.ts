@@ -1,4 +1,4 @@
-import { colecoesDosItens, ORCAMENTO_DOWNLOAD_BYTES, type ResultadoBusca } from '@/lib/busca-global';
+import { colecoesDosItens, type ResultadoBusca } from '@/lib/busca-global';
 import type { Documento, TipoBusca } from '@/types';
 import { mesmaSelecao } from '@/lib/selecao';
 import { canonizar, grupoDe, usePessoas } from './pessoas';
@@ -18,11 +18,12 @@ export interface EscolhaAcervo {
 
 /**
  * União das coleções a carregar: as escolhidas diretamente mais as dos itens.
- * O `orcamento` em bytes vale para o que os itens puxam, somados (`Infinity` traz
- * todas as coleções em que eles aparecem); coleção escolhida de propósito entra
- * sempre, fora dele. `omitidas` conta as coleções dos itens que ficaram de fora.
+ * Por padrão vêm todas as coleções em que os itens aparecem, para a análise bater
+ * com os números da busca. Um `orcamento` em bytes limita o que os itens puxam,
+ * somados; coleção escolhida de propósito entra sempre, fora dele. `omitidas`
+ * conta as coleções dos itens que ficaram de fora.
  */
-export function colecoesDaEscolha({ itens, colecoes }: EscolhaAcervo, orcamento = ORCAMENTO_DOWNLOAD_BYTES) {
+export function colecoesDaEscolha({ itens, colecoes }: EscolhaAcervo, orcamento = Infinity) {
   const programas = new Set<string>();
   const cursosTcc = new Set<string>();
   for (const c of colecoes) (c.catalogo === 'ppg' ? programas : cursosTcc).add(c.nome);
@@ -37,8 +38,8 @@ export function colecoesDaEscolha({ itens, colecoes }: EscolhaAcervo, orcamento 
 
 /**
  * Com o recorte servido pelo índice (ADR 005), itens não pagam o download das
- * coleções: o banco devolve só os registros deles, de todas as coleções. O
- * orçamento passa a valer só para a reserva, se o índice não responder.
+ * coleções: o banco devolve só os registros deles, de todas as coleções. Se o
+ * índice não responder, as coleções inteiras são baixadas.
  */
 export function recorteRemotoAtivo(escolha: EscolhaAcervo): boolean {
   return escolha.itens.length > 0 && !!configRecorteRemoto();
@@ -101,13 +102,11 @@ function abrir(escolha: EscolhaAcervo) {
 /**
  * Abre a escolha da apresentação. Se a análise atual não tem exatamente essas
  * coleções, carrega as novas (substituindo a análise) e abre ao terminar.
- * `orcamento` é o de `colecoesDaEscolha`.
+ * Sempre com todas as coleções dos itens, sem perguntar: pelo índice, só os
+ * registros deles; sem ele (ou se ele falhar), as coleções inteiras.
  */
-export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, orcamento = ORCAMENTO_DOWNLOAD_BYTES): { carregando: boolean; colecoes: number; omitidas: number } {
-  const remoto = recorteRemotoAtivo(escolha);
-  const reserva = colecoesDaEscolha(escolha, orcamento);
-  // Pelo índice, a análise é de todas as coleções dos itens; a reserva só entra se ele falhar.
-  const { programas, cursosTcc, omitidas } = remoto ? colecoesDaEscolha(escolha, Infinity) : reserva;
+export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo): { carregando: boolean; colecoes: number; omitidas: number } {
+  const { programas, cursosTcc, omitidas } = colecoesDaEscolha(escolha);
   const colecoes = programas.length + cursosTcc.length;
   if (colecoes === 0) return { carregando: false, colecoes, omitidas };
   const recorte = recorteDaEscolha(escolha);
@@ -120,7 +119,7 @@ export function abrirEscolhaDoAcervo(escolha: EscolhaAcervo, orcamento = ORCAMEN
   }
   carregarDados(programas, cursosTcc, alvoUnico(escolha) ? 'trabalhos' : 'panorama', () => {
     if (useSabemosStore.getState().dadosCarregados) abrir(escolha);
-  }, recorte, remoto ? { programas: reserva.programas, cursosTcc: reserva.cursosTcc } : undefined);
+  }, recorte);
   return { carregando: true, colecoes, omitidas };
 }
 

@@ -1,7 +1,8 @@
 import { ChartColumn, Table2 } from 'lucide-react';
 import { useAparencia } from '@/services/aparencia';
 import { adaptarGrafico } from '@/lib/aparencia-graficos';
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { CanvasBoundary } from './CanvasBoundary';
 import { preguicoso } from '@/lib/preguicoso';
 const ECHARTS = preguicoso(() => import('./EChartsCanvas').then((m) => m.default));
@@ -16,6 +17,7 @@ import { BaixarImagem } from './BaixarImagem';
 import { Dica } from './primitives';
 import { useEmJanela } from './contexto-janela';
 import { TEMA_GRAFICO } from '@/lib/tema-grafico';
+import { useCelular } from '@/hooks/useCelular';
 
 // Os tokens moram em `lib/tema-grafico`, para que os construtores de opção
 // puros possam usá-los sem depender de um componente. Reexportados aqui
@@ -65,10 +67,14 @@ export function Grafico({
 }) {
   const { claro, reduzir, estilo } = useAparencia();
   const cristal = estilo === 'cristal';
+  const celular = useCelular();
   // Dentro de uma janela de bloco, a descrição vai para a dica mesmo sem pedido.
   const emJanela = useEmJanela();
   const descricaoEmDica = descricaoEmDicaPedida ?? emJanela;
-  const [vista, setVista] = useSessionField('grafico.' + leitura.titulo, 'grafico');
+  const [vista, setVistaGuardada] = useSessionField('grafico.' + leitura.titulo, 'grafico');
+  // Só a troca pelo seletor anima (`.eco-vista-entra`): a vista restaurada da sessão aparece parada.
+  const [trocou, setTrocou] = useState(false);
+  const setVista = (v: string) => { if (v !== vista) { setTrocou(true); setVistaGuardada(v); } };
   // Instância do ECharts, guardada para exportar a imagem. O `onReady` do
   // chamador continua sendo chamado: a exportação não toma o lugar dele.
   const instancia = useRef<unknown>(null);
@@ -80,30 +86,41 @@ export function Grafico({
     const eci = instancia.current;
     if (ehExportavel(eci)) baixarGraficoECharts(eci, leitura.titulo, formato, { webgl: tridimensional });
   }, [leitura.titulo, tridimensional]);
+  // No celular o título desenhado dentro do canvas repete o da seção, logo acima, e
+  // tira altura do gráfico: sai, e o grid sobe para o lugar dele.
+  const opcaoDoTamanho = useMemo<EChartsOption>(() => {
+    const titulo = option.title as { text?: string } | undefined;
+    if (!celular || !titulo || Array.isArray(titulo) || titulo.text !== leitura.titulo) return option;
+    const grid = option.grid as { top?: number } | undefined;
+    return { ...option, title: { show: false },
+      ...(grid && !Array.isArray(grid) && typeof grid.top === 'number' ? { grid: { ...grid, top: Math.min(grid.top, 12) } } : {}) };
+  }, [option, celular, leitura.titulo]);
   const opcaoFinal = useMemo<EChartsOption>(
     () => adaptarGrafico({
       backgroundColor: 'transparent',
       textStyle: { color: TEMA_GRAFICO.texto, fontFamily: '"Manrope Variable", Manrope, system-ui, sans-serif' },
       color: TEMA_GRAFICO.paleta,
-      ...option,
+      ...opcaoDoTamanho,
       animation: !reduzir,
       aria: { enabled: true, label: { description: `${leitura.titulo}. ${leitura.descricao ?? ''} Dados completos disponíveis na vista em tabela.` } },
-      legend: { ...(option.legend as object), selectedMode: false },
+      legend: { ...(opcaoDoTamanho.legend as object), selectedMode: false },
       tooltip: {
         backgroundColor: TEMA_GRAFICO.fundoTooltip,
         borderColor: '#2C3834',
         textStyle: { color: TEMA_GRAFICO.texto },
-        ...(option.tooltip as object),
+        ...(opcaoDoTamanho.tooltip as object),
         renderMode: 'richText',
         confine: true,
       },
     }, claro, reduzir, cristal),
-    [option, leitura.titulo, leitura.descricao, claro, reduzir, cristal],
+    [opcaoDoTamanho, leitura.titulo, leitura.descricao, claro, reduzir, cristal],
   );
 
-  const seletor = <div className="flex flex-wrap gap-2" role="group" aria-label={`Visualização de ${leitura.titulo}`}>
-    <button type="button" className="btn" aria-pressed={vista !== 'tabela'} onClick={() => setVista('grafico')}><ChartColumn size={14} className="shrink-0" aria-hidden /> Ver gráfico</button>
-    <button type="button" className="btn" aria-pressed={vista === 'tabela'} onClick={() => setVista('tabela')}><Table2 size={14} className="shrink-0" aria-hidden /> Ver dados em tabela</button>
+  // No celular os rótulos encurtam ("Gráfico", "Tabela") para caberem na mesma linha
+  // que o botão de imagem: por extenso, os três empilhavam numa coluna.
+  const seletor = <div className="flex gap-2" role="group" aria-label={`Visualização de ${leitura.titulo}`}>
+    <button type="button" className="btn" aria-pressed={vista !== 'tabela'} onClick={() => setVista('grafico')}><ChartColumn size={14} className="shrink-0" aria-hidden /> <span className="sm:hidden">Gráfico</span><span className="max-sm:hidden">Ver gráfico</span></button>
+    <button type="button" className="btn" aria-pressed={vista === 'tabela'} onClick={() => setVista('tabela')}><Table2 size={14} className="shrink-0" aria-hidden /> <span className="sm:hidden">Tabela</span><span className="max-sm:hidden">Ver dados em tabela</span></button>
   </div>;
   return (
     <section className="min-w-0 space-y-3" aria-label={leitura.titulo}>
@@ -113,9 +130,9 @@ export function Grafico({
           <p className="text-xs leading-relaxed text-slate-300">{leitura.descricao}</p></>}
       {/* Na vista de tabela, o seletor entra na própria tabela: assim o "Baixar
           dados" dela fica na mesma linha, logo à direita de "Ver dados em tabela". */}
-      {vista !== 'tabela' && <div className="flex flex-wrap gap-2">{seletor}<BaixarImagem titulo={leitura.titulo} onBaixar={baixar} /></div>}
+      {vista !== 'tabela' && <div className="flex flex-wrap items-center gap-2">{seletor}<BaixarImagem titulo={leitura.titulo} onBaixar={baixar} /></div>}
       {/* `descricao` fica de fora: o Grafico já a mostra acima, nas duas vistas. */}
-      {vista === 'tabela' ? <Tabela {...leitura} descricao={undefined} aninhada acoes={seletor} /> : <><div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Gráfico ${leitura.titulo}; alternativa disponível no botão Ver dados em tabela`}><div style={{minWidth:larguraMinima}}>
+      {vista === 'tabela' ? <div className={trocou ? 'eco-vista-tabela' : undefined}><Tabela {...leitura} descricao={undefined} aninhada acoes={seletor} /></div> : <div className={cn('space-y-3', trocou && 'eco-vista-entra')}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Gráfico ${leitura.titulo}; alternativa disponível no botão Ver dados em tabela`}><div style={{minWidth:larguraMinima}}>
     <CanvasBoundary aoTentarDeNovo={tridimensional ? ECHARTS_GL.renovar : ECHARTS.renovar}>{tridimensional ? <ECHARTS_GL.Componente
       option={opcaoFinal}
       style={{ height: altura, width: '100%' }}
@@ -132,7 +149,7 @@ export function Grafico({
       lazyUpdate
       onEvents={onEvents}
       onChartReady={aoMontar}
-    />}</CanvasBoundary></div></div>{rodape}</>}
+    />}</CanvasBoundary></div></div>{rodape}</div>}
     </section>
   );
 }
@@ -148,6 +165,7 @@ export function barrasHorizontais(
   titulo: string,
   cor = TEMA_GRAFICO.paleta[0],
   unidade = 'Ocorrências (n)',
+  larguraRotulo = 190,
 ): EChartsOption {
   const ordenado = ordenarRanking(dados);
   return {
@@ -164,6 +182,10 @@ export function barrasHorizontais(
       nameGap: 26,
       nameTextStyle: { color: TEMA_GRAFICO.texto, fontSize: 11 },
       minInterval: 1,
+      // Estreito, os números do eixo encostavam uns nos outros ("0 200400600"): menos
+      // marcas, e o ECharts esconde o rótulo que ainda colidir.
+      ...(larguraRotulo < 190 ? { splitNumber: 3 } : {}),
+      axisLabel: { hideOverlap: true },
       axisLine: { lineStyle: { color: TEMA_GRAFICO.eixo } },
       splitLine: { lineStyle: { color: TEMA_GRAFICO.grade } },
     },
@@ -171,7 +193,7 @@ export function barrasHorizontais(
       type: 'category',
       data: ordenado.map(([nome]) => nome),
       axisLine: { lineStyle: { color: TEMA_GRAFICO.eixo } },
-      axisLabel: { color: TEMA_GRAFICO.texto, fontSize: 11, width: 190, overflow: 'truncate' },
+      axisLabel: { color: TEMA_GRAFICO.texto, fontSize: 11, width: larguraRotulo, overflow: 'truncate' },
     },
     series: [
       {
@@ -251,17 +273,20 @@ export function RankingClicavel({
   const aoCriar = useCliqueEmBarra(dados, onSelecionar);
   const emJanela = useEmJanela();
   const descricaoEmDica = descricaoEmDicaPedida ?? emJanela;
+  // No celular o ranking cabe na tela em vez de rolar de lado: rótulos mais curtos
+  // (o nome inteiro está na dica da barra e na tabela) e sem largura mínima.
+  const celular = useCelular();
 
   const option = useMemo<EChartsOption>(() => {
-    const base = barrasHorizontais(ordenado, titulo, cor);
+    const base = barrasHorizontais(ordenado, titulo, cor, undefined, celular ? 110 : 190);
     return {
       ...base,
       // O cursor sinaliza que o gráfico é navegável
       series: [{ ...((base.series as unknown[])[0] as object), cursor: 'pointer' }],
     } as EChartsOption;
-  }, [ordenado, titulo, cor]);
+  }, [ordenado, titulo, cor, celular]);
 
   const descricao = 'Barras: ocorrências no recorte carregado (n). Frequência não mede mérito. Use a tabela para ler nomes completos, exportar ou abrir uma entidade por teclado.'
     + (descricaoEmDica ? ' Clique em qualquer barra para abrir o dossiê da entidade no Motor de Busca.' : '');
-  return <Grafico descricaoEmDica={descricaoEmDica} leitura={{ titulo, descricao, linhas: [...dados].map(([nome, valor]) => ({ nome, valor })), colunas: [{ chave: 'nome', rotulo: 'Nome completo' }, { chave: 'valor', rotulo: 'Ocorrências (n)' }], onAbrir: (l) => onSelecionar(String(l.nome)) }} option={option} altura={altura} larguraMinima={460} onReady={aoCriar} />;
+  return <Grafico descricaoEmDica={descricaoEmDica} leitura={{ titulo, descricao, linhas: [...dados].map(([nome, valor]) => ({ nome, valor })), colunas: [{ chave: 'nome', rotulo: 'Nome completo' }, { chave: 'valor', rotulo: 'Ocorrências (n)' }], onAbrir: (l) => onSelecionar(String(l.nome)) }} option={option} altura={altura} larguraMinima={celular ? 0 : 460} onReady={aoCriar} />;
 }

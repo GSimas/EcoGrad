@@ -113,6 +113,17 @@ const uniao = (a: readonly string[], b: readonly string[]) => [...new Set([...a,
  * `mudou` é falso quando nada viria de novo: as coleções do item já estão
  * carregadas e o recorte já o cobre (ou não há recorte).
  */
+/**
+ * Se o item `y` do recorte já traz tudo de `item`: mesmo nome (ou uma das grafias
+ * fundidas), sem diferenciar acentos e maiúsculas, e mesmo tipo. Um papel já está
+ * dentro de uma `Pessoa` de mesmo nome; o contrário não.
+ */
+export function itemCobre(y: ItemRecorte, item: ItemRecorte) {
+  const alvo = chave(item.nome);
+  const mesmoNome = chave(y.nome) === alvo || !!y.grafias?.some((g) => chave(g) === alvo);
+  return mesmoNome && (y.tipo === item.tipo || (y.tipo === 'Pessoa' && TODAS_AS_PESSOAS.includes(item.tipo)));
+}
+
 export function somarAoRecorte(atual: AnaliseCarregada, item: ItemRecorte, colecoes: { programas: readonly string[]; cursosTcc: readonly string[] }): AnaliseCarregada & { mudou: boolean } {
   const programas = uniao(atual.programas, colecoes.programas);
   const cursosTcc = uniao(atual.cursosTcc, colecoes.cursosTcc);
@@ -122,9 +133,7 @@ export function somarAoRecorte(atual: AnaliseCarregada, item: ItemRecorte, colec
     : [...atual.programas, ...atual.cursosTcc].map((nome) => ({ tipo: 'Coleção' as const, nome }));
   // Sem recorte, as coleções carregadas já trazem o item inteiro.
   if (!atual.recorte.length && base.length && novas === 0) return { ...atual, recorte: [...atual.recorte], mudou: false };
-  // Um papel já está dentro de uma `Pessoa` de mesmo nome; o contrário não.
-  const cobre = (y: ItemRecorte) => chave(y.nome) === chave(item.nome) && (y.tipo === item.tipo || (y.tipo === 'Pessoa' && TODAS_AS_PESSOAS.includes(item.tipo)));
-  const jaEsta = base.some(cobre);
+  const jaEsta = base.some((y) => itemCobre(y, item));
   return { programas, cursosTcc, recorte: jaEsta ? base : [...base, item], mudou: novas > 0 || !jaEsta };
 }
 

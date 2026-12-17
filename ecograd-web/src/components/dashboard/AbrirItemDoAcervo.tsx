@@ -77,9 +77,9 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
     return item ? { itens: [item], colecoes: [] } : null;
   }, [alvo, ehColecao, indice]);
 
-  // Pelo índice (ADR 005) o item vem de todas as coleções, sem baixá-las: não há orçamento a cortar.
+  // Sempre todas as coleções do item; pelo índice (ADR 005), sem baixá-las inteiras.
   const remoto = !!escolha && recorteRemotoAtivo(escolha);
-  const previa = useMemo(() => (escolha ? colecoesDaEscolha(escolha, remoto ? Infinity : undefined) : null), [escolha, remoto]);
+  const previa = useMemo(() => (escolha ? colecoesDaEscolha(escolha) : null), [escolha]);
   const mib = useMemo(() => {
     if (!previa) return null;
     const alvos = new Set([...previa.programas, ...previa.cursosTcc]);
@@ -126,12 +126,6 @@ export function AbrirItemDoAcervo({ alvo, aoFechar, aoNavegar, cobertura }: {
                 {mib !== null && <> · ~{mib.toFixed(1)} MiB comprimidos</>}.
                 {' '}A análise atual é substituída.
               </p>}
-            {!remoto && previa.omitidas > 0 && (
-              <p className="text-xs text-slate-400">
-                O item aparece em {plural(previa.omitidas, 'coleção a mais', 'coleções a mais')}, que ficam de fora:
-                o Sabemos carrega as maiores. O recorte cobre a maior parte dos registros, não todos.
-              </p>
-            )}
             <p className="text-xs text-slate-400">
               A análise fica restrita a este item, e não às coleções inteiras que precisaram ser baixadas
               para alcançá-lo. Dentro dela é possível ampliar para as coleções completas.

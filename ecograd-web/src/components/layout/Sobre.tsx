@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BadgeCheck, Cog, Database, DatabaseZap, Dog, Download, Github, GraduationCap, HandHeart, ListFilter, Microscope, Network, Route, Scale, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, Cog, Database, DatabaseZap, Dog, Download, Github, GraduationCap, HandHeart, ListFilter, Microscope, Network, Route, Scale, Telescope, type LucideIcon } from 'lucide-react';
 import { TituloSecao } from './Janela';
 
 /** Os três passos do fluxo, mostrados no "Sobre". */
@@ -17,11 +17,21 @@ function Camada({ icone: Icone, children }: { icone: LucideIcon; children: React
   </div>;
 }
 
-/** De onde vem o acervo, como o Sabemos funciona e os limites do que os dados mostram (aba Configurações). */
+/** O que é o Sabemos, de onde vem o acervo, como funciona e os limites do que os dados mostram. */
 export function ConteudoSobre() {
   return (
     <div className="space-y-6">
+      {/* Primeiro o quê, depois o de onde e o como (2026-12-17). */}
       <section className="space-y-3">
+        <TituloSecao icone={Telescope}>O que é o Sabemos</TituloSecao>
+        <p className="text-sm leading-relaxed text-slate-300">
+          O Sabemos é uma plataforma para explorar a produção acadêmica da UFSC — teses, dissertações e trabalhos de conclusão de curso — como um ecossistema de conhecimento. Em vez de uma lista de documentos, ele mostra as relações entre eles: quem orientou quem, que temas aparecem juntos, como um assunto cresce ao longo dos anos e em que programas e cursos ele circula.
+        </p>
+        <p className="text-sm leading-relaxed text-slate-300">
+          Você escolhe um recorte — um tema, uma pessoa, um trabalho ou coleções inteiras — e o Sabemos monta o dossiê, os gráficos e as redes desse recorte, sempre com o caminho de volta ao trabalho original. O UFSCão, consultor de IA, ajuda a perguntar ao acervo em linguagem natural.
+        </p>
+      </section>
+      <section className="space-y-3 border-t border-eco-border pt-5">
         <TituloSecao icone={Database}>De onde vêm os dados</TituloSecao>
         <p className="text-sm leading-relaxed text-slate-300">
           Tudo o que o Sabemos mostra vem do <a href="http://repositorio.ufsc.br/" target="_blank" rel="noopener noreferrer" className="text-eco-accent underline">Repositório Institucional da UFSC</a>, o acervo público onde teses, dissertações e TCCs da universidade são depositados. O Sabemos não produz dado novo: ele reorganiza o que já está lá, e cada trabalho mantém o link para a página original, que é sempre a fonte a conferir.

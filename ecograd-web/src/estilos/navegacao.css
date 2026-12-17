@@ -15,17 +15,29 @@
   .eco-barra-item:not(:disabled):not([aria-current]):hover { color: rgb(var(--eco-accent)); transform: translateY(-1px); }
 }
 
-/* Abaixo de 640 px o botão do UFSCão desce para a linha da barra, centrado na altura
-   dela (barra: 3,75rem + 2 px de borda; botão: 3rem). Só no celular (abaixo de 480 px)
-   a barra encosta à esquerda, para não esbarrar no botão; entre 480 e 640 px (celular
-   deitado, tablet pequeno) ela cabe centrada, e à esquerda sobrava um vão no meio.
-   Classes dobradas: vencem o `left-1/2`, o `-translate-x-1/2` e o `bottom-4` do
+/* A barra fica sempre centrada na tela, e o botão do UFSCão, na mesma linha que ela.
+   Abaixo de 640 px o botão desce para a linha da barra, centrado na altura dela
+   (barra: 3,75rem + 2 px de borda; botão: 3rem).
+   Abaixo de 420 px os dois não cabem lado a lado com a barra no centro: os itens da
+   barra estreitam para 2,5rem (45 px, ainda acima dos 44 px de alvo de toque), o
+   botão do UFSCão vira um círculo de 3rem e chega a .75rem da borda. Em 360 px sobram
+   ~10 px entre os dois. Antes a barra encostava à esquerda para dar lugar ao botão,
+   e ficava fora do eixo da tela. Só abaixo de 340 px o UFSCão sobe para cima da barra.
+   Classes dobradas: vencem o `bottom-4`, o `right-4`, o `w-12` e o `px-4` do
    Tailwind, que vêm depois daqui. */
 @media (max-width: 639.98px) {
   .eco-consultor-launch.eco-consultor-launch { bottom: calc(var(--barra-fundo) + .375rem + 1px); }
 }
-@media (max-width: 479.98px) {
-  .eco-barra-inferior.eco-barra-inferior { left: max(1rem, env(safe-area-inset-left)); --tw-translate-x: 0; }
+@media (max-width: 419.98px) {
+  .eco-barra-inferior.eco-barra-inferior { padding: .25rem; }
+  .eco-barra-item.eco-barra-item { width: 2.5rem; }
+  .eco-consultor-launch.eco-consultor-launch { right: max(.75rem, env(safe-area-inset-right)); width: 3rem; padding-inline: 0; justify-content: center;
+    /* A barra passou a 3,5rem + 2 px de altura: o botão sobe .25rem + 1 px para ficar no meio dela. */
+    bottom: calc(var(--barra-fundo) + .25rem + 1px); }
+}
+@media (max-width: 339.98px) {
+  :root { --barra-espaco: calc(var(--barra-fundo) + 4.75rem + 3.75rem); }
+  .eco-consultor-launch.eco-consultor-launch { bottom: calc(var(--barra-fundo) + 3.75rem + 2px + .625rem); }
 }
 
 /* Menu do cabeçalho das abas (CabecalhoDaPagina.tsx). A partir de 640 px é a fila de
@@ -33,20 +45,21 @@
    o nome. Fica aberto atrás da janela que um item abre (z 35, abaixo do véu, que é
    z 40), para ela devolver o foco ao item. Classes dobradas: vencem `flex`, `h-11`, `w-11`
    e `px-0`, que o Tailwind põe depois deste arquivo.
-   Abre e fecha descendo do botão, com esmaecimento: `@starting-style` dá o ponto de
-   partida da entrada e `display … allow-discrete` segura o painel na tela durante a
-   saída. Navegador sem suporte troca na hora. O movimento reduzido zera a duração
-   (index.css), sem regra própria aqui. */
+   Abre e fecha descendo do botão, com esmaecimento. O painel fica sempre montado e
+   fechado é só `visibility: hidden`, que espera a saída terminar (atraso na transição
+   de `visibility`) e o tira da leitura de tela e do Tab. Antes a saída usava `display …
+   allow-discrete`, que no celular fechava com um quadro do painel de volta (piscada).
+   O movimento reduzido zera a duração (index.css), sem regra própria aqui. */
 .eco-menu-rotulo { display: none; }
 @media (max-width: 639.98px) {
-  .eco-menu-cabecalho.eco-menu-cabecalho:not([data-aberto]) { display: none; opacity: 0; transform: translateY(-.375rem) scale(.96); }
-  @starting-style {
-    .eco-menu-cabecalho.eco-menu-cabecalho[data-aberto] { opacity: 0; transform: translateY(-.375rem) scale(.96); }
+  .eco-menu-cabecalho.eco-menu-cabecalho:not([data-aberto]) {
+    visibility: hidden; pointer-events: none; opacity: 0; transform: translateY(-.375rem) scale(.96);
+    transition-delay: 0s, 0s, var(--motion-base);
   }
   .eco-menu-cabecalho.eco-menu-cabecalho {
     transform-origin: top right;
     transition: opacity var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasized),
-      display var(--motion-base) allow-discrete;
+      visibility 0s linear 0s;
     position: absolute; top: calc(100% + .5rem); right: 0; z-index: 35;
     flex-direction: column; gap: .25rem; min-width: 15rem; padding: .5rem;
     border: 1px solid rgb(var(--eco-border)); border-radius: var(--raio-cartao, 1rem);
@@ -80,6 +93,10 @@
 /* `clip`, e não `hidden`: o main não vira contêiner de rolagem, e um `scrollIntoView`
    numa aba fora da tela não arrasta o trilho de lado. */
 .eco-trilho-janela { overflow: clip; }
+/* `--arrasto` muda a cada movimento do dedo. Registrada sem herança, a mudança fica no
+   trilho: herdada, ela descia às quatro páginas e o navegador recalculava o estilo de
+   milhares de elementos por quadro, o que travava o arrasto no celular (2026-12-17). */
+@property --arrasto { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .eco-trilho {
   transform: translateX(calc(var(--aba, 0) * -100% + var(--arrasto, 0px)));
   transition: transform var(--trilho-tempo);
@@ -104,18 +121,21 @@
 }
 /* Em repouso só a aba da tela é desenhada; durante o deslize, as do caminho também. */
 .eco-trilho:not([data-movendo], [data-arrastando]) > .eco-aba:not([data-atual]) { visibility: hidden; }
+/* No arrasto só as vizinhas aparecem: desenhar as quatro páginas no primeiro quadro do
+   gesto era um tranco na largada. */
+.eco-trilho[data-arrastando]:not([data-movendo]) > .eco-aba:not([data-atual], [data-atual] + .eco-aba, :has(+ [data-atual])) { visibility: hidden; }
 
 .eco-barra-destaque {
   position: absolute;
-  top: .375rem;
+  top: var(--destaque-y);
   left: 0;
-  height: 3rem;
-  width: var(--destaque-largura);
-  border-radius: 9999px;
+  width: var(--destaque-diametro);
+  height: var(--destaque-diametro);
+  border-radius: 50%;
   background: rgb(var(--eco-accent) / .15);
   box-shadow: inset 0 0 0 1px rgb(var(--eco-accent) / .4);
   transform: translateX(var(--destaque-x));
-  transition: transform var(--trilho-tempo), width var(--trilho-tempo);
+  transition: transform var(--trilho-tempo), width var(--trilho-tempo), height var(--trilho-tempo), top var(--trilho-tempo);
 }
 /* A primeira medida (e a volta de um redimensionamento) chega sem animar. */
 .eco-barra-destaque:not([data-pronto]) { transition: none; }

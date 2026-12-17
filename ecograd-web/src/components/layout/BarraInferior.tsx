@@ -23,14 +23,23 @@ export function BarraInferior() {
   const atual = abaDaPagina(useNavigation((s) => s.page));
   const carregando = useSabemosStore((s) => s.carregando);
   const barra = useRef<HTMLElement>(null);
-  const [destaque, setDestaque] = useState<{ x: number; largura: number; pronto: boolean } | null>(null);
+  // Círculo perfeito: diâmetro do menor lado do item, centrado nele. O item é mais
+  // largo que alto a partir de `sm` (3,5 × 3rem) e mais alto que largo abaixo de 420 px.
+  const [destaque, setDestaque] = useState<{ x: number; y: number; diametro: number; pronto: boolean } | null>(null);
   // Medido de novo quando a barra muda de tamanho (largura da tela, fonte).
   useLayoutEffect(() => {
     const el = barra.current;
     if (!el) return;
     const medir = () => {
       const item = el.querySelector<HTMLElement>(`[data-aba="${atual}"]`);
-      if (item) setDestaque((antes) => ({ x: item.offsetLeft, largura: item.offsetWidth, pronto: antes !== null }));
+      if (!item) return;
+      const diametro = Math.min(item.offsetWidth, item.offsetHeight);
+      setDestaque((antes) => ({
+        x: item.offsetLeft + (item.offsetWidth - diametro) / 2,
+        y: item.offsetTop + (item.offsetHeight - diametro) / 2,
+        diametro,
+        pronto: antes !== null,
+      }));
     };
     medir();
     const observador = new ResizeObserver(medir);
@@ -41,7 +50,7 @@ export function BarraInferior() {
     <nav ref={barra} aria-label="Navegação principal" data-glass
       className="eco-barra-inferior fixed left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full border border-eco-border bg-eco-panel/95 p-1.5 shadow-xl print:hidden">
       {destaque && <span aria-hidden className="eco-barra-destaque" data-pronto={destaque.pronto || undefined}
-        style={{ '--destaque-x': `${destaque.x}px`, '--destaque-largura': `${destaque.largura}px` } as CSSProperties} />}
+        style={{ '--destaque-x': `${destaque.x}px`, '--destaque-y': `${destaque.y}px`, '--destaque-diametro': `${destaque.diametro}px` } as CSSProperties} />}
       {ITENS.map(({ aba, rotulo, icone: Icone }) => (
         <button key={aba} type="button" data-aba={aba} disabled={carregando} aria-label={rotulo} title={rotulo}
           aria-current={atual === aba ? 'page' : undefined}

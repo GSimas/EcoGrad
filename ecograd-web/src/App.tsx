@@ -5,6 +5,7 @@ import { useNavigationPosition } from '@/hooks/useNavigationPosition';
 import { SessionStatus } from '@/components/layout/SessionStatus';
 import { Suspense, useDeferredValue, useEffect, type ReactNode } from 'react';
 import { BarraInferior } from '@/components/layout/BarraInferior';
+import { GuiaDeLeitura, VLibras } from '@/components/layout/Acessibilidade';
 import { CabecalhoDaPagina, ConviteColecao } from '@/components/layout/CabecalhoDaPagina';
 import { TrilhoDeAbas } from '@/components/layout/TrilhoDeAbas';
 import { OfertaDeExemplo, useTourGuiado } from '@/components/layout/TourGuiado';
@@ -111,6 +112,8 @@ export default function App() {
       </div>}
       topo={<><PainelAtividades /><AtividadesIA /></>} conteudo={conteudo} />
     <BarraInferior />
+    <GuiaDeLeitura />
+    <VLibras />
     <OfertaDeExemplo tour={tour} />
     {/* Sem coleção, o UFSCão conversa sobre o acervo inteiro; com coleção, sobre a análise. */}
     <LimiteDeErro rotulo="o UFSCão" aoTentarDeNovo={CONSULTOR.renovar}>

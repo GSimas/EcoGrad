@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { Aviso, Dica } from '@/components/ui/primitives';
 import { GrupoOpcoes } from '@/components/ui/Tabs';
@@ -11,15 +11,34 @@ import { docsDoTermo } from '@/lib/entities';
 import { resolverDocumento } from '@/lib/resultados';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { useSessionField } from '@/hooks/useSessionField';
-import { CATEGORIAS, ORIGENS, PAPEIS, TODOS, categoriaDe, categoriaPorId, categoriaTem, etiqueta, idPorRotulo, montarCatalogo, opcoesDoCatalogo, type Categoria } from '@/lib/busca-categorias';
+import { CATEGORIAS, ORIGENS, PAPEIS, TODOS, categoriaDe, categoriaPorId, categoriaTem, etiqueta, idPorRotulo, montarCatalogo, opcoesDoCatalogo, rotuloDe, type Categoria } from '@/lib/busca-categorias';
+import type { TipoBusca } from '@/types';
 
-/** Motor de Busca e Dossiê (Principal.py:601-1190). */
+/** O item que cada aba da busca mostrava; `null` é aba esvaziada de propósito. */
+type Lembrado = { tipo: TipoBusca; termo: string; documento?: unknown } | null;
+const LEMBRADOS = 'busca.lembrados';
+const lembrados = () => (useSabemosStore.getState().ui[LEMBRADOS] ?? {}) as Record<string, Lembrado>;
+/** Papel só conta em Pessoas e origem só em Temas: trocar o papel não esquece o item de Tudo. */
+const chaveDaAba = (categoria: Categoria, papel: string, origem: string) =>
+  categoria === 'pessoas' ? `pessoas:${papel}` : categoria === 'temas' ? `temas:${origem}` : categoria;
+
+/** Motor de busca da coleção carregada (antes "Motor de Busca e Dossiê"; Principal.py:601-1190). */
 export function MotorBusca() {
   const { docs, indices } = useDadosDerivados();
   const snaGlobal = useSabemosStore((s) => s.snaGlobal);
   const buscaTipo = useSabemosStore((s) => s.buscaTipo);
   const buscaTermo = useSabemosStore((s) => s.buscaTermo);
   const navegarPara = useSabemosStore((s) => s.navegarPara);
+  const colecoes = useSabemosStore((s) => s.programasSelecionados.length + s.cursosTccSelecionados.length);
+  // Com um item escolhido (recorte pelo índice), vêm só os registros dele nas coleções em que
+  // aparece, e não as coleções inteiras: o título não pode dizer "coleções carregadas".
+  const recorteDeItens = useSabemosStore((s) => s.recorte.some((i) => i.tipo !== 'Coleção'));
+  const fmt = (n: number) => n.toLocaleString('pt-BR');
+  const titulo = recorteDeItens ? 'Motor de busca do recorte'
+    : colecoes > 1 ? `Motor de busca das ${fmt(colecoes)} Coleções carregadas` : 'Motor de busca da Coleção';
+  const subtitulo = recorteDeItens
+    ? `${fmt(docs.length)} ${docs.length === 1 ? 'registro' : 'registros'} de ${fmt(colecoes)} ${colecoes === 1 ? 'coleção' : 'coleções'}, só os do item escolhido`
+    : null;
 
   const referencia = useSabemosStore((s) => s.ui['dossie.documento']);
   const navegarDocumento = useSabemosStore((s) => s.navegarDocumento);
@@ -48,16 +67,42 @@ export function MotorBusca() {
   );
 
   const chave = `${categoria}:${papel}:${origem}`;
+
+  // Cada aba (e cada papel ou origem) lembra o item que mostrava. Vale também para o que
+  // chega de fora (um link, a busca do topo): fica guardado na aba em que apareceu.
+  const aba = chaveDaAba(categoria, papel, origem);
+  useEffect(() => {
+    const agora: Lembrado = buscaTermo === null ? null
+      : { tipo: buscaTipo, termo: buscaTermo, ...(buscaTipo === 'Documento' && referencia ? { documento: referencia } : {}) };
+    const todos = lembrados();
+    if (JSON.stringify(todos[aba]) === JSON.stringify(agora)) return;
+    useSabemosStore.setState((s) => ({ ui: { ...s.ui, [LEMBRADOS]: { ...todos, [aba]: agora } } }));
+  }, [aba, buscaTipo, buscaTermo, referencia]);
+
+  /**
+   * Trocar de aba não apaga o dossiê (2026-12-17). Volta o item que a aba mostrava; numa aba
+   * ainda não visitada, fica o item atual se ele cabe nela (a palavra-chave de Tudo segue
+   * em Temas), senão a aba abre vazia. Item que não existe mais na análise não volta.
+   */
+  const irPara = (cat: Categoria, pap: string, ori: string) => {
+    const existe = (x: { tipo: TipoBusca; termo: string }) => montarCatalogo(indices, cat, pap, ori).has(rotuloDe(x.tipo, x.termo, indices));
+    const salvo = lembrados()[chaveDaAba(cat, pap, ori)];
+    const atual: Lembrado = buscaTermo === null ? null : { tipo: buscaTipo, termo: buscaTermo, documento: referencia };
+    const alvo = salvo !== undefined ? salvo : atual;
+    const fica = alvo && existe(alvo) ? alvo : null;
+    useSabemosStore.setState((s) => ({ buscaTipo: fica?.tipo ?? s.buscaTipo, buscaTermo: fica?.termo ?? null, ui: { ...s.ui, 'dossie.documento': fica?.documento } }));
+  };
   return (
     <div className="space-y-6">
       <header className="space-y-1">
         {/* Como usar a busca: numa dica "i" ao lado do título, e não num aviso que ocupa a página. */}
         <div className="flex items-center gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold">
-            <Search size={22} /> Motor de Busca e Dossiê
+            <Search size={22} /> {titulo}
           </h1>
           <Dica rotulo="Como usar o Motor de Busca"><p>Escolha uma categoria, digite parte do nome ou título e confirme uma opção do catálogo. Pessoas reúnem autoria, orientação e coorientação num dossiê só. Em Temas, palavras-chave vêm do autor e macrotemas são classificação da base: rótulos iguais podem representar conjuntos diferentes de trabalhos.</p></Dica>
         </div>
+        {subtitulo && <p className="text-sm text-slate-400">{subtitulo}</p>}
       </header>
 
       {/* `div` e não `Card`: o marco de busca precisa de papel e nome, e é o
@@ -67,15 +112,19 @@ export function MotorBusca() {
           rotulo="Procurar por"
           opcoes={CATEGORIAS.map((c) => c.rotulo)}
           valor={categoriaPorId(categoria).rotulo}
-          onChange={(r) => { setCategoria(idPorRotulo(r)); navegarPara(buscaTipo, null); }}
+          onChange={(r) => { const nova = idPorRotulo(r); setCategoria(nova); irPara(nova, papel, origem); }}
         />
         {(categoria === 'pessoas' || categoria === 'temas') && (
-          <GrupoOpcoes
+          // `key`: de Pessoas para Temas o grupo troca de conteúdo e entra de novo (`.eco-filtro-entra`).
+          <div key={categoria} className="eco-filtro-entra"><GrupoOpcoes
             rotulo={categoria === 'pessoas' ? 'Papel no recorte' : 'Origem do tema'}
             opcoes={[...(categoria === 'pessoas' ? PAPEIS : ORIGENS)]}
             valor={categoria === 'pessoas' ? papel : origem}
-            onChange={(v) => { (categoria === 'pessoas' ? setPapel : setOrigem)(v); navegarPara(buscaTipo, null); }}
-          />
+            onChange={(v) => {
+              (categoria === 'pessoas' ? setPapel : setOrigem)(v);
+              irPara(categoria, categoria === 'pessoas' ? v : papel, categoria === 'temas' ? v : origem);
+            }}
+          /></div>
         )}
         <SelectBusca
           key={chave}

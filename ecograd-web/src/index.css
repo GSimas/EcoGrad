@@ -101,6 +101,14 @@
     --palavra-espaco: .16em;
     --linha-altura: 1.9;
   }
+  /* Mais espaço no texto (Configurações › Acessibilidade): os mínimos do critério 1.4.12
+     da WCAG (entrelinha 1,5, letras .12em, palavras .16em, parágrafos 2em), um pouco
+     acima, e vale também sobre a fonte disléxica. */
+  :root[data-espaco-texto] {
+    --letra-espaco: .12em;
+    --palavra-espaco: .16em;
+    --linha-altura: 1.9;
+  }
   /* Pequeno é o antigo Médio, Médio o antigo Grande (2026-12-13); Grande segue o passo de 12,5 pontos. */
   :root[data-tamanho="pequeno"] { --escala: 100%; }
   :root[data-tamanho="grande"] { --escala: 125%; }
@@ -260,6 +268,18 @@
     flex-shrink: 0;
     background: rgb(var(--eco-accent));
   }
+  /* Assinatura da UFSC e do EGC sob o título da Home (MarcasInstitucionais.tsx). Herda o
+     alinhamento do bloco do título: à esquerda no computador, centrada no celular. */
+  .eco-assinatura {
+    @apply flex items-center gap-3 text-sm font-semibold tracking-wide text-slate-300;
+  }
+  .eco-assinatura-item { @apply inline-flex items-center gap-1.5; }
+  /* Logos clicáveis: área de toque de 44 px de altura sem mudar o tamanho do logo. */
+  .eco-assinatura-link {
+    @apply -my-2.5 min-h-11 rounded-md px-1 opacity-90 transition hover:opacity-100 focus-visible:opacity-100;
+  }
+  .eco-assinatura-link:hover img { filter: drop-shadow(0 0 8px rgb(var(--eco-accent) / .55)); }
+  .eco-assinatura-divisor { @apply h-7 w-px shrink-0 bg-eco-border; }
 
   /* Superfície de vidro: deixa o fundo transparecer sem comprometer a leitura.
      Em alto contraste os tokens zeram o blur e a transparência. */
@@ -493,6 +513,13 @@
 .tabela-exploravel th { min-width: 9.5rem; max-width: 28rem; }
 .tabela-exploravel th { white-space: normal; }
 .tabela-exploravel td:first-child { min-width: 14rem; }
+/* No celular as larguras mínimas de mesa deixavam a primeira coluna com quase a
+   tela toda e as outras espremidas na borda: menores, a tabela rola menos. */
+@media (max-width: 639px) {
+  .tabela-exploravel td { min-width: 5.5rem; }
+  .tabela-exploravel th { min-width: 6.5rem; }
+  .tabela-exploravel td:first-child { min-width: 9rem; }
+}
 
 /* Presentation tokens only: data, analysis state and numeric formatting are unchanged. */
 .card, .kpi { padding: var(--card-space); }
@@ -541,6 +568,14 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* Troca de página dos trabalhos (Trabalhos.tsx): os cartões entram do lado da seta,
+   um logo após o outro (`--i`), em vez de a lista trocar de uma vez. */
+@keyframes eco-pagina-de-lado {
+  from { opacity: 0; transform: translateX(var(--pagina-de, 1.5rem)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.eco-pagina[data-sentido] > li { animation: eco-pagina-de-lado 340ms var(--ease-emphasized) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.eco-pagina[data-sentido="anterior"] { --pagina-de: -1.5rem; }
 @keyframes eco-rise-in {
   from { opacity: 0; transform: translateY(6px) scale(.992); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -650,9 +685,78 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 .eco-consultor-launch { animation: eco-pop-in var(--motion-base) var(--ease-emphasized) both; }
 
 .eco-tab-content[data-state="active"] { animation: eco-rise-in 260ms var(--ease-emphasized) both; }
+/* Troca entre Gráfico e Tabela (Chart.tsx): o conteúdo novo sobe e aparece; o seletor
+   fica parado (na tabela ele é a primeira linha, deixada de fora). */
+@keyframes eco-vista-entra {
+  from { opacity: 0; transform: translateY(.5rem) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+.eco-vista-entra, .eco-vista-tabela > * > :not(:first-child) { animation: eco-vista-entra 280ms var(--ease-emphasized) backwards; }
+/* Filtro que aparece só em algumas categorias (Papel no recorte, Origem do tema, no
+   Motor de busca): abre a altura (`0fr` → `1fr`) e esmaece, em vez de empurrar o campo
+   de baixo de uma vez. A margem do `space-y` também cresce do zero. */
+@keyframes eco-filtro-abre {
+  from { grid-template-rows: 0fr; margin-top: 0; opacity: 0; transform: translateY(-.375rem); }
+  to { grid-template-rows: 1fr; opacity: 1; transform: translateY(0); }
+}
+.eco-filtro-entra { display: grid; animation: eco-filtro-abre 300ms var(--ease-emphasized) both; }
+.eco-filtro-entra > * { min-height: 0; overflow: clip; overflow-clip-margin: .25rem; }
+/* Troca de aba desliza como as páginas do app (mesmo `--trilho-tempo`, sem esmaecer):
+   pelo clique, pelo teclado ou pelo dedo (`useGestoDasAbas`, em Tabs.tsx). A nova entra
+   do lado da vizinha e a que sai, ainda montada (`data-deslizando`), sai pelo outro lado,
+   por cima e no topo do painel; as duas andam juntas, separadas por 1,5rem. Pelo dedo
+   partem de onde ele largou (`--aba-arrasto`). `>`: abas aninhadas não herdam o sentido.
+   A rolagem vertical fica com o navegador; o lado, com o gesto. */
+@keyframes eco-aba-entra {
+  from { transform: translateX(calc(var(--aba-lado) * (100% + 1.5rem) + var(--aba-arrasto))); }
+  to { transform: translateX(0); }
+}
+@keyframes eco-aba-sai {
+  from { transform: translateX(var(--aba-arrasto)); }
+  to { transform: translateX(calc(var(--aba-lado) * -1 * (100% + 1.5rem))); }
+}
+/* Registrada para a volta do arrasto (`data-voltando`) poder animá-la. */
+/* Não herda: a cada movimento do dedo a raiz muda o valor, e uma variável herdada obrigava o
+   navegador a recalcular o estilo de todo o conteúdo das abas a cada quadro (o arrasto
+   engasgava). Só os painéis diretos a pegam, com `inherit` explícito; o que há dentro deles
+   não é tocado (2026-12-17). */
+@property --aba-arrasto { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.eco-tabs { touch-action: pan-y pinch-zoom; --aba-lado: 1; --aba-vizinha: 1; }
+.eco-tabs > .eco-tab-content { --aba-arrasto: inherit; }
+.eco-tabs[data-sentido="anterior"] { --aba-lado: -1; }
+.eco-tabs[data-vizinha="anterior"] { --aba-vizinha: -1; }
+/* `backwards`, e não `both`: terminada, a entrada não pode segurar o `transform`, que o arrasto usa. */
+.eco-tabs > .eco-tab-content[data-state="active"] { animation-fill-mode: backwards; }
+.eco-tabs[data-sentido] > .eco-tab-content[data-state="active"] { animation: eco-aba-entra var(--trilho-tempo) backwards; }
+/* Recorte só de lado: a vizinha (e a que sai) fica por cima, fora do fluxo, e é mais alta
+   que a aba atual muitas vezes; com `overflow: clip` nos dois eixos o fim dela sumia até o
+   deslize acabar. `clip` com `visible` no outro eixo não cria rolagem. */
+.eco-tabs:is([data-deslizando], [data-arrastando], [data-voltando]) { position: relative; overflow-x: clip; overflow-y: visible; }
+.eco-tabs[data-deslizando] > .eco-tab-content[data-state="inactive"] {
+  position: absolute; left: 0; right: 0; top: var(--aba-topo); pointer-events: none;
+  animation: eco-aba-sai var(--trilho-tempo) both;
+}
+/* Arrasto em tempo real: o painel e a vizinha seguem o dedo, lado a lado. */
+.eco-tabs:is([data-arrastando], [data-voltando]) > .eco-tab-content[data-state="active"] { transform: translateX(var(--aba-arrasto)); }
+.eco-tabs[data-vizinha]:is([data-arrastando], [data-voltando]) > .eco-tab-content[data-state="inactive"] {
+  position: absolute; left: 0; right: 0; top: var(--aba-topo); pointer-events: none;
+  transform: translateX(calc(var(--aba-vizinha) * (100% + 1.5rem) + var(--aba-arrasto)));
+}
+.eco-tabs[data-voltando] { transition: --aba-arrasto 260ms cubic-bezier(.22, 1, .36, 1); }
 .eco-tabs [role="tab"] { transition: color var(--motion-fast) var(--ease-standard), border-color var(--motion-base) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-emphasized); }
 .eco-tabs [role="tab"][data-state="active"] { background-color: rgb(var(--eco-accent) / .06); }
 .eco-tabs [role="tab"]:active { transform: translateY(1px); }
+/* Trilho de abas no celular: uma linha com rolagem lateral, sem barra visível, e a
+   ponta com abas escondidas esmaecida para sugerir que há mais (`useTrilhoDeAbas`). */
+@media (max-width: 639px) {
+  .eco-abas-trilho { scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: .75rem; }
+  .eco-abas-trilho::-webkit-scrollbar { display: none; }
+  .eco-abas-trilho > :is([role="tab"], button) { scroll-snap-align: start; }
+  .eco-abas-trilho[data-mais-fim] { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); }
+  .eco-abas-trilho[data-mais-inicio] { -webkit-mask-image: linear-gradient(to right, transparent, #000 18%); mask-image: linear-gradient(to right, transparent, #000 18%); }
+  .eco-abas-trilho[data-mais-inicio][data-mais-fim] { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+}
+:root[data-contraste="alto"] .eco-abas-trilho { -webkit-mask-image: none; mask-image: none; }
 
 .eco-expander { transition: border-color var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard); }
 .eco-expander-trigger { transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard); }
@@ -903,3 +1007,51 @@ details[open] > :not(summary) { animation: eco-collapse-in 260ms var(--ease-emph
 :root[data-contraste="alto"] .eco-carrossel-item { filter: none; opacity: 1; }
 :root[data-contraste="alto"] .eco-carrossel { -webkit-mask-image: none; mask-image: none; }
 
+/* --- Acessibilidade (Configurações; atributos postos por services/aparencia.ts) --- */
+/* Parágrafos afastados 2em (WCAG 1.4.12), sem mexer no espaço de cartões e listas. */
+:root[data-espaco-texto] :is(p, li, dd) + :is(p, li, dd) { margin-top: 1em; }
+:root[data-espaco-texto] p:not(:last-child) { margin-bottom: 1em; }
+/* Links que não dependem só da cor; os botões com aparência de botão ficam de fora. */
+:root[data-sublinhar-links] a:not(.btn) { text-decoration-line: underline !important; text-decoration-thickness: .08em; text-underline-offset: .2em; }
+/* Foco reforçado: moldura grossa e um halo escuro em volta, visível em qualquer fundo. */
+:root[data-foco-reforcado] :focus-visible {
+  outline: 3px solid rgb(var(--eco-accent)) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgb(0 0 0 / .75), 0 0 0 8px rgb(255 255 255 / .9) !important;
+}
+/* Cursor grande: seta de 40 px, preta com contorno branco; nos itens clicáveis ganha um
+   círculo na ponta de baixo, no lugar da mãozinha. Campos de texto seguem com o I. */
+:root[data-cursor-grande], :root[data-cursor-grande] * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 32 32'%3E%3Cpath d='M4 2v24l6-6 4 10 4-1.5-4-9.5h8z' fill='%23000' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, auto !important;
+}
+:root[data-cursor-grande] :is(a, button, summary, select, label, [role="button"], [role="tab"], [role="switch"], [role="radio"], [role="option"], [role="menuitem"]):not(:disabled),
+:root[data-cursor-grande] :is(a, button, summary, select, label, [role="button"], [role="tab"], [role="switch"], [role="radio"], [role="option"], [role="menuitem"]):not(:disabled) * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 32 32'%3E%3Cpath d='M4 2v24l6-6 4 10 4-1.5-4-9.5h8z' fill='%23000' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='25' r='5' fill='%23fff' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 5 3, pointer !important;
+}
+:root[data-cursor-grande] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+
+/* Guia de leitura: faixa que acompanha o ponteiro na altura da linha lida (Acessibilidade.tsx). */
+.eco-guia-leitura {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 70; pointer-events: none;
+  height: calc(var(--linha-altura) * 1.6em);
+  transform: translateY(calc(var(--guia-y, -100px) - 50%));
+  background: rgb(var(--eco-accent) / .09);
+  border-block: 2px solid rgb(var(--eco-accent) / .75);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / .22);
+}
+.eco-guia-leitura:not([data-visivel]) { opacity: 0; }
+:root[data-contraste="alto"] .eco-guia-leitura { background: transparent; border-color: rgb(255 214 0); box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); }
+
+/* Interruptor (Configurações › Acessibilidade): trilho e bolinha desenhados no botão da linha. */
+.eco-interruptor {
+  position: relative; flex-shrink: 0; width: 2.5rem; height: 1.5rem; border-radius: 9999px;
+  border: 1px solid rgb(var(--eco-border)); background: rgb(var(--slate-500, 100 116 139) / .25);
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+.eco-interruptor::after {
+  content: ''; position: absolute; top: 50%; left: .1875rem; width: 1.0625rem; height: 1.0625rem; border-radius: 9999px;
+  background: rgb(var(--slate-300, 203 213 225)); transform: translateY(-50%);
+  transition: transform var(--motion-base) var(--ease-emphasized), background-color var(--motion-fast) var(--ease-standard);
+}
+[aria-checked="true"] > .eco-interruptor { background: rgb(var(--eco-accent) / .85); border-color: rgb(var(--eco-accent)); }
+[aria-checked="true"] > .eco-interruptor::after { background: rgb(var(--eco-bg)); transform: translate(1rem, -50%); }

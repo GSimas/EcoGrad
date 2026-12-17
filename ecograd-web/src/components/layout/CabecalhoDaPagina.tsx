@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, ChevronDown, CircleHelp, Download, Info, LayoutDashboard, Microscope, Search, Settings, type LucideIcon } from 'lucide-react';
 import { abaDaPagina, PAGE_LABELS, type Page } from '@/lib/navigation';
+import { BrasaoUfsc } from './MarcasInstitucionais';
 import { navigatePage } from '@/services/navigation';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useAparencia } from '@/services/aparencia';
@@ -65,7 +66,9 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
   // `data-fechando` mantém o `overflow: visible` até a saída terminar.
   const [fechando, setFechando] = useState(false);
   const aberto = useRef(false);
-  useEffect(() => {
+  // Antes da pintura: com `useEffect`, o primeiro quadro da saída podia sair sem
+  // `data-fechando` e com o painel cortado.
+  useLayoutEffect(() => {
     const saindo = aberto.current && !menu;
     aberto.current = menu;
     setFechando(saindo);
@@ -97,7 +100,11 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
         </span>
         <span className="min-w-0 leading-tight">
           <span className="eco-marca-nome block font-semibold tracking-tight text-slate-100">Sabemos</span>
-          <span className="block truncate text-xs text-slate-400">{PAGE_LABELS[aba]}</span>
+          {/* A universidade acompanha o nome da página, com o mini-brasão (opção 3). */}
+          <span className="flex min-w-0 items-center gap-1 text-xs text-slate-400">
+            <BrasaoUfsc className="h-3.5 w-auto" />
+            <span className="truncate">UFSC · {PAGE_LABELS[aba]}</span>
+          </span>
         </span>
       </button>
       <button ref={gatilhoMenu} type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls={idMenu}

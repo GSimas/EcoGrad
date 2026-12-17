@@ -16,7 +16,8 @@ const combinaMedia = (consulta: string) =>
  * a escolha é de quem lê — o metadado não diz qual é o trabalho e qual é a ata
  * de defesa ou a prancha.
  */
-export function VerPdf({ doc }: { doc: Documento }) {
+/** `compacto`: no cartão de trabalho, só "PDF" e o tamanho, para caber lado a lado com os outros botões. */
+export function VerPdf({ doc, compacto = false }: { doc: Documento; compacto?: boolean }) {
   const pdfs = useMemo(() => pdfsDoTrabalho(doc), [doc]);
   const [aberto, setAberto] = useState(false);
   const [escolhido, setEscolhido] = useState(0);
@@ -32,10 +33,12 @@ export function VerPdf({ doc }: { doc: Documento }) {
 
   return (
     <Dialog.Root open={aberto} onOpenChange={(v) => { setAberto(v); if (v) setEscolhido(0); }}>
-      <Dialog.Trigger className="btn min-h-11 text-eco-accent">
-        <FileText size={15} aria-hidden className="mr-1.5 inline-block align-text-bottom" />
-        Ver PDF{tamanho && ` · ${tamanho}`}
-        <span className="sr-only">: {doc.titulo}</span>
+      {/* Compacto, o tamanho sai do rótulo (fica na dica e no leitor de tela): com ele, o
+          botão quebrava em três linhas ao lado de "Detalhes" e "Fonte". */}
+      <Dialog.Trigger className={`btn min-h-11 text-eco-accent${compacto ? ' flex-1 px-2.5' : ''}`} title={compacto && tamanho ? `Ver PDF · ${tamanho}` : undefined}>
+        <FileText size={15} aria-hidden className={compacto ? 'shrink-0' : 'mr-1.5 inline-block align-text-bottom'} />
+        {compacto ? <span className="whitespace-nowrap">PDF</span> : <>Ver PDF{tamanho && ` · ${tamanho}`}</>}
+        <span className="sr-only">{compacto && tamanho ? ` · ${tamanho}` : ''}: {doc.titulo}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="eco-dialog-overlay fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
