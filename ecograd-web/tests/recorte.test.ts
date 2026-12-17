@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mesmoRecorte, recortarDocs, resumoRecorte, somarAoRecorte, validarRecorte } from '../src/lib/recorte';
+import { mesmoRecorte, pessoasDoRecorte, recortarDocs, resumoRecorte, somarAoRecorte, validarRecorte } from '../src/lib/recorte';
 import type { Documento } from '../src/types';
 
 const doc = (d: Partial<Documento>): Documento => ({
@@ -108,4 +108,18 @@ test('as chaves do documento são a regra do recorte: o índice e o recorte loca
   // Campo vazio não vira chave, e o mesmo nome repetido no papel é uma chave só.
   const chaves = chavesDoDocumento(doc({ titulo: '  ', autores: ['Silva, Ana', 'SILVA, ANA', ''], orientador: '' }));
   assert.deepEqual(chaves, [['colecao', 'ppgegc'], ['autor', 'silva, ana']]);
+});
+
+test('pessoas do recorte: só pessoas, em qualquer papel, uma vez cada e com as grafias fundidas', () => {
+  assert.deepEqual(pessoasDoRecorte([
+    { tipo: 'Coleção', nome: 'EGC' },
+    { tipo: 'Pessoa', nome: 'Silva, Gustavo Simas Da', grafias: ['Silva, Gustavo Simas da', 'Silva, Gustavo Simas Da'] },
+    { tipo: 'Palavra-chave', nome: 'Ontologia' },
+    { tipo: 'Orientador', nome: ' Baldessar, Maria Jose ' },
+    { tipo: 'Autor', nome: 'silva, gustavo simas da' },
+  ]), [
+    { nome: 'Silva, Gustavo Simas Da', nomes: ['Silva, Gustavo Simas Da', 'Silva, Gustavo Simas da', 'silva, gustavo simas da'] },
+    { nome: 'Baldessar, Maria Jose', nomes: ['Baldessar, Maria Jose'] },
+  ]);
+  assert.deepEqual(pessoasDoRecorte([{ tipo: 'Documento', nome: 'Um título' }]), []);
 });

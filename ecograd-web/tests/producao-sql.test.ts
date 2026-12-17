@@ -58,7 +58,18 @@ test('as funções da produção levam o nome no Sabemos de quem a ponte das pes
     assert.deepEqual(json<Obras>(tese).obras[0].autores, AUTORES);
     assert.deepEqual(json<{ pessoas: Obras[] }>(orientador).pessoas[0].obras[0].autores, AUTORES);
     assert.deepEqual(json<Obras>(programa).obras[0].autores, AUTORES);
-    for (const r of [tese, orientador, programa]) assert.doesNotMatch(JSON.stringify(r), /pessoa_capes|"(10|11|20)"|:(10|11|20)[,}]/);
+    // Só as pessoas do recorte: a ponte acha o nome do RI sem olhar caixa nem espaços; quem não está nela não traz obra.
+    const das = async (nomes: string[]) => json<Obras & { pessoas: string[]; total: number }>(
+      (await db.query<{ r: unknown }>('select producao_das_pessoas($1) as r', [nomes])).rows[0].r);
+    const pessoas = await das(['Silva, Ana Maria da', '  souza, joao pereira ']);
+    assert.equal(pessoas.total, 1);
+    assert.deepEqual([...pessoas.pessoas].sort(), ['Silva, Ana Maria da', 'Souza, Joao Pereira']);
+    assert.deepEqual(pessoas.obras[0].autores, AUTORES);
+    const fora = await das(['Costa, Bruna', 'Silva, Ana']);
+    assert.equal(fora.total, 0);
+    assert.deepEqual(fora.pessoas, []);
+    assert.deepEqual(fora.obras, []);
+    for (const r of [tese, orientador, programa, pessoas]) assert.doesNotMatch(JSON.stringify(r), /pessoa_capes|"(10|11|20)"|:(10|11|20)[,}]/);
   } finally {
     await db.close();
   }

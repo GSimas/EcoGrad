@@ -19,12 +19,15 @@ import { resumoRegistros, periodoTexto } from '@/lib/resultados';
 import { RecorteAtivo } from '@/components/layout/RecorteAtivo';
 import { configProducaoCapes } from '@/lib/config-indice';
 import { programasDasColecoes } from '@/lib/programas-capes';
+import { pessoasDoRecorte } from '@/lib/recorte';
 import { preguicoso } from '@/lib/preguicoso';
 
 // A produção declarada à CAPES (consulta, validação e lista de obras) só é baixada quando a janela abre:
 // o Dashboard precisa apenas da lista de programas ligados, para saber se mostra o botão.
 const { Componente: ProducaoDoPrograma, precarregar: precarregarProducao } = preguicoso(
   () => import('@/components/results/ProducaoDoPrograma').then((m) => m.ProducaoDoPrograma));
+const { Componente: ProducaoDasPessoas } = preguicoso(
+  () => import('@/components/results/ProducaoDoPrograma').then((m) => m.ProducaoDasPessoas));
 
 /** Indicadores e temas à vista; destaques, trabalhos e fontes abrem em janelas a partir de três botões. */
 export function Dashboard() {
@@ -42,6 +45,9 @@ export function Dashboard() {
   // Produção declarada à CAPES dos programas ligados pelas teses às coleções de pós selecionadas.
   const producaoCapes = configProducaoCapes();
   const programasCapes = useMemo(() => (producaoCapes ? programasDasColecoes(ppg.filter((n) => !tcc.includes(n))) : []), [producaoCapes, ppg, tcc]);
+  // Com pessoas escolhidas no recorte, a produção é só a delas, e não a do programa inteiro (pedido do dono).
+  const recorte = useSabemosStore((s) => s.recorte);
+  const pessoasCapes = useMemo(() => (producaoCapes ? pessoasDoRecorte(recorte) : []), [producaoCapes, recorte]);
 
   /**
    * Colunas que o mapa de cobertura teria. Com uma só, o heatmap vira uma
@@ -139,7 +145,13 @@ export function Dashboard() {
             { valor: 'orientadores', rotulo: 'Orientadores', conteudo: <PainelRelacionados docs={docs} tipo="Orientador" titulo="Orientadores do recorte" porColecao /> },
           ]} />
         </BlocoEmJanela>
-        {producaoCapes && programasCapes.length > 0 && <BlocoEmJanela titulo="Produção declarada à CAPES" elemento={rotulo} icone={<Library size={20} aria-hidden="true" />} precarregar={precarregarProducao}
+        {producaoCapes && pessoasCapes.length > 0 ? <BlocoEmJanela titulo="Produção declarada à CAPES" elemento={rotulo} icone={<Library size={20} aria-hidden="true" />} precarregar={precarregarProducao}
+          descricao={`Artigos, anais, livros e capítulos declarados à CAPES de 2017 a 2024 com ${pessoasCapes.length === 1 ? pessoasCapes[0].nome : `alguma das ${pessoasCapes.length} pessoas do recorte`} na autoria.`}>
+          <Suspense fallback={<p className="text-sm text-slate-300">Abrindo a produção declarada à CAPES…</p>}>
+            <ProducaoDasPessoas config={producaoCapes} pessoas={pessoasCapes} />
+          </Suspense>
+        </BlocoEmJanela>
+        : producaoCapes && programasCapes.length > 0 && <BlocoEmJanela titulo="Produção declarada à CAPES" elemento={rotulo} icone={<Library size={20} aria-hidden="true" />} precarregar={precarregarProducao}
           descricao={`Artigos, anais, livros e capítulos que ${programasCapes.length === 1 ? `${programasCapes[0].nomeCapes ?? 'o programa'} declarou` : `os ${programasCapes.length} programas declararam`} à CAPES de 2017 a 2024, pela ligação das teses.`}>
           <Suspense fallback={<p className="text-sm text-slate-300">Abrindo a produção declarada à CAPES…</p>}>
             <div className="space-y-6">{programasCapes.map((p) => <ProducaoDoPrograma key={p.codigo} config={producaoCapes} programa={p} recortada={recortada} />)}</div>
@@ -151,7 +163,7 @@ export function Dashboard() {
             <section className="space-y-3">
               <h2 className="text-lg font-semibold">Fontes e contexto institucional</h2>
               {tcc.length > 0 && <p className="text-sm text-slate-300">O catálogo de TCCs inclui graduação ou especialização; há {tcc.length} {tcc.length === 1 ? 'coleção selecionada' : 'coleções selecionadas'}. Essas coleções não recebem nota de programa CAPES. Tipos inconsistentes ou “Outros” são mantidos como registrados na base.</p>}
-              {ppg.length > 0 ? <section aria-labelledby="fontes-capes" className="space-y-2"><h3 id="fontes-capes" className="text-base font-semibold">Vínculos CAPES e síntese por IA</h3><FichaTecnica docs={docsPpg} programas={ppg.filter((n) => !tcc.includes(n))} /></section> : <p className="text-sm text-slate-300">Não há coleção de pós-graduação selecionada para a ficha institucional. O Panorama UFSC continua disponível no menu.</p>}
+              {ppg.length > 0 ? <section aria-labelledby="fontes-capes" className="space-y-2"><h3 id="fontes-capes" className="text-base font-semibold">Vínculos CAPES e síntese por IA</h3><FichaTecnica docs={docsPpg} programas={ppg.filter((n) => !tcc.includes(n))} /></section> : <p className="text-sm text-slate-300">Não há coleção de pós-graduação selecionada para a ficha institucional. O Panorama UFSC completo continua disponível no menu.</p>}
             </section>
             {/* Abertos, sem recolher (pedido do dono): a janela já é o lugar do detalhe. */}
             <section aria-labelledby="fontes-tipos" className="space-y-2">

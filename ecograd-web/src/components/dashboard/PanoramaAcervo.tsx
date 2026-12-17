@@ -84,7 +84,7 @@ export function PanoramaAcervo({ aoNavegar }: { aoNavegar: () => void }) {
   const contexto = {
     fonte: 'Repositório Institucional da UFSC (recorte local do Sabemos)',
     baseVersao: data.version, colecoes: p.colecoes, registrosCarregados: p.registros,
-    periodoObservado: periodo, entidade: null, pagina: 'Panorama UFSC — acervo', filtros: null,
+    periodoObservado: periodo, entidade: null, pagina: 'Panorama UFSC completo — acervo', filtros: null,
     limites: 'Todo o acervo coletado, não apenas as coleções carregadas na análise. Um trabalho depositado em duas coleções conta um registro em cada uma; "trabalhos únicos" reúne por link do repositório. Nomes de pessoa são contados como aparecem nos metadados, sem unificação de grafias.',
   };
 

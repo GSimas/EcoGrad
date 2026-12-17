@@ -1464,3 +1464,23 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   RLS sem política de escrita. Nunca deixar política de escrita aberta nessas tabelas.
 - O código publicado (main) só confere `nome` e `tipo` de cada autor, então aceita o campo `sabemos` antes do
   deploy: os nomes ficam sem link até a próxima versão subir.
+- Produção só das pessoas do recorte (pedido do dono): `producao_das_pessoas` no banco e `ProducaoDasPessoas` no
+  Dashboard; a lista paginada virou `ProducaoPaginada`, a mesma para programa e pessoas. Conferido pela API (9 obras
+  de uma pessoa, 107 de duas, 0 de um nome fora da ponte) e na tela, com o recorte de uma pessoa.
+- Python no Git Bash do Windows: `print` redirecionado para arquivo sai em cp1252 e quebra os acentos. Gravar com
+  `open(..., encoding='utf-8')` ou rodar com `PYTHONUTF8=1`.
+- `Panorama UFSC` virou `Panorama UFSC completo` em todo texto visível, no `aria-label` (o tour procura por ele) e
+  no nome da página que vai para o contexto da IA.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: `adr007_producao_das_pessoas` (a função
+  `producao_das_pessoas` em `indice/producao.sql`), aplicada no Supabase e conferida por md5.
+- "Baixar PDF" no visualizador (pedido do dono): o repositório da UFSC serve PDFs de até 8 MB para exibir, sem CORS
+  nem parâmetro que force o download, e o atributo `download` é ignorado em outro domínio. Por escolha do dono, a
+  função `netlify/functions/pdf-download.ts` (no Worker como `/api/pdf-download`) busca o arquivo e o repassa em
+  fluxo com `Content-Disposition: attachment`. Só aceita `https://repositorio.ufsc.br/bitstream/handle/N/N/arquivo`
+  com no máximo `?sequence=N`; resposta que não é PDF (login, embargo) volta como erro dito. Conferida contra o
+  repositório real (176.740 bytes, nome original).
+- O DSpace da UFSC acha o arquivo pela `sequence` e ignora o nome no caminho: um nome inventado com a sequência certa
+  ainda devolve o PDF. Não é falha da função, mas o nome do download vem do endereço que o Sabemos montou.
+- No `vite` local, `/api` vai para `localhost:8888` (Netlify Dev); sem ele de pé, o botão de baixar falha no
+  desenvolvimento. A função foi conferida rodando direto no Node.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma. Função nova: `pdf-download`.

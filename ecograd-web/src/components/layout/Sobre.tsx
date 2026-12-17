@@ -5,7 +5,7 @@ import { TituloSecao } from './Janela';
 /** Os três passos do fluxo, mostrados no "Sobre". */
 const PASSOS: [icone: LucideIcon, titulo: string, texto: string][] = [
   [ListFilter, '1. Defina o recorte', 'Busque documentos, pessoas, temas ou coleções inteiras na apresentação. Compare nomes completos, identificadores, períodos e tipos antes de carregar.'],
-  [Network, '2. Explore as relações', 'Use o Motor de Busca, o Dashboard e as abas da Análise Avançada conforme seu objetivo. A barra inferior leva a cada tela; Panorama UFSC, Sobre, ajuda, configurações e exportações ficam no topo delas.'],
+  [Network, '2. Explore as relações', 'Use o Motor de Busca, o Dashboard e as abas da Análise Avançada conforme seu objetivo. A barra inferior leva a cada tela; Panorama UFSC completo, Sobre, ajuda, configurações e exportações ficam no topo delas.'],
   [BadgeCheck, '3. Confira a evidência', 'Abra as fontes originais. Indicadores descrevem o recorte escolhido; sugestões por IA precisam de revisão.'],
 ];
 
@@ -58,7 +58,7 @@ export function ConteudoSobre() {
       </section>
       <section className="space-y-3 border-t border-eco-border pt-5">
         <TituloSecao icone={Scale}>O que os dados permitem saber</TituloSecao>
-        <p className="text-sm leading-relaxed text-slate-300">O Sabemos analisa um recorte local do repositório, com lacunas de metadados e possíveis sobreposições. Ele não representa toda a produção atual da UFSC. O Panorama UFSC traz o acervo inteiro em números e uma consulta institucional independente à CAPES; dados de um programa só são atribuídos a uma coleção quando há vínculo documentado por código.</p>
+        <p className="text-sm leading-relaxed text-slate-300">O Sabemos analisa um recorte local do repositório, com lacunas de metadados e possíveis sobreposições. Ele não representa toda a produção atual da UFSC. O Panorama UFSC completo traz o acervo inteiro em números e uma consulta institucional independente à CAPES; dados de um programa só são atribuídos a uma coleção quando há vínculo documentado por código.</p>
         <p className="text-sm leading-relaxed text-slate-300">O UFSCão, consultor de IA, responde sobre o acervo inteiro em Conversar, na tela inicial, e sobre as coleções carregadas no botão do canto inferior direito. Nos dois casos usa a chave de API do provedor que você escolher. Ele é uma inteligência artificial generativa: recebe contexto limitado da análise e pode errar, inclusive inventando trabalhos e nomes. Explore as fontes para confirmar suas respostas. Textos e resultados permanecem na sessão, salva automaticamente neste navegador.</p>
       </section>
       <section className="space-y-3 border-t border-eco-border pt-5">

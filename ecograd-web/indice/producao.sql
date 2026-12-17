@@ -374,3 +374,60 @@ as $$
   );
 $$;
 grant execute on function producao_do_programa(text, text, int) to anon, authenticated;
+
+-- Produção das pessoas do recorte (17/12/2026, pedido do dono): com pessoas escolhidas na análise, o painel mostra só
+-- as obras em que alguma delas é autora, e não a do programa inteiro. A pessoa chega ao código da CAPES pela ponte das
+-- pessoas (`ponte_pessoa_ri`), pelo nome dela no RI; quem não está na ponte não traz obra, e nenhum nome é ligado por
+-- semelhança (decisão 2). `nomes` são os nomes do RI, com as grafias fundidas; a comparação ignora caixa e espaços nas
+-- pontas. Até 50 nomes. Mesma página de 20 e mesmo filtro de tipo de `producao_do_programa`; `pessoas` diz quais
+-- nomes pedidos a ponte achou, e a autoria é a da declaração com mais autores. O código da pessoa não sai.
+create or replace function producao_das_pessoas(nomes text[], tipo text default null, pagina int default 0)
+returns json
+language sql stable
+set search_path = public
+as $$
+  with pedidos as (
+    select distinct lower(btrim(x)) as chave from unnest(producao_das_pessoas.nomes[1:50]) x where btrim(x) <> ''
+  ), pessoas as (
+    select s.pessoa_capes, s.nome_ri from ponte_pessoa_ri s join pedidos p on p.chave = lower(btrim(s.nome_ri))
+  ), decl as (
+    select distinct d.id, d.obra_id, d.ano_base, d.glosada
+    from pessoas ps
+    join producao_autor a on a.pessoa_capes = ps.pessoa_capes
+    join producao_declaracao d on d.id = a.declaracao_id
+  ), deste as (
+    select obra_id, min(ano_base) as ano, bool_and(glosada) as glosada from decl group by obra_id
+  ), lista as (
+    select s.*, o.tipo, o.titulo, o.doi, o.veiculo, o.declaracoes
+    from deste s join producao_obra o on o.id = s.obra_id
+  ), filtrada as (
+    select l.*, regexp_replace(l.titulo, '^[^[:alnum:]]+', '') as ordem from lista l
+    where producao_das_pessoas.tipo is null or l.tipo = producao_das_pessoas.tipo
+  ), pagina as (
+    select f.*, (select d.id from decl d where d.obra_id = f.obra_id
+                 order by (select count(*) from producao_autor x where x.declaracao_id = d.id) desc, d.id limit 1) as completa
+    from (select * from filtrada order by ano desc, ordem, obra_id
+          limit 20 offset 20 * greatest(least(producao_das_pessoas.pagina, 500), 0)) f
+  )
+  select json_build_object(
+    'sha256_pos', (select sha256_pos from producao_meta),
+    'sha256_lotes', (select sha256_lotes from producao_meta),
+    'nome', null,
+    'pessoas', coalesce((select json_agg(distinct nome_ri) from pessoas), '[]'::json),
+    'total', (select count(*) from lista),
+    'filtradas', (select count(*) from filtrada),
+    'anos', (select json_build_array(min(ano), max(ano)) from lista),
+    'por_tipo', coalesce((select json_object_agg(t.tipo, t.n) from (select l.tipo, count(*) as n from lista l group by 1) t), '{}'::json),
+    'obras', coalesce((
+      select json_agg(json_build_object(
+        'id', p.obra_id, 'tipo', p.tipo, 'titulo', p.titulo, 'doi', p.doi, 'veiculo', p.veiculo, 'ano', p.ano,
+        'glosada', p.glosada, 'declaracoes', p.declaracoes, 'openalex', producao_openalex_da(p.obra_id),
+        'declarada_por', (select json_agg(distinct jsonb_build_object('codigo', d.programa, 'nome', pg.nome, 'ano', d.ano_base))
+                          from producao_declaracao d left join producao_programa pg on pg.codigo = d.programa
+                          where d.obra_id = p.obra_id),
+        'autores', producao_autores_da(p.completa))
+        order by p.ano desc, p.ordem, p.obra_id)
+      from pagina p), '[]'::json)
+  );
+$$;
+grant execute on function producao_das_pessoas(text[], text, int) to anon, authenticated;

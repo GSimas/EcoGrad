@@ -45,6 +45,28 @@ export function buscarPaginaDoPrograma(
   return chamarProducao(config, 'producao_do_programa', { codigo, tipo, pagina }, files, paginaValida, signal);
 }
 
+/** Produção das pessoas do recorte: a mesma página, e os nomes do RI que a ponte das pessoas achou. */
+export interface PaginaDasPessoas extends PaginaDoPrograma {
+  pessoas: string[];
+}
+
+export function paginaDasPessoasValida(corpo: unknown): PaginaDasPessoas | null {
+  const base = paginaValida(corpo);
+  const pessoas = (corpo as { pessoas?: unknown } | null)?.pessoas;
+  if (!base || !Array.isArray(pessoas) || !pessoas.every((p) => typeof p === 'string' && p.trim())) return null;
+  return { ...base, pessoas: pessoas as string[] };
+}
+
+/** Até 50 nomes do RI, com as grafias fundidas: o banco não aceita mais. */
+export const MAX_NOMES_PESSOAS = 50;
+
+/** Uma página da produção em que alguma das pessoas é autora. Nunca lança, a não ser que `signal` aborte. */
+export function buscarPaginaDasPessoas(
+  config: ConfigIndice, nomes: readonly string[], tipo: TipoObra | null, pagina: number, files: Record<string, string> | undefined, signal?: AbortSignal,
+): Promise<Consulta<PaginaDasPessoas>> {
+  return chamarProducao(config, 'producao_das_pessoas', { nomes: nomes.slice(0, MAX_NOMES_PESSOAS), tipo, pagina }, files, paginaDasPessoasValida, signal);
+}
+
 /** Quantas páginas de `POR_PAGINA` cabem `filtradas` obras; ao menos uma. */
 export const paginasDe = (filtradas: number) => Math.max(1, Math.ceil(filtradas / POR_PAGINA));
 

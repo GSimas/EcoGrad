@@ -23,6 +23,29 @@ const chave = (nome: string) => chaveBusca(nome.trim());
 
 const TODAS_AS_PESSOAS: readonly TipoRecorte[] = ['Pessoa', 'Autor', 'Orientador', 'Co-orientador'];
 
+/** Uma pessoa escolhida no recorte e os nomes dela no RI: o escolhido e as grafias fundidas, sem repetir. */
+export interface PessoaDoRecorte {
+  nome: string;
+  nomes: string[];
+}
+
+/**
+ * As pessoas do recorte, em qualquer papel, na ordem em que foram escolhidas; a mesma pessoa em dois papéis
+ * conta uma vez. É o que a produção declarada à CAPES usa para mostrar só a dela (pedido do dono, 17/12/2026).
+ */
+export function pessoasDoRecorte(recorte: readonly ItemRecorte[]): PessoaDoRecorte[] {
+  const vistas = new Map<string, PessoaDoRecorte>();
+  for (const item of recorte) {
+    if (!TODAS_AS_PESSOAS.includes(item.tipo) || !item.nome.trim()) continue;
+    const k = chave(item.nome);
+    const nomes = [item.nome, ...(item.grafias ?? [])].map((n) => n.trim()).filter(Boolean);
+    const ja = vistas.get(k);
+    if (ja) ja.nomes = [...new Set([...ja.nomes, ...nomes])];
+    else vistas.set(k, { nome: item.nome.trim(), nomes: [...new Set(nomes)] });
+  }
+  return [...vistas.values()];
+}
+
 /**
  * Os campos pelos quais um documento entra no recorte. É a regra inteira do
  * recorte, e ela vale em dois lugares: aqui, sobre as coleções baixadas, e no

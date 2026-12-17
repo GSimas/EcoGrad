@@ -227,6 +227,13 @@ Cada etapa tem uma porta de medição antes da próxima.
    `adr007_ponte_pessoa_ri`, os corpos das funções iguais aos do arquivo por md5), com as 12.172 pessoas carregadas
    e conferidas por md5; pela API pública, sem o código da pessoa na resposta. Daqui em diante a carga do
    workflow traz a tabela junto com o resto da produção.
+   **Só as pessoas do recorte** (17/12/2026, pedido do dono; no banco como `adr007_producao_das_pessoas`): com
+   pessoas escolhidas na análise, a janela "Produção declarada à CAPES" do Dashboard mostra só as obras em que
+   alguma delas está na autoria, declaradas por qualquer programa, e não a produção do programa inteiro.
+   `producao_das_pessoas(nomes, tipo, pagina)` recebe os nomes do RI (com as grafias fundidas), acha a pessoa pela
+   ponte das pessoas e devolve a mesma página de 20 de `producao_do_programa`, mais `pessoas`: os nomes que a ponte
+   achou. Quem não está na ponte é dito na tela ("Sem ligação com a CAPES"), e não some calado. Recorte sem
+   pessoas (só temas, documentos ou coleções) continua com a produção do programa e o aviso de que é a dele inteira.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
    **Primeira parte pronta em 16/12/2026, no ar desde o mesmo dia (PR 39):** as obras já declaradas
