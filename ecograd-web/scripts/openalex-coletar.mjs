@@ -1,7 +1,6 @@
 /**
  * Coleta do OpenAlex o que completa a produção declarada à CAPES (ADR 007, etapa 5).
  *
- *   npm run indice:producao        # antes: grava producao_obra.csv, producao_declaracao.csv e producao_autor.csv
  *   npm run openalex:coletar       # ~US$ 0,09 de uso; pede OPENALEX_API_KEY no ambiente ou em .env.local
  *   npm run openalex:coletar -- --sem-baixar   # refaz só a ligação, com o que foi baixado da última vez
  *
@@ -21,8 +20,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import Papa from 'papaparse';
-import { identidadeObra } from './afericao-padroes.mjs';
+import { palavrasDoTitulo as palavras, semelhanca, tituloPlano } from './afericao-padroes.mjs';
+import { agruparObras, lerAutores, lerProducao } from './indice-producao.mjs';
 
 /** A UFSC no OpenAlex (ROR 041akq887). */
 const UFSC = 'I4104125';
@@ -30,24 +29,6 @@ const API = 'https://api.openalex.org/works';
 const SELECT = 'id,doi,title,publication_year,type,cited_by_count,open_access,is_retracted,abstract_inverted_index,authorships,primary_location';
 
 // ------------------------------------------------------------------ regras
-
-/**
- * Título só com letras e números: marcação, aspas e pontuação mudam de uma fonte para outra. O "RETRACTED:" que a
- * editora põe na frente sai, senão a obra retratada, a que mais precisa do aviso, ficaria sem par.
- */
-export const tituloPlano = (t) => identidadeObra(String(t ?? '').replace(/<[^>]+>/g, ' ').replace(/^\s*retracted(\s+(article|chapter|paper))?\s*:\s*/i, '')).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-const palavras = (t) => tituloPlano(t).split(' ').filter(Boolean);
-
-/** Parcela das palavras do título mais curto que estão no outro, de 0 a 1. */
-export function semelhanca(a, b) {
-  const x = new Set(palavras(a).filter((p) => p.length > 2));
-  const y = new Set(palavras(b).filter((p) => p.length > 2));
-  if (!x.size || !y.size) return 0;
-  let n = 0;
-  for (const p of x) if (y.has(p)) n += 1;
-  return n / Math.min(x.size, y.size);
-}
 
 /**
  * O mesmo nome nas duas fontes? O último sobrenome do OpenAlex aparece no nome da CAPES, e a inicial do
@@ -215,18 +196,15 @@ async function baixar(chave, dois, anos) {
 const raizApp = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const raizRepo = resolve(raizApp, '..');
 
-function lerCsv(nome) {
-  const caminho = join(raizApp, 'indice-out', nome);
-  if (!existsSync(caminho)) throw new Error(`${nome} não existe em indice-out: rode antes npm run indice:producao.`);
-  return Papa.parse(readFileSync(caminho, 'utf8'), { skipEmptyLines: true }).data.map((l) => l.map((v) => (v === '\\N' ? null : v)));
-}
-
-/** As obras com os autores de todas as declarações; colunas na ordem de indice/producao.sql. */
+/**
+ * As obras com os autores de todas as declarações. Vêm da CAPES, e não dos CSV de `indice:producao`: lá as repetidas
+ * já estão juntas (`juntarRepetidas`), e a coleta precisa do par de cada uma para que continuem juntas.
+ */
 export function lerObras() {
-  const obras = new Map(lerCsv('producao_obra.csv').map(([id, tipo, titulo, doi, , veiculo, min, max]) =>
-    [id, { id, tipo, titulo, doi, veiculo, ano_min: Number(min), ano_max: Number(max), autores: new Set() }]));
-  const daDeclaracao = new Map(lerCsv('producao_declaracao.csv').map(([id, obra]) => [id, obras.get(obra)]));
-  for (const [declaracao, , nome] of lerCsv('producao_autor.csv')) daDeclaracao.get(declaracao)?.autores.add(nome);
+  const declaracoes = lerProducao([]);
+  const obras = new Map(agruparObras(declaracoes).map((o) => [o.id, { ...o, autores: new Set() }]));
+  const daDeclaracao = new Map(declaracoes.map((d) => [d.id, obras.get(d.obra)]));
+  for (const [declaracao, , nome] of lerAutores(daDeclaracao, []).autores) daDeclaracao.get(declaracao).autores.add(nome);
   return [...obras.values()].map((o) => ({ ...o, autores: [...o.autores] }));
 }
 

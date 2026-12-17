@@ -212,7 +212,7 @@ Cada etapa tem uma porta de medição antes da próxima.
    conferir seguem sem decisão e sem bloco.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
-   **Primeira parte pronta em 16/12/2026, com a tabela aplicada no Supabase e ainda vazia:** as obras já declaradas
+   **Primeira parte pronta em 16/12/2026, no ar desde o mesmo dia (PR 39):** as obras já declaradas
    ganham citações, acesso aberto, DOI e resumo. `npm run openalex:coletar` (cerca de US$ 0,08 e 7 min) baixa as
    obras com DOI e as da UFSC de 2016 a 2025, liga e grava `openalex/producao.json.gz`; `indice:producao` deriva
    daí `producao_openalex`, no máximo um trabalho por obra, e as três funções devolvem o bloco `openalex`.
@@ -225,7 +225,14 @@ Cada etapa tem uma porta de medição antes da próxima.
      gabarito só tem obras com DOI; nas sem DOI a precisão pode ser outra.
    - **Na tela,** tudo diz "Segundo o OpenAlex", com o dia da coleta, e o DOI que veio dele diz isso. O resumo não é
      guardado: a página o pede ao OpenAlex quando alguém abre. Obra retratada leva aviso (6 hoje).
-   - **Supabase:** migration `adr007_producao_openalex`, em 16/12/2026. Sem o campo novo (nulo até a carga), as três
-     funções respondem o mesmo de antes; como `anon`, de 0,1 a 0,5 s; escrita anônima recusada; advisors sem aviso novo.
-   - **Falta:** levar o código e `openalex/producao.json.gz` à `main` e rodar a carga do índice; e a produção fora dos programas, com
-     medição própria.
+   - **Supabase:** migration `adr007_producao_openalex`, em 16/12/2026. Carga pelo workflow do
+     índice (execução 49937084164): 31.141 linhas, 6,5 MB, conferência aprovada. Como `anon`, de 0,1 a 0,8 s; escrita
+     anônima recusada; advisors sem aviso novo. Conferido no site publicado.
+   - **Obras repetidas (16/12/2026).** 783 trabalhos do OpenAlex estavam ligados a duas ou mais obras nossas: a
+     mesma declarada com e sem DOI, com o ISSN impresso e o online, com o livro e a série. `indice:producao` agora
+     as junta (`juntarRepetidas`) se o tipo declarado é o mesmo e pelo menos 85% das palavras do título mais curto
+     estão no outro. São 716 obras a menos (81.850 para 81.134), sem perder declaração, autor nem vínculo.
+     Ficam separados 88 trabalhos: 13 declarados como artigo e como anais, e 75 com títulos diferentes, quase todos
+     traduções. Entre os 75 há obras distintas (DOI de outro trabalho digitado na CAPES), e nenhum sinal medido
+     (autores, revista, idioma) as separa das traduções.
+   - **Falta:** a produção fora dos programas, com medição própria.
