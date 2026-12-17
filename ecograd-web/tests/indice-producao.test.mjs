@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agruparObras, campo, chaveTitulo, comDoiAlheio, extrairDoi, extrairIssn, idDaObra, ids, juntarRepetidas, limpo, nomesDosProgramas, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
+import { agruparObras, campo, chaveTitulo, comDoiAlheio, extrairDoi, extrairIssn, idDaObra, ids, juntarRepetidas, limpo, nomesDosProgramas, pessoasDoSabemos, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
 import { lerDecisoes } from '../scripts/capes-ponte.mjs';
 
 const decl = (o) => ({ id: '1', programa: '41001010001P1', ano: 2022, tipo: 'artigo', titulo: 'Redes e água', doi: null, issn: null, idioma: 'PORTUGUES', veiculo: '(0000-0000) REVISTA', livro: null, ...o });
@@ -115,4 +115,40 @@ test('o nome do programa é o do ano-base mais recente, e código sem nome fica 
     { codigo: '', nome: 'SEM CÓDIGO', ano: 2024 },
   ]);
   assert.deepEqual([...nomes], [['A', 'ENGENHARIA E GESTÃO']]);
+});
+
+test('pessoas: o código da tese chega ao nome do RI; duas grafias, nome que não concorda e dúvida ficam fora', () => {
+  let n = 0;
+  const par = (capes, ri = {}, extra = {}) => ({
+    capes: { discente: 'ANA MARIA DA SILVA', discenteId: '10', orientador: 'JOAO PEREIRA SOUZA', orientadorId: '20', ...capes },
+    ri: { url: `u${(n += 1)}`, autores: ['Silva, Ana Maria da'], orientador: ' Souza, Joao Pereira ', ...ri },
+    autorConfere: true, orientadorPrincipalConfere: true, ...extra,
+  });
+  const pontes = [
+    par({}),
+    // Tese em dupla: só o autor do RI que confere com o discente da CAPES leva o código dele.
+    par({ discente: 'PEDRO LIMA NUNES', discenteId: '11' }, { autores: ['Nunes, Pedro Lima', 'Costa, Bruna'] }),
+    // Orientador do RI é outro (era coorientador) e o autor não confere: nada se liga.
+    par({ discente: 'RITA LOPES', discenteId: '12', orientadorId: '30' }, { autores: ['Lopes, Rita'] }, { autorConfere: false, orientadorPrincipalConfere: false }),
+    // A mesma pessoa da CAPES chega a duas grafias do RI: nada decide qual.
+    par({ discente: 'X Y', discenteId: '', orientadorId: '40' }, { autores: [], orientador: 'Paladini, Edson P' }),
+    par({ discente: 'X Y', discenteId: '', orientadorId: '40' }, { autores: [], orientador: 'Paladini, Edson P.' }),
+    // Par conferido com dúvida: nem o discente nem o orientador dele entram.
+    par({ discente: 'MARIA CLARA DIAS', discenteId: '14' }, { autores: ['Dias, Maria Clara'] }),
+    // O código da CAPES aparece na produção com o nome de outra pessoa: a trava segura.
+    par({ discente: 'GABRIELA DA SILVA', discenteId: '15' }, { autores: ['Silva, Gabriela da'] }),
+    // Ligada, mas sem nenhuma autoria na produção: não precisa estar na ponte.
+    par({ discente: 'LUIS COSTA NETO', discenteId: '16' }, { autores: ['Costa Neto, Luis'] }),
+  ];
+  const autores = [
+    ['1', 1, 'ANA MARIA DA SILVA', 'DISCENTE', '10', null], ['1', 2, 'JOAO PEREIRA SOUZA', 'DOCENTE', '20', 'PERMANENTE'],
+    ['2', 1, 'PEDRO LIMA NUNES', 'EGRESSO', '11', null], ['3', 1, 'RITA LOPES', 'DISCENTE', '12', null],
+    ['3', 2, 'FULANO DE TAL', 'DOCENTE', '30', null], ['4', 1, 'EDSON PACHECO PALADINI', 'DOCENTE', '40', null],
+    ['5', 1, 'MARIA CLARA DIAS', 'DISCENTE', '14', null], ['6', 1, 'JESUALDO DA SILVA', 'DISCENTE', '15', null],
+    ['7', 1, 'CONVIDADO EXTERNO', 'PARTICIPANTE EXTERNO', null, null],
+  ];
+  const r = pessoasDoSabemos(pontes, autores, (p) => (p.capes.discenteId === '14' ? 'duvida' : null));
+  // O orientador 20 está em cinco das teses, mas a conferida com dúvida não conta.
+  assert.deepEqual(r.linhas, [['10', 'Silva, Ana Maria da', 1], ['11', 'Nunes, Pedro Lima', 1], ['20', 'Souza, Joao Pereira', 4]]);
+  assert.deepEqual([r.duasGrafias, r.travadas], [1, 1]);
 });

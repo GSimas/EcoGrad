@@ -10,6 +10,27 @@ import { configRecorteRemoto } from '@/lib/config-indice';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { navigatePage } from './navigation';
 
+/** A grafia exata de um nome entre as pessoas carregadas, sem contar espaços nas pontas; `null` se não estiver. */
+export function nomeCarregado(docs: readonly Documento[], alvo: string): string | null {
+  for (const d of docs) {
+    for (const n of d.autores) if (n.trim() === alvo) return n;
+    if (d.orientador?.trim() === alvo) return d.orientador;
+    for (const n of d.co_orientadores) if (n.trim() === alvo) return n;
+  }
+  return null;
+}
+
+/**
+ * Abre o dossiê de uma pessoa pelo nome dela no RI, o que a produção da CAPES traz em `sabemos`. Vale a grafia
+ * unificada e o nome exato como está carregado. Fora da análise, o dossiê diz que não há registros e oferece
+ * carregar a pessoa do acervo (somando à análise ou só ela), sem trocar nada sem perguntar.
+ */
+export function abrirPessoaPeloNome(nome: string): void {
+  const alvo = canonizar(usePessoas.getState().mapa, nome).trim();
+  const { docs, navegarPara } = useSabemosStore.getState();
+  navegarPara('Pessoa', nomeCarregado(docs, alvo) ?? alvo);
+}
+
 /** O que a busca da apresentação tem selecionado: itens soltos e coleções inteiras. */
 export interface EscolhaAcervo {
   itens: readonly ResultadoBusca[];

@@ -90,7 +90,8 @@ maioria é o mesmo trabalho com título traduzido ou reescrito, e uma ou duas s�
    artística, e os períodos anteriores (colunas diferentes), ficam para depois.
 6. **Pessoas.** O código de pessoa da CAPES serve para ligar, não para exibir. Produção aparece por obra, por
    tese e por programa; na página do orientador, só quando a ligação veio pela cadeia acima. Sem ranking de
-   pessoas.
+   pessoas. O autor declarado abre a pessoa no Sabemos pela mesma cadeia, no sentido contrário (código → tese da
+   ponte → nome no RI), nunca pela semelhança do nome (acrescentado em 17/12/2026).
 7. **Procedência à vista.** Toda obra diz de onde veio: "declarado à CAPES por PROGRAMA, ano-base AAAA".
    Artigos não ganham macrotema nem ecossistema inferidos nesta fase (ver Consequências).
 
@@ -210,6 +211,22 @@ Cada etapa tem uma porta de medição antes da próxima.
    inteiro), mesmo carimbo e mesmos totais do banco local; advisors sem aviso novo. **Planilha decidida**
    em 16/12/2026: o dono aceitou as 89 sugeridas (76 programas), e o bloco aparece nessas coleções. As 10 para
    conferir seguem sem decisão e sem bloco.
+   **Autores que abrem a pessoa no Sabemos** (17/12/2026, pedido do dono; feito no código e
+   aplicado no Supabase no mesmo dia). Tabela nova `ponte_pessoa_ri` (código da pessoa na CAPES, nome no RI, teses que levam a ele),
+   derivada por `indice:producao` (`pessoasDoSabemos`): o discente de uma tese da ponte chega ao autor do RI que
+   concorda com ele (numa dupla, só esse) e o orientador, ao orientador principal do RI; par `duvida` não conta.
+   Fica de fora quem chega a dois nomes do RI (52 pessoas, quase sempre grafias como "Paladini, Edson P" e
+   "Paladini, Edson P.") e quem foi declarado com um nome que não concorda com o do RI (1: um código da CAPES
+   com o nome de outra pessoa). Ficam 12.172 pessoas e 191.502 das 324.242 autorias (59%): 93% das de docentes,
+   75% das de discentes, 79% das de egressos e 29% das de participantes externos; no EGC, 7.865 de 11.564. As três
+   funções montam os autores por `producao_autores_da(declaracao)`, que acrescenta `sabemos` (o nome no RI, ou
+   nulo) e não devolve o código. Na tela, o nome ligado é um botão em linha, sublinhado, que abre o dossiê da
+   pessoa; quem não está na análise cai no dossiê vazio, que agora oferece "Carregar tudo do acervo" (somar à
+   análise ou analisar só a pessoa). Banco sem a tabela: a resposta vem sem o campo, e os nomes ficam sem link.
+   `tests/producao-sql.test.ts` roda o `producao.sql` no PGlite. **No banco desde 17/12/2026** (migration
+   `adr007_ponte_pessoa_ri`, os corpos das funções iguais aos do arquivo por md5), com as 12.172 pessoas carregadas
+   e conferidas por md5; pela API pública, sem o código da pessoa na resposta. Daqui em diante a carga do
+   workflow traz a tabela junto com o resto da produção.
 5. **OpenAlex**, com chave própria (o limite sem chave é de US$ 0,10 por dia por IP): resumo, citações e acesso
    aberto por DOI, e a produção fora dos programas, marcada como inferida.
    **Primeira parte pronta em 16/12/2026, no ar desde o mesmo dia (PR 39):** as obras já declaradas

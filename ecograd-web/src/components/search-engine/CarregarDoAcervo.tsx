@@ -91,7 +91,9 @@ export function CarregarDoAcervo({ tipo, termo, registrosNaAnalise }: { tipo: Ti
 
   return <div className="card flex flex-wrap items-center justify-between gap-3 border-eco-accent/30">
     <p className="min-w-0 flex-1 text-sm text-slate-300">
-      O dossiê mostra {plural(registrosNaAnalise, 'registro', 'registros')} da análise carregada. O acervo pode ter mais trabalhos com {rotulo} em outras coleções.
+      {registrosNaAnalise > 0
+        ? `O dossiê mostra ${plural(registrosNaAnalise, 'registro', 'registros')} da análise carregada. O acervo pode ter mais trabalhos com ${rotulo} em outras coleções.`
+        : `Nenhum trabalho da análise carregada tem ${rotulo}. O acervo pode ter trabalhos com ${rotulo} em outras coleções.`}
     </p>
     <Janela aberta={aberta} onOpenChange={setAberta} titulo="Carregar do acervo:" destaque={termo}
       descricao={`Traz todos os trabalhos com ${rotulo} em qualquer coleção do acervo, para somar à análise ou analisar à parte.`}

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Info, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
-import { contarPorTipo, filtrarPorTipo, hashesPublicados, resumoPorTipo, rotuloMostrarMais, type TipoObra } from '@/lib/producao-tese';
+import { contarPorTipo, filtrarPorTipo, hashesPublicados, NOTA_AUTORES_NO_SABEMOS, resumoPorTipo, rotuloMostrarMais, type TipoObra } from '@/lib/producao-tese';
 import { buscarProducaoDoOrientador, urlsDasTeses, type PessoaCapes } from '@/lib/producao-orientador';
 import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
@@ -33,7 +33,7 @@ export function ProducaoDoOrientador({ config, urls }: { config: ConfigIndice; u
     <header className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
       <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">Produção declarada à CAPES</h3>
-        <Dica rotulo="Como ler: produção declarada à CAPES do orientador"><p>Artigos, trabalhos em anais, livros e capítulos de 2017 a 2024 em que a pessoa aparece como autora, como os programas de pós-graduação os declararam à CAPES. A pessoa é achada pelas teses: só entram as teses deste nome em que a CAPES registra um orientador com o mesmo nome. A lista não é toda a produção da pessoa, não é um ranking, e títulos e nomes reproduzem a declaração.</p></Dica>
+        <Dica rotulo="Como ler: produção declarada à CAPES do orientador"><p>Artigos, trabalhos em anais, livros e capítulos de 2017 a 2024 em que a pessoa aparece como autora, como os programas de pós-graduação os declararam à CAPES. A pessoa é achada pelas teses: só entram as teses deste nome em que a CAPES registra um orientador com o mesmo nome. A lista não é toda a produção da pessoa, não é um ranking, e títulos e nomes reproduzem a declaração.</p><p>{NOTA_AUTORES_NO_SABEMOS}</p></Dica>
       </div>
     </header>
     <div aria-live="polite">

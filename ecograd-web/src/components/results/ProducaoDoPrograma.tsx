@@ -1,14 +1,21 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
-import { hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
+import { hashesPublicados, NOTA_AUTORES_NO_SABEMOS, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
 import { buscarPaginaDoPrograma, faixaDaPagina, paginasDe, type PaginaDoPrograma, type ProgramaDasColecoes } from '@/lib/producao-programa';
-import { useAparencia } from '@/services/aparencia';
 import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
 const n = (x: number) => x.toLocaleString('pt-BR');
+
+/** O elemento que rola em volta de `el`: o corpo da janela, ou a página fora dela. */
+function roladorDe(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement as HTMLElement | null;
+}
 
 /**
  * Produção declarada à CAPES por um programa, na página das coleções ligadas a ele pelas teses (ADR 007,
@@ -20,8 +27,12 @@ const n = (x: number) => x.toLocaleString('pt-BR');
 export function ProducaoDoPrograma({ config, programa, recortada }: { config: ConfigIndice; programa: ProgramaDasColecoes; recortada: boolean }) {
   const [tipo, setTipo] = useState<TipoObra | null>(null);
   const [pagina, setPagina] = useState(0);
-  const lista = useRef<HTMLDivElement>(null);
-  const reduzir = useAparencia((s) => s.reduzir);
+  // O que mudou por último: a página troca só com esmaecimento, sem rolar nem deslizar; o tipo, como antes.
+  const [mudanca, setMudanca] = useState<'tipo' | 'pagina'>('tipo');
+  // Na troca de página a rolagem fica presa ao fundo: guarda a distância até o fim do rolador no clique e a
+  // devolve quando a página nova chega, para as setas não saírem do lugar com uma página mais longa ou curta.
+  const setas = useRef<HTMLDivElement>(null);
+  const ancora = useRef<{ rolador: HTMLElement; ateOFim: number } | null>(null);
   const queryClient = useQueryClient();
   const consulta = useQuery({
     queryKey: ['producao-do-programa', programa.codigo, tipo, pagina],
@@ -35,6 +46,12 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
     retry: false,
   });
   const atual = consulta.data;
+  useLayoutEffect(() => {
+    if (!ancora.current || !atual || consulta.isPlaceholderData) return;
+    const { rolador, ateOFim } = ancora.current;
+    rolador.scrollTop = rolador.scrollHeight - ateOFim;
+    ancora.current = null;
+  }, [atual, consulta.isPlaceholderData]);
   // Totais e contagem por tipo não dependem do filtro nem da página: vindos de qualquer consulta já feita,
   // deixam o filtro na tela mesmo se a de um tipo falhar, e dá para voltar a "Todas".
   const base = atual ?? queryClient.getQueriesData<PaginaDoPrograma>({ queryKey: ['producao-do-programa', programa.codigo] })
@@ -48,18 +65,20 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
   const total = filtradas === undefined ? 1 : paginasDe(filtradas);
   const irPara = (destino: number) => {
     if (destino < 0 || destino >= total || destino === pagina) return;
+    const rolador = roladorDe(setas.current);
+    ancora.current = rolador ? { rolador, ateOFim: rolador.scrollHeight - rolador.scrollTop } : null;
     setPagina(destino);
-    // A página nova começa no alto da lista, e não onde ficou o botão.
-    lista.current?.scrollIntoView({ block: 'start', behavior: reduzir ? 'auto' : 'smooth' });
+    setMudanca('pagina');
   };
-  const mudarTipo = (t: TipoObra | null) => { setTipo(t); setPagina(0); };
+  const mudarTipo = (t: TipoObra | null) => { ancora.current = null; setTipo(t); setPagina(0); setMudanca('tipo'); };
+  const porPagina = mudanca === 'pagina';
 
   return <Card className="space-y-4">
     <header className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
       <div className="min-w-0">
         <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">{nome} ({programa.codigo})</h3>
-          <Dica rotulo={`Como ler: produção declarada à CAPES por ${nome}`}><p>Artigos, trabalhos em anais, livros e capítulos que o programa declarou à CAPES de 2017 a 2024, como foram declarados. A coleção chega ao programa pelas teses: as dela que estão no catálogo de teses da CAPES foram registradas sob este código. Essa ligação foi conferida, mas não é um vínculo documentado: não traz nota nem ficha do programa. Não é ranking, e a lista não é toda a produção das pessoas do programa.</p></Dica>
+          <Dica rotulo={`Como ler: produção declarada à CAPES por ${nome}`}><p>Artigos, trabalhos em anais, livros e capítulos que o programa declarou à CAPES de 2017 a 2024, como foram declarados. A coleção chega ao programa pelas teses: as dela que estão no catálogo de teses da CAPES foram registradas sob este código. Essa ligação foi conferida, mas não é um vínculo documentado: não traz nota nem ficha do programa. Não é ranking, e a lista não é toda a produção das pessoas do programa.</p><p>{NOTA_AUTORES_NO_SABEMOS}</p></Dica>
         </div>
         <p className="text-sm text-slate-400">Produção declarada à CAPES pelo programa</p>
       </div>
@@ -78,17 +97,18 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
             {base.anos && base.anos[0] !== base.anos[1] ? ` de ${base.anos[0]} a ${base.anos[1]}` : base.anos ? ` em ${base.anos[0]}` : ''}: {resumoPorTipo(base.porTipo)}.</p>
           <FiltroTipo contagem={base.porTipo} total={base.total} tipo={tipo} onTipo={mudarTipo} />
           {/* A lista não fala; o filtro e a paginação anunciam o que ela mostra. Enquanto a nova chega, a antiga
-              fica, esmaecida; a `key` é o tipo e a página das obras que chegaram, e não as dos botões, para a
-              entrada animar a lista certa. `scroll-mt` deixa o alto da lista à vista sob o cabeçalho da janela. */}
-          <div ref={lista} className="scroll-mt-4">
-            {atual ? <div className={`transition-opacity duration-200 ${consulta.isPlaceholderData ? 'opacity-50' : ''}`}>
-              <ul key={`${atual.tipo}:${atual.pagina}`} className="eco-step-content space-y-3" aria-live="off">{atual.obras.map((o) => <Obra key={o.id} obra={o} alvo={null} />)}</ul>
+              fica: esmaecida na troca de tipo, apagada na troca de página (fade out), e a nova entra por
+              `eco-fade-in`, com a rolagem presa ao fundo (pedido do dono). A `key` é o tipo e a página das obras que
+              chegaram, e não as dos botões, para a entrada animar a lista certa. */}
+          <div>
+            {atual ? <div className={`transition-opacity duration-200 ${consulta.isPlaceholderData ? (porPagina ? 'opacity-0' : 'opacity-50') : ''}`}>
+              <ul key={`${atual.tipo}:${atual.pagina}`} className={`${porPagina ? 'animate-[eco-fade-in_var(--motion-base)_var(--ease-standard)_both]' : 'eco-step-content'} space-y-3`} aria-live="off">{atual.obras.map((o) => <Obra key={o.id} obra={o} alvo={null} />)}</ul>
             </div>
               : consulta.isError ? <p className="text-sm text-slate-300">Não foi possível trazer estas obras agora ({consulta.error.message}).{tentar}</p>
               : <p className="text-sm text-slate-300">Consultando…</p>}
           </div>
-          {filtradas !== undefined && total > 1 && <Paginacao pagina={pagina} total={total} faixa={faixaDaPagina(pagina, filtradas)}
-            carregando={consulta.isPlaceholderData} onIr={irPara} />}
+          {filtradas !== undefined && total > 1 && <div ref={setas}><Paginacao pagina={pagina} total={total} faixa={faixaDaPagina(pagina, filtradas)}
+            carregando={consulta.isPlaceholderData} onIr={irPara} /></div>}
         </div>}
     </div>
   </Card>;

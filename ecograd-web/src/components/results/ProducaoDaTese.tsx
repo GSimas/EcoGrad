@@ -1,12 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ExternalLink, Library } from 'lucide-react';
+import { AlertTriangle, Book, BookOpenText, ExternalLink, Layers, Library, Newspaper, Presentation, type LucideIcon } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
 import {
-  anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, hashesPublicados, papelDoAutor, procedencia,
-  resumoPorTipo, ROTULO_TIPO, type ObraDaTese, type ProducaoDaTese as Producao, type TipoObra,
+  anuncioDoFiltro, buscarProducaoDaTese, comoFoiLigada, contarPorTipo, filtrarPorTipo, hashesPublicados, NOTA_AUTORES_NO_SABEMOS, papelDoAutor,
+  procedencia, resumoPorTipo, ROTULO_TIPO, type AutorDeclarado, type ObraDaTese, type ProducaoDaTese as Producao, type TipoObra,
 } from '@/lib/producao-tese';
+import { abrirPessoaPeloNome } from '@/services/abrir-item';
 import { detectarIdioma } from '@/lib/idioma';
 import { buscarResumo, descreverOpenAlex, openAlexDaObra } from '@/lib/obra-openalex';
 
@@ -34,7 +35,7 @@ export function ProducaoDaTese({ config, url }: { config: ConfigIndice; url: str
     <header className="flex items-start gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-eco-accent/15 text-eco-accent"><Library size={20} aria-hidden="true" /></span>
       <div className="flex items-center gap-2"><h3 className="text-lg font-semibold">Produção declarada à CAPES</h3>
-        <Dica rotulo="Como ler: produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese ou dissertação. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p></Dica>
+        <Dica rotulo="Como ler: produção declarada à CAPES"><p>Artigos, trabalhos em anais, livros e capítulos que um programa de pós-graduação declarou à CAPES, de 2017 a 2024, como ligados a esta tese ou dissertação. Vêm dos Dados Abertos da CAPES, como foram declarados: a lista não é toda a produção do autor, e títulos e nomes reproduzem a declaração.</p><p>{NOTA_AUTORES_NO_SABEMOS}</p></Dica>
       </div>
     </header>
     <div aria-live="polite">
@@ -77,6 +78,9 @@ function Conteudo({ producao }: { producao: Producao }) {
   </div>;
 }
 
+/** Ícone de cada tipo no filtro: periódico, evento, livro e capítulo (livro aberto). */
+const ICONE_TIPO: Record<TipoObra, LucideIcon> = { artigo: Newspaper, anais: Presentation, livro: Book, capitulo: BookOpenText };
+
 /**
  * Botões para ver só um tipo de obra; só aparecem com dois tipos ou mais. Um botão
  * apertado por vez (`aria-pressed`): "Todas" desfaz o filtro.
@@ -87,10 +91,12 @@ export function FiltroTipo({ contagem, total, tipo, onTipo }: {
   if (contagem.length < 2) return null;
   return <div role="group" aria-label="Filtrar por tipo de obra" className="flex flex-wrap gap-2">
     <p className="sr-only">{anuncioDoFiltro(tipo, tipo ? contagem.find(([t]) => t === tipo)?.[1] ?? 0 : total, total)}</p>
-    <button type="button" className="btn min-h-11" aria-pressed={tipo === null} onClick={() => onTipo(null)}>Todas ({total.toLocaleString('pt-BR')})</button>
-    {contagem.map(([t, n]) => <button key={t} type="button" className="btn min-h-11" aria-pressed={tipo === t} onClick={() => onTipo(t)}>
-      {ROTULO_TIPO[t][1]} ({n.toLocaleString('pt-BR')})
-    </button>)}
+    <button type="button" className="btn min-h-11 gap-2" aria-pressed={tipo === null} onClick={() => onTipo(null)}>
+      <Layers size={16} aria-hidden="true" className="shrink-0" />Todas ({total.toLocaleString('pt-BR')})
+    </button>
+    {contagem.map(([t, n]) => { const Icone = ICONE_TIPO[t]; return <button key={t} type="button" className="btn min-h-11 gap-2" aria-pressed={tipo === t} onClick={() => onTipo(t)}>
+      <Icone size={16} aria-hidden="true" className="shrink-0" />{ROTULO_TIPO[t][1]} ({n.toLocaleString('pt-BR')})
+    </button>; })}
   </div>;
 }
 
@@ -99,14 +105,13 @@ export function FiltroTipo({ contagem, total, tipo, onTipo }: {
  * ligada nesta página ("este trabalho", "esta pessoa"); na página do programa, `null`.
  */
 export function Obra({ obra, alvo = 'este trabalho' }: { obra: ObraDaTese; /** `null`: todas as declarações estão listadas, nada a explicar. */ alvo?: string | null }) {
-  const autores = obra.autores.map((a) => { const papel = papelDoAutor(a.tipo); return papel ? `${a.nome} (${papel})` : a.nome; });
   const openalex = openAlexDaObra(obra);
   const doi = obra.doi ?? openalex?.doi;
   return <li className="space-y-1.5 rounded-lg border border-eco-border bg-eco-bg/35 p-3">
     <p className="text-[.68rem] font-semibold uppercase tracking-wide text-slate-400">{ROTULO_TIPO[obra.tipo][0]} · {obra.ano}</p>
     <p className="break-words text-sm font-medium text-slate-100">{obra.titulo}</p>
     {obra.veiculo && <p className="break-words text-xs text-slate-300">{obra.tipo === 'capitulo' ? 'No livro: ' : obra.tipo === 'anais' ? 'Evento: ' : obra.tipo === 'livro' ? 'Editora: ' : 'Periódico: '}{obra.veiculo}</p>}
-    {autores.length > 0 && <p className="break-words text-xs text-slate-300">Autoria declarada: {autores.join('; ')}</p>}
+    {obra.autores.length > 0 && <p className="break-words text-xs leading-6 text-slate-300">Autoria declarada: {obra.autores.map((a, i) => <Fragment key={i}>{i > 0 && '; '}<NomeDoAutor autor={a} /></Fragment>)}</p>}
     <p className="text-xs text-slate-400">Declarado à CAPES por {obra.declarada_por.map(procedencia).join('; ')}.
       {alvo && obra.declaracoes > obra.declarada_por.length && ` A CAPES recebeu ${obra.declaracoes} declarações desta obra; ${obra.declarada_por.length === 1 ? 'só a citada aqui a liga' : 'só as citadas aqui a ligam'} a ${alvo}.`}
       {obra.glosada && ' A CAPES desconsiderou esta declaração na avaliação (glosa).'}</p>
@@ -119,6 +124,19 @@ export function Obra({ obra, alvo = 'este trabalho' }: { obra: ObraDaTese; /** `
     </div>
     {openalex?.resumo && <ResumoDoOpenAlex id={openalex.id} />}
   </li>;
+}
+
+/**
+ * Um autor como foi declarado. Com par no Sabemos (`sabemos`), o nome abre a pessoa; o papel fica fora do link.
+ * Botão em linha, no meio da frase (a exceção de alvo em linha da WCAG 2.5.8); a altura da linha dá 24 px.
+ */
+function NomeDoAutor({ autor }: { autor: AutorDeclarado }) {
+  const papel = papelDoAutor(autor.tipo);
+  const sabemos = autor.sabemos;
+  return <>{sabemos
+    ? <button type="button" title={`Abrir “${sabemos}” no Sabemos`} onClick={() => abrirPessoaPeloNome(sabemos)}
+      className="inline break-words text-left text-eco-accent underline decoration-dotted underline-offset-2 hover:decoration-solid">{autor.nome}</button>
+    : autor.nome}{papel && ` (${papel})`}</>;
 }
 
 function LinkExterno({ href, children }: { href: string; children: ReactNode }) {

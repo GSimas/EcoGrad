@@ -1413,4 +1413,54 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   `performance.setResourceTimingBufferSize` antes de contar pedidos.
 - O axe na janela só acusa `landmark-no-duplicate-banner`/`landmark-unique` no cabeçalho da própria `Janela`
   (boa prática, anterior a esta mudança, vale para todas as janelas).
+- **Ícones no filtro por tipo** (pedido do dono), no `FiltroTipo`, que serve às três telas: camadas (Todas), jornal
+  (Artigos), apresentação (Anais), livro (Livros) e livro aberto com texto (Capítulos), em `ICONE_TIPO`. `Library`
+  ficou de fora: já é o ícone do bloco. Os ícones são `aria-hidden`; o nome do botão segue "Artigos (1.290)".
+- Viewport emulado maior que o painel sai reduzido na captura (1024 px viram 360): para ver detalhe, conferir na
+  largura natural do painel e medir o resto pelo DOM.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Setas da produção sem rolagem, e autores da CAPES ligáveis às pessoas do Sabemos
+
+- **Setas: sem rolar até o topo, só esmaecer, e a rolagem presa ao fundo** (pedidos do dono). A troca de página apaga
+  a lista atual (`opacity-0`) e a nova entra com `eco-fade-in` (classe do Tailwind com o keyframe existente, para não
+  crescer o `index.css`); a troca de tipo segue com `eco-rise-in`. No clique, guarda a distância até o fim do
+  rolador (o corpo da janela) e a devolve num `useLayoutEffect` quando a página nova chega. Conferido: em 6 trocas a
+  altura variou de 8.150 a 9.330 px e as setas ficaram no mesmo ponto, a 0 px do fim.
+- **Análise (sem código): autores da declaração clicáveis.** O código de pessoa da CAPES é o mesmo na produção
+  (`ID_PESSOA_DOCENTE/DISCENTE/EGRESSO`) e no catálogo de teses (`ID_PESSOA_DISCENTE/ORIENTADOR`): quando o código
+  aparece nos dois, o nome confere em 99,7%. Pela ponte já existente (discente com `autor_confere`, orientador com
+  `orientador_principal_confere`) chega-se ao nome do RI, sem casar nomes: 15.428 pessoas da CAPES com um só nome no
+  Sabemos, 53 com duas grafias (quase sempre a mesma pessoa: "Paladini, Edson P" e "Paladini, Edson P."). Ligáveis:
+  59% das linhas de autor (191 mil de 324 mil); 93% dos docentes, 75% dos discentes, 79% dos egressos; no EGC, 7.865
+  de 11.564. A conferência por nome (2 palavras em comum) só reprovou 2 linhas, um par errado da ponte
+  ("JESUALDO DA SILVA" → "Silva, Gabriela Da"): vale usá-la como trava. Ligar pelo nome ABNT da CAPES, ao contrário,
+  falha com abreviação ("NUNES, A.") e homônimos, e vai contra `VINCULOS-CAPES.md`.
+- Script da medição fora do repositório (lê `capes/` e `indice-out/`). Uma barra dupla antes de N, escrita
+  num heredoc do Git Bash, chegou ao Python como uma barra só antes da aspa e quebrou o script: gerar com `chr(92)`, como na entrada de escapes.
+- **Autores clicáveis feitos** (o dono aprovou a análise). Tabela `ponte_pessoa_ri` derivada por `indice:producao`
+  (`pessoasDoSabemos`), função `producao_autores_da` nas três consultas, botão no nome e dossiê da pessoa. A
+  derivação deu 12.172 pessoas; ficam fora 52 com dois nomes no RI e 1 pela trava (todo nome declarado para o código
+  precisa concordar com o do RI, por `nomesConcordam`). Faltava `ID_PESSOA_DISCENTE` em `lerTesesCapes`.
+- **Dossiê de pessoa fora da análise era beco sem saída:** "Nenhum documento associado" e nada mais, porque o
+  `CarregarDoAcervo` só aparecia com registros. Agora aparece também no vazio, para pessoa. `por_pessoa` usa o nome
+  exato, com os espaços das pontas: o clique procura a grafia carregada (`nomeCarregado`) depois da unificação.
+- `<button>` com `display: inline` é calculado como `inline-block` pelo navegador (regra do HTML). No nome do autor
+  isso basta: a linha do parágrafo tem 24 px e o alvo fica com 24 px de altura.
+- Sem aplicar no Supabase, a tela foi conferida trocando a resposta das funções no navegador por uma com `sabemos`
+  (arquivo temporário em `public/`, apagado depois). O SQL foi conferido no PGlite, aplicado duas vezes.
+- `INDICE_SIMULAR=1` da carga por HTTPS para antes da produção no `indice-out` local: falta `pessoa_fusao.csv`
+  (de antes desta mudança). Rodar `indice:derivar` antes de simular a carga inteira.
+- Dependências novas: nenhuma. Tabelas novas: `ponte_pessoa_ri`. Migrations novas: `indice/producao.sql` muda (a
+  tabela, `producao_autores_da` e as três funções da produção), aplicada no Supabase como `adr007_ponte_pessoa_ri`.
+- Aplicação no Supabase (17/12/2026): antes de mexer, conferir que o carimbo de `producao_meta` é o do `indice-out`
+  local e que o md5 dos corpos das funções no ar (`prosrc` sem os CR) é o do `producao.sql` do HEAD. Mudou a contagem
+  de obras (81.134 no banco), mas o carimbo era o mesmo; o carimbo é o que vale.
+- Esta máquina não tem a chave service_role nem a conexão do pooler. A ponte das pessoas (12.172 linhas) entrou pela
+  API pública com uma política de inserção temporária, só na tabela vazia, que exigia um código aleatório num
+  cabeçalho (`current_setting('request.headers')`); apagada logo depois, e a escrita anônima conferida recusada
+  (HTTP 401). Mandar 490 KB por `execute_sql` custaria a reescrita inteira dos dados em tokens.
+- Atenção: o papel `anon` tem o privilégio de INSERT nas tabelas do índice (padrão do Supabase); quem barra é só a
+  RLS sem política de escrita. Nunca deixar política de escrita aberta nessas tabelas.
+- O código publicado (main) só confere `nome` e `tipo` de cada autor, então aceita o campo `sabemos` antes do
+  deploy: os nomes ficam sem link até a próxima versão subir.

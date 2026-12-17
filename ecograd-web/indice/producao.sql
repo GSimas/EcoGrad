@@ -11,7 +11,8 @@
 -- disso: sem resumo, sem macrotema, sem ecossistema.
 --
 -- **Pessoas.** O código de pessoa da CAPES (`pessoa_capes`) serve para ligar a
--- produção ao orientador pela ponte, não para exibir nem ranquear (decisão 6).
+-- produção ao orientador pela ponte, e o autor ao nome dele no RI (`ponte_pessoa_ri`),
+-- não para exibir nem ranquear (decisão 6).
 --
 -- **O carimbo é do próprio conjunto.** `producao_meta` é gravada na mesma carga,
 -- com o hash dos arquivos da CAPES (`capes/estado.json`), das bases do RI e dos
@@ -96,6 +97,17 @@ create table if not exists ponte_tese_ri (
 create index if not exists ponte_tese_ri_url_idx on ponte_tese_ri (url_ri);
 create index if not exists ponte_tese_ri_documento_idx on ponte_tese_ri (documento_id);
 create index if not exists ponte_tese_ri_orientador_idx on ponte_tese_ri (orientador_capes_id) where orientador_confere;
+-- A pessoa da CAPES com o nome dela no RI, para o nome do autor abrir a pessoa no Sabemos. Sai só da ponte das
+-- teses (`pessoasDoSabemos` em scripts/indice-producao.mjs): o discente da tese chega ao autor do RI que confere
+-- com ele, e o orientador ao orientador principal do RI. Pessoa com dois nomes no RI, ou declarada com um nome
+-- que não concorda com o do RI, fica de fora. Nenhum nome é ligado por semelhança (decisão 2).
+create table if not exists ponte_pessoa_ri (
+  pessoa_capes bigint primary key,
+  nome_ri text not null check (nome_ri <> ''),
+  -- Quantas teses da ponte levam a este nome.
+  teses int not null check (teses > 0)
+);
+
 -- Coluna da etapa 4: num banco de antes dela, entra falsa até a próxima carga (nenhuma
 -- produção aparece na página do orientador, em vez de aparecer a errada).
 alter table ponte_tese_ri add column if not exists orientador_principal_confere boolean not null default false;
@@ -165,18 +177,21 @@ alter table producao_declaracao enable row level security;
 alter table producao_autor enable row level security;
 alter table producao_vinculo_tese enable row level security;
 alter table ponte_tese_ri enable row level security;
+alter table ponte_pessoa_ri enable row level security;
 alter table producao_meta enable row level security;
 drop policy if exists leitura_publica on producao_obra;
 drop policy if exists leitura_publica on producao_declaracao;
 drop policy if exists leitura_publica on producao_autor;
 drop policy if exists leitura_publica on producao_vinculo_tese;
 drop policy if exists leitura_publica on ponte_tese_ri;
+drop policy if exists leitura_publica on ponte_pessoa_ri;
 drop policy if exists leitura_publica on producao_meta;
 create policy leitura_publica on producao_obra for select to anon, authenticated using (true);
 create policy leitura_publica on producao_declaracao for select to anon, authenticated using (true);
 create policy leitura_publica on producao_autor for select to anon, authenticated using (true);
 create policy leitura_publica on producao_vinculo_tese for select to anon, authenticated using (true);
 create policy leitura_publica on ponte_tese_ri for select to anon, authenticated using (true);
+create policy leitura_publica on ponte_pessoa_ri for select to anon, authenticated using (true);
 create policy leitura_publica on producao_meta for select to anon, authenticated using (true);
 
 comment on table producao_obra is 'Obra da produção intelectual declarada à CAPES (ADR 007): declarações juntas por DOI ou pela identidadeObra do título. Derivado: npm run indice:producao.';
@@ -184,8 +199,23 @@ comment on table producao_declaracao is 'Uma declaração de um programa à CAPE
 comment on table producao_autor is 'Autores de cada declaração, na ordem da CAPES. pessoa_capes liga, não exibe (ADR 007, decisão 6).';
 comment on table producao_vinculo_tese is 'Produção ligada a uma tese ou dissertação do catálogo da CAPES.';
 comment on table ponte_tese_ri is 'Tese do catálogo da CAPES ligada à do RI, obra a obra (ADR 007, etapa 2).';
+comment on table ponte_pessoa_ri is 'Pessoa da CAPES com o nome dela no RI, pelas teses da ponte. Liga o autor declarado à pessoa no Sabemos. pessoa_capes liga, não exibe (ADR 007, decisão 6).';
 comment on table producao_meta is 'Carimbo da produção: hashes da CAPES, das bases e lotes do RI e da conferência, gravados na mesma carga.';
 comment on table producao_programa is 'Nome de cada programa pelo código CAPES, do ano-base mais recente em que aparece.';
+
+-- Os autores de uma declaração, na ordem da CAPES, como as três funções abaixo os devolvem. `sabemos` é o nome
+-- da pessoa no RI quando `ponte_pessoa_ri` a liga, para a tela abrir a pessoa no Sabemos; senão, nulo. A resposta
+-- não leva o código da pessoa (decisão 6).
+create or replace function producao_autores_da(declaracao bigint)
+returns json
+language sql stable
+set search_path = public
+as $$
+  select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo, 'sabemos', s.nome_ri) order by a.ordem), '[]'::json)
+  from producao_autor a left join ponte_pessoa_ri s on s.pessoa_capes = a.pessoa_capes
+  where a.declaracao_id = declaracao;
+$$;
+grant execute on function producao_autores_da(bigint) to anon, authenticated;
 
 -- Página da tese (ADR 007, etapa 4): a tese do catálogo da CAPES ligada a este
 -- registro do RI, e a produção ligada a ela, numa chamada só.
@@ -228,8 +258,7 @@ as $$
       select json_agg(json_build_object(
         'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
         'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por, 'openalex', producao_openalex_da(o.id),
-        'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
-                    from producao_autor a where a.declaracao_id = o.primeira))
+        'autores', producao_autores_da(o.primeira))
         order by o.ano desc, o.titulo)
       from obras o), '[]'::json)
   );
@@ -283,8 +312,7 @@ as $$
           select json_agg(json_build_object(
             'id', o.id, 'tipo', o.tipo, 'titulo', o.titulo, 'doi', o.doi, 'veiculo', o.veiculo, 'ano', o.ano,
             'glosada', o.glosada, 'declaracoes', o.declaracoes, 'declarada_por', o.declarada_por, 'openalex', producao_openalex_da(o.id),
-            'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
-                        from producao_autor a where a.declaracao_id = o.completa))
+            'autores', producao_autores_da(o.completa))
             order by o.ano desc, o.titulo)
           from obras o where o.pessoa = ps.pessoa), '[]'::json))
         order by ps.teses desc, ps.pessoa)
@@ -340,8 +368,7 @@ as $$
         'declarada_por', (select json_agg(distinct jsonb_build_object('codigo', d.programa, 'nome', pg.nome, 'ano', d.ano_base))
                           from producao_declaracao d left join producao_programa pg on pg.codigo = d.programa
                           where d.obra_id = p.obra_id),
-        'autores', (select coalesce(json_agg(json_build_object('nome', a.nome, 'tipo', a.tipo) order by a.ordem), '[]'::json)
-                    from producao_autor a where a.declaracao_id = p.completa))
+        'autores', producao_autores_da(p.completa))
         order by p.ano desc, p.ordem, p.obra_id)
       from pagina p), '[]'::json)
   );

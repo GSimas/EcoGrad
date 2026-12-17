@@ -16,6 +16,8 @@
  * - **Ponte:** a mesma de `capes:ponte` (`ligar`), sem os pares que a conferência marcou como `outra`.
  *
  * - **OpenAlex:** o que `openalex:coletar` achou, só para as obras que existem aqui (etapa 5).
+ * - **Pessoas:** o código de pessoa da CAPES ligado ao nome dela no RI pelas teses da ponte (`pessoasDoSabemos`),
+ *   para o nome do autor abrir a pessoa no Sabemos. Sem comparar o nome da produção com o do RI: ele só trava.
  *
  * Nada aqui inventa dado: sem resumo, sem macrotema, sem ecossistema (ADR 007, decisão 7).
  */
@@ -26,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { identidadeObra, semelhanca } from './afericao-padroes.mjs';
 import { aplicarColetas, BATCH_FILE } from './collection-batches.mjs';
-import { lerDecisoes, lerTesesCapes, ligar } from './capes-ponte.mjs';
+import { lerDecisoes, lerTesesCapes, ligar, nomesConcordam } from './capes-ponte.mjs';
 
 // ------------------------------------------------------------------ regras
 
@@ -203,6 +205,47 @@ export function nomesDosProgramas(ocorrencias) {
   return new Map([...nomes].map(([c, { nome }]) => [c, nome]));
 }
 
+/**
+ * Pessoas da CAPES com o nome delas no RI, só pela ponte das teses (ADR 007, decisão 6): o código do discente
+ * da tese chega ao autor do RI que confere com ele, e o do orientador, ao orientador do RI quando ele é o
+ * principal. O nome declarado na produção não escolhe ninguém; só trava. Fica de fora a pessoa:
+ * - que chega a dois nomes do RI (duas grafias, ou duas pessoas: nada aqui decide qual);
+ * - declarada na produção com um nome que não concorda com o do RI (código trocado na CAPES);
+ * - que só chega por par que a conferência marcou com dúvida, ou que não é autora de nenhuma produção.
+ * Linhas de `ponte_pessoa_ri`: [código, nome no RI, teses da ponte que levam a ele].
+ */
+export function pessoasDoSabemos(pontes, autores, decisaoDe = () => null) {
+  const nomes = new Map();
+  const somar = (pessoa, nome, url) => {
+    const id = limpo(pessoa);
+    const n = String(nome ?? '').trim();
+    if (!id || !n) return;
+    const porNome = nomes.get(id) ?? nomes.set(id, new Map()).get(id);
+    (porNome.get(n) ?? porNome.set(n, new Set()).get(n)).add(url);
+  };
+  for (const p of pontes) {
+    if (!p.ri || decisaoDe(p) === 'duvida') continue;
+    if (p.autorConfere) {
+      const doDiscente = (p.ri.autores ?? []).filter((a) => nomesConcordam(a, p.capes.discente));
+      if (doDiscente.length === 1) somar(p.capes.discenteId, doDiscente[0], p.ri.url);
+    }
+    if (p.orientadorPrincipalConfere) somar(p.capes.orientadorId, p.ri.orientador, p.ri.url);
+  }
+  const declarados = new Map();
+  for (const [, , nome, , pessoa] of autores) if (pessoa) (declarados.get(pessoa) ?? declarados.set(pessoa, new Set()).get(pessoa)).add(nome);
+  const linhas = [];
+  let duasGrafias = 0, travadas = 0;
+  for (const [pessoa, porNome] of nomes) {
+    const comoDeclarada = declarados.get(pessoa);
+    if (!comoDeclarada) continue;
+    if (porNome.size > 1) { duasGrafias += 1; continue; }
+    const [[nome, teses]] = porNome;
+    if (![...comoDeclarada].every((d) => nomesConcordam(d, nome))) { travadas += 1; continue; }
+    linhas.push([pessoa, nome, teses.size]);
+  }
+  return { linhas: linhas.sort(([a], [b]) => Number(a) - Number(b)), duasGrafias, travadas };
+}
+
 /** O primeiro código de pessoa preenchido: o mesmo espaço de `ID_PESSOA_ORIENTADOR` das teses. */
 const PESSOA = ['ID_PESSOA_DOCENTE', 'ID_PESSOA_DISCENTE', 'ID_PESSOA_POS_DOC', 'ID_PESSOA_EGRESSO', 'ID_PESSOA_PART_EXTERNO'];
 
@@ -361,12 +404,15 @@ async function principal() {
   n.programas = await gravar(destino, 'producao_programa.csv', [...programas].sort(([a], [b]) => a.localeCompare(b)));
   n.pontes = await gravar(destino, 'ponte_tese_ri.csv', pontes.map((p) => [p.capes.id, p.ri.url, identidadeObra(p.ri.titulo), p.confianca, p.regra,
     p.capes.programa, p.capes.ano, limpo(p.capes.orientadorId), p.orientadorConfere, p.orientadorPrincipalConfere, p.autorConfere, decisaoDe(p)]));
+  const pessoas = pessoasDoSabemos(pontes, autores, decisaoDe);
+  n.pessoas = await gravar(destino, 'ponte_pessoa_ri.csv', pessoas.linhas);
   const alheio = comDoiAlheio(decisoesTitulos);
   const openalex = linhasDoOpenAlex(arquivoOpenAlex, new Set(obras.map((o) => o.id).filter((id) => !alheio.has(id))));
   n.openalex = await gravar(destino, 'producao_openalex.csv', openalex);
   await gravar(destino, 'producao_meta.csv', [[true, sha256(hashes.sort().join('\n')), shaPos, shaLotes, sha256(conferencia),
     new Date().toISOString(), n.obras, n.declaracoes, n.autores, n.vinculos, n.pontes]]);
-  // `producao_programa` e `producao_openalex` ficam fora do carimbo: não mudam nenhuma contagem que ele guarda.
+  // `producao_programa`, `producao_openalex` e `ponte_pessoa_ri` ficam fora do carimbo: não mudam nenhuma contagem
+  // que ele guarda, e a ponte das pessoas sai da mesma base e dos mesmos lotes que ele já confere.
 
   const porTipo = (lista) => Object.fromEntries(['artigo', 'anais', 'livro', 'capitulo'].map((t) => [t, lista.filter((x) => x.tipo === t).length]));
   console.table({ declaracoes: porTipo(declaracoes), obras: porTipo(obras) });
@@ -378,6 +424,7 @@ async function principal() {
   console.log(`declarações glosadas ${declaracoes.filter((d) => d.glosada).length}`);
   for (const [k, v] of Object.entries(n)) console.log(`${k.padEnd(20)} ${v}`);
   if (orfaos) console.log(`autores sem produção (fora) ${orfaos}`);
+  console.log(`pessoas fora da ponte: ${pessoas.duasGrafias} com dois nomes no RI, ${pessoas.travadas} com nome declarado que não concorda`);
   console.log(`\nCSV em ${destino}`);
 }
 

@@ -234,6 +234,8 @@ const TABELAS_PRODUCAO = [
 // O complemento do OpenAlex (etapa 5): só entra se a tabela existir.
 const TABELA_OPENALEX = ['producao_openalex', 'producao_openalex.csv', ['obra_id', 'openalex_id', 'via', 'doi', 'citacoes', 'acesso', 'url_aberta', 'tem_resumo', 'retratado', 'coletado_em'],
   { citacoes: 'int', tem_resumo: 'bool', retratado: 'bool' }];
+// A ponte das pessoas (autor da produção → pessoa no Sabemos): também só se a tabela existir.
+const TABELA_PONTE_PESSOA = ['ponte_pessoa_ri', 'ponte_pessoa_ri.csv', ['pessoa_capes', 'nome_ri', 'teses'], { pessoa_capes: 'int', teses: 'int' }];
 const recorteInstalado = simular
   ? TABELAS_RECORTE.every(([, arquivo]) => existsSync(join(origem, arquivo)))
   : (await fetch(`${base}/rest/v1/registro_publicado?select=posicao&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok;
@@ -271,6 +273,11 @@ if (producaoInstalada && !simular
 if (producaoInstalada) {
   if (simular || (await fetch(`${base}/rest/v1/producao_openalex?select=obra_id&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok) {
     TABELAS_PRODUCAO.splice(TABELAS_PRODUCAO.length - 1, 0, TABELA_OPENALEX);
+  }
+  if (simular || (await fetch(`${base}/rest/v1/ponte_pessoa_ri?select=pessoa_capes&limit=1`, { headers: { apikey: chave, authorization: `Bearer ${chave}` } })).ok) {
+    TABELAS_PRODUCAO.splice(TABELAS_PRODUCAO.length - 1, 0, TABELA_PONTE_PESSOA);
+  } else {
+    console.warn('  ponte das pessoas não instalada (aplique de novo indice/producao.sql): os autores não abrem a pessoa no Sabemos.');
   }
   const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
   if (faltam.length) {
