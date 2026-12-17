@@ -44,6 +44,24 @@ export const casaTemaPorRotulo = (d, padroes) => padroes.some((p) => p.test(rotu
 export const identidadeObra = (titulo) => chave(titulo).replace(/\s+/g, ' ').trim();
 
 /**
+ * Título só com letras e números: marcação, aspas e pontuação mudam de uma fonte para outra. O "RETRACTED:" que a
+ * editora põe na frente sai, senão a obra retratada, a que mais precisa do aviso, ficaria sem par.
+ */
+export const tituloPlano = (t) => identidadeObra(String(t ?? '').replace(/<[^>]+>/g, ' ').replace(/^\s*retracted(\s+(article|chapter|paper))?\s*:\s*/i, '')).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+export const palavrasDoTitulo = (t) => tituloPlano(t).split(' ').filter(Boolean);
+
+/** Parcela das palavras do título mais curto que estão no outro, de 0 a 1. */
+export function semelhanca(a, b) {
+  const x = new Set(palavrasDoTitulo(a).filter((p) => p.length > 2));
+  const y = new Set(palavrasDoTitulo(b).filter((p) => p.length > 2));
+  if (!x.size || !y.size) return 0;
+  let n = 0;
+  for (const p of x) if (y.has(p)) n += 1;
+  return n / Math.min(x.size, y.size);
+}
+
+/**
  * Id curto e estável da obra, que liga as decisões da triagem aos registros.
  * FNV-1a de 32 bits: colisão é irrelevante nas centenas de obras de uma triagem.
  */

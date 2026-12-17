@@ -1209,7 +1209,7 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   nela. Lição: conferir à parte os casos raros que mais importam; a contagem geral (0 retratadas) parecia normal.
 - **783 trabalhos do OpenAlex estão ligados a duas ou mais obras nossas**:
   a mesma obra declarada com DOI numa vez e sem DOI noutra, ou com ISSN impresso e digital. `agruparObras` não as junta.
-  O id do OpenAlex serviria para isso; não foi feito.
+  Feito depois, com regra própria: ver "Obras repetidas", no fim.
 - **Anais no OpenAlex como "article"** (877 casos com título e autores iguais) ficaram sem par de propósito: pode ser o
   artigo publicado depois do congresso, que é outra obra.
 - **Um trabalho por vez na API é grátis e aceita o navegador (CORS).** Por isso o resumo não vai para o banco.
@@ -1219,8 +1219,26 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   mínimo que responde às funções `producao_*` e repassa o resto ao índice real, com `VITE_INDICE_URL` trocado em
   `.env.development.local`. O Netlify Dev só lê a troca depois de reiniciar.
 - A coleta é manual: não há passo no GitHub Actions nem segredo lá. Obra nova da CAPES fica sem par até alguém rodar
-  `indice:producao`, `openalex:coletar` e `indice:producao` de novo.
+  `openalex:coletar` e `indice:producao`.
 - Dependências novas: nenhuma. Tabela nova: `producao_openalex` (6,4 MB), com a função `producao_openalex_da`, em
   `indice/producao.sql`. Migration nova: `adr007_producao_openalex`, aplicada no Supabase em 16/12/2026, com a tabela
   vazia até a carga. Antes de aplicar, o `md5(prosrc)` das funções do banco foi comparado com o do repositório (iguais);
   depois, o md5 das respostas sem o campo novo também ficou igual.
+- **No ar:** PR 39 na `main`, build da Cloudflare e carga do índice (execução 49937084164, 31.141 linhas, 0 vetores
+  recalculados). Ordem usada: tabela no Supabase, merge, carga. Conferido no site publicado.
+
+## 2026-12-16 · Obras repetidas na produção da CAPES (ADR 007)
+
+- **Estar ligada ao mesmo registro do OpenAlex não prova que é a mesma obra.** A via do DOI aceita o par só com os
+  autores, e há DOI digitado errado na CAPES: "Yang-Mills" com o DOI de outro artigo do mesmo grupo, o estudo com
+  pais e o estudo com mães. Lidos um a um: abaixo de 0,85 de semelhança há pares errados; a partir dali, nenhum.
+- **O corte de 0,6 da coleta serve para ligar, não para juntar.** Ligar errado mostra uma citação errada; juntar errado
+  some com uma obra.
+- **Armadilha evitada: a coleta lia os CSV já derivados.** Com as repetidas juntas, a coleta seguinte só veria uma de
+  cada, as outras ficariam sem par e voltariam a se separar. `lerObras` agora parte da CAPES, e a coleta não depende
+  mais de `indice:producao` ter rodado antes. Conferido: derivar, ligar e derivar de novo dá o mesmo arquivo.
+- `semelhanca` e `tituloPlano` foram para `afericao-padroes.mjs`, porque `openalex-coletar` passou a importar de
+  `indice-producao`. A `semelhanca` de `capes-ponte` é outra (Dice) e separaria títulos que só têm subtítulo num lado.
+- **75 grupos seguem separados**, quase todos o mesmo artigo em português e em inglês. Juntá-los pede conferência
+  humana, como a da ponte.
+- Dependências, tabelas e migrations novas: nenhuma. Vale no site depois do merge na `main` e de nova carga.

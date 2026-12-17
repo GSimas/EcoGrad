@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoresConfirmam, cabeNoFiltro, enxugar, ligar, mesmoNome, semelhanca, urlSegura } from '../scripts/openalex-coletar.mjs';
+import { autoresConfirmam, cabeNoFiltro, enxugar, ligar, mesmoNome, urlSegura } from '../scripts/openalex-coletar.mjs';
+import { semelhanca } from '../scripts/afericao-padroes.mjs';
 import { linhasDoOpenAlex } from '../scripts/indice-producao.mjs';
 
 const obra = (o) => ({ id: 'a', tipo: 'artigo', titulo: 'Redes e água no sul do Brasil', doi: null, veiculo: '(1111-1111) REVISTA', ano_min: 2020, ano_max: 2020, autores: ['ANA MARIA SOUZA', 'JOÃO DA SILVA'], ...o });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agruparObras, campo, chaveTitulo, extrairDoi, extrairIssn, idDaObra, ids, limpo, nomesDosProgramas, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
+import { agruparObras, campo, chaveTitulo, extrairDoi, extrairIssn, idDaObra, ids, juntarRepetidas, limpo, nomesDosProgramas, tipoDaDeclaracao, vinculos } from '../scripts/indice-producao.mjs';
 
 const decl = (o) => ({ id: '1', programa: '41001010001P1', ano: 2022, tipo: 'artigo', titulo: 'Redes e água', doi: null, issn: null, idioma: 'PORTUGUES', veiculo: '(0000-0000) REVISTA', livro: null, ...o });
 
@@ -50,6 +50,27 @@ test('obra: pelo DOI, e quem não tem DOI entra na obra do único DOI das irmãs
   assert.deepEqual([a.declaracoes, a.programas, a.ano_min, a.ano_max, a.doi, a.titulo], [3, 2, 2021, 2023, '10.1000/a', 'Redes e água']);
   assert.equal(ds[5].obra, obras.get(chaveTitulo(ds[5]))?.id, 'com dois DOIs entre as irmãs, não escolhe nenhum');
   assert.equal(obras.size, 4);
+});
+
+test('repetidas: o mesmo trabalho no OpenAlex junta, se o tipo e o título concordam', () => {
+  const ds = [
+    decl({ id: '1', titulo: 'Redes e água: um estudo', issn: '1111-1111', ano: 2021, programa: 'P1' }),
+    decl({ id: '2', titulo: 'Redes e água: um estudo', issn: '2222-2222', ano: 2021, programa: 'P1' }),
+    decl({ id: '3', titulo: 'Redes e água', issn: '2222-2222', ano: 2022, programa: 'P2', doi: '10.1000/a' }),
+    decl({ id: '4', titulo: 'Redes e água', tipo: 'anais' }),
+    decl({ id: '5', titulo: 'Práticas parentais de pais de pré-escolares', doi: '10.1000/b' }),
+    decl({ id: '6', titulo: 'Práticas parentais de mães de crianças pequenas' }),
+    decl({ id: '7', titulo: 'Sem par no OpenAlex' }),
+  ];
+  const separadas = agruparObras(ds);
+  const id = (n) => ds[n - 1].obra;
+  const [a, b, c, anais, pais, maes, semPar] = [1, 2, 3, 4, 5, 6, 7].map(id);
+  const obras = juntarRepetidas(separadas, ds, [[a, 'W1'], [b, 'W1'], [c, 'W1'], [anais, 'W1'], [pais, 'W2'], [maes, 'W2']]);
+  assert.deepEqual(ds.map((d) => d.obra), [c, c, c, anais, pais, maes, semPar], 'fica o id de quem tem DOI; outro tipo e outro título não juntam');
+  const junta = obras.find((o) => o.id === c);
+  assert.deepEqual([junta.declaracoes, junta.programas, junta.ano_min, junta.ano_max, junta.doi], [3, 2, 2021, 2022, '10.1000/a']);
+  assert.deepEqual(obras.map((o) => o.id).sort(), [c, anais, pais, maes, semPar].sort());
+  assert.equal(juntarRepetidas(separadas, ds, []).length, separadas.length, 'sem a coleta, nada muda');
 });
 
 test('vínculos dos dois lados, com vários ids num campo só', () => {
