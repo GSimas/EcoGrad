@@ -1604,3 +1604,14 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - **Abrir no fim escondia o Fechar do chat do acervo**, cujo cabeçalho rolava com a conversa: passou a ser fixo.
 - Conversa vazia continua abrindo no topo, para o aviso sobre IA ser lido.
 - Dependências, tabelas e migrations novas nesta parte: nenhuma.
+
+## 2026-12-17 · Publicação do PR 42: propagação da Cloudflare e cortesia desligada em produção
+
+- **O Worker `sabemos` está sem nenhum segredo** (`wrangler secret list` devolve `[]`, e as versões desde 16/12 só têm
+  `ASSETS` e `COTA_CORTESIA`). Sem `DEEPSEEK_API_KEY`, a cortesia responde `disponivel: false` e a oferta some; sem
+  `GEMINI_API_KEY`, a função do vetor da pergunta não tem chave. Não veio deste deploy. Em aberto: o dono precisa
+  gravar os segredos com `npx wrangler secret put`.
+- **Logo após o build dar "success", os servidores da Cloudflare alternam entre a versão antiga e a nova:** HTML novo
+  com CSS 404, ou HTML antigo com arquivos que já sumiram (página em branco). Passou sozinho em poucos minutos, e o 404
+  sai com `no-store`. **Lição:** conferir o site com várias leituras seguidas, não com uma só.
+- Dependências, tabelas e migrations novas: nenhuma.
