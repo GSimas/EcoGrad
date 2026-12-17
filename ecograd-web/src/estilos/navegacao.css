@@ -97,6 +97,8 @@
    trilho: herdada, ela descia às quatro páginas e o navegador recalculava o estilo de
    milhares de elementos por quadro, o que travava o arrasto no celular (2026-12-17). */
 @property --arrasto { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* `--aba` muda a cada navegação e pelo mesmo motivo não desce às páginas. */
+@property --aba { syntax: '<number>'; inherits: false; initial-value: 0; }
 .eco-trilho {
   transform: translateX(calc(var(--aba, 0) * -100% + var(--arrasto, 0px)));
   transition: transform var(--trilho-tempo);
@@ -121,6 +123,9 @@
 }
 /* Em repouso só a aba da tela é desenhada; durante o deslize, as do caminho também. */
 .eco-trilho:not([data-movendo], [data-arrastando]) > .eco-aba:not([data-atual]) { visibility: hidden; }
+/* Deslize do clique (`data-movendo="caminho"`, TrilhoDeAbas): só as páginas entre a origem e o
+   destino. A volta de um arrasto desistido usa `data-movendo` vazio e mostra as vizinhas. */
+.eco-trilho[data-movendo="caminho"]:not([data-arrastando]) > .eco-aba:not([data-atual], [data-caminho]) { visibility: hidden; }
 /* No arrasto só as vizinhas aparecem: desenhar as quatro páginas no primeiro quadro do
    gesto era um tranco na largada. */
 .eco-trilho[data-arrastando]:not([data-movendo]) > .eco-aba:not([data-atual], [data-atual] + .eco-aba, :has(+ [data-atual])) { visibility: hidden; }

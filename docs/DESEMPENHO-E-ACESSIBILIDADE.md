@@ -149,6 +149,28 @@ Nova linha de base, com as funcionalidades que entraram depois de 24/09 (UFSCão
 
 O painel e o fundo foram medidos por um roteiro à parte (puppeteer, quadro a quadro, 2 rodadas e 8 alternâncias por build). O Chrome sem janela entrega no máximo 60 quadros por segundo, então o alvo de 120 fps não é medível aqui; o que se mede é o trabalho por quadro e os quadros perdidos — nenhum nas transições a CPU 1×.
 
+## Rodada de 17/12/2026
+
+Pedido: experiência o mais veloz e fluida possível. A/B intercalado (dois pares, CPU 4×), a base `d54d709` contra a árvore com as mudanças; digitação na Home com seis amostras de cada lado.
+
+| Métrica | Antes | Depois |
+| :--- | ---: | ---: |
+| JS inicial (gzip) | 184,8 KB | 159,7 KB |
+| FCP e LCP (4G lento, CPU 4×) | 2.016 ms | 1.700 ms (dentro da variação) |
+| Barra → Dashboard: INP | 340 ms | 232 ms |
+| Barra → Análise Avançada: INP | 352 ms | 128 ms |
+| Barra → Motor de Busca: INP | 372 ms | 220 ms |
+| Pior INP da navegação | 372 ms | 240 ms |
+| Script nas nove navegações | 1.509 ms | 742 ms |
+| Digitação no Motor de Busca: INP | 360 ms | 128 ms |
+| Abrir dossiê de pessoa: INP | 304 ms | 184 ms |
+| Digitação na busca da Home: INP | 84 ms | 96 ms |
+| Carregar coleção → Dashboard | 4.300 ms | 4.369 ms |
+
+**O que mudou.** A barra inferior deixou de medir o item a cada navegação (forçava estilo e layout da página inteira dentro do clique); `--aba` não é mais herdada; no deslize só as páginas do caminho ficam visíveis; as páginas e o cabeçalho são memoizados no `App`; Sobre, tutorial, exportações e configurações baixam no primeiro uso; a lista de sugestões do Motor de Busca é adiada e memoizada (pendência 2, abaixo).
+
+**O que não entrou.** O papel de parede do Cristal em passos de 12 por segundo cortava o custo com a tela parada (GPU 23% → 6%), mas atrasava a tecla na busca da Home (~90 → ~400 ms). Retirado; o custo ocioso (GPU 25 a 35%, main thread 6%) segue em aberto. Também em aberto: com a lista de pessoas do Motor de Busca aberta a página não fica ociosa a CPU 4× (~16 s de bloqueio em ~52 s), igual nos dois lados. Detalhes em `aprendizados.md`, na entrada desta data.
+
 ## Pendências para decisão
 
 Nada aqui foi aplicado: cada item mudaria algo que a auditoria não podia mudar sozinha — aparência, comportamento ou um contrato de dados.

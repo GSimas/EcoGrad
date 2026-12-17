@@ -25,31 +25,36 @@ export function BarraInferior() {
   const barra = useRef<HTMLElement>(null);
   // Círculo perfeito: diâmetro do menor lado do item, centrado nele. O item é mais
   // largo que alto a partir de `sm` (3,5 × 3rem) e mais alto que largo abaixo de 420 px.
-  const [destaque, setDestaque] = useState<{ x: number; y: number; diametro: number; pronto: boolean } | null>(null);
-  // Medido de novo quando a barra muda de tamanho (largura da tela, fonte).
+  // Os quatro itens são medidos de uma vez, e de novo só quando a barra muda de tamanho
+  // (largura da tela, fonte). Medir o item da vez a cada navegação lia `offsetWidth` logo
+  // depois de o React trocar a página: o navegador era obrigado a recalcular ali, dentro do
+  // clique, o estilo e o layout da página inteira (200 ms de 340 a CPU 4×, 2026-12-17).
+  const [medidas, setMedidas] = useState<{ itens: Partial<Record<Aba, { x: number; y: number; diametro: number }>>; pronto: boolean } | null>(null);
   useLayoutEffect(() => {
     const el = barra.current;
     if (!el) return;
     const medir = () => {
-      const item = el.querySelector<HTMLElement>(`[data-aba="${atual}"]`);
-      if (!item) return;
-      const diametro = Math.min(item.offsetWidth, item.offsetHeight);
-      setDestaque((antes) => ({
-        x: item.offsetLeft + (item.offsetWidth - diametro) / 2,
-        y: item.offsetTop + (item.offsetHeight - diametro) / 2,
-        diametro,
-        pronto: antes !== null,
-      }));
+      const itens: Partial<Record<Aba, { x: number; y: number; diametro: number }>> = {};
+      for (const item of el.querySelectorAll<HTMLElement>('[data-aba]')) {
+        const diametro = Math.min(item.offsetWidth, item.offsetHeight);
+        itens[item.dataset.aba as Aba] = {
+          x: item.offsetLeft + (item.offsetWidth - diametro) / 2,
+          y: item.offsetTop + (item.offsetHeight - diametro) / 2,
+          diametro,
+        };
+      }
+      setMedidas((antes) => ({ itens, pronto: antes !== null }));
     };
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(el);
     return () => observador.disconnect();
-  }, [atual]);
+  }, []);
+  const destaque = medidas?.itens[atual];
   return (
     <nav ref={barra} aria-label="Navegação principal" data-glass
       className="eco-barra-inferior fixed left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full border border-eco-border bg-eco-panel/95 p-1.5 shadow-xl print:hidden">
-      {destaque && <span aria-hidden className="eco-barra-destaque" data-pronto={destaque.pronto || undefined}
+      {destaque && <span aria-hidden className="eco-barra-destaque" data-pronto={medidas?.pronto || undefined}
         style={{ '--destaque-x': `${destaque.x}px`, '--destaque-y': `${destaque.y}px`, '--destaque-diametro': `${destaque.diametro}px` } as CSSProperties} />}
       {ITENS.map(({ aba, rotulo, icone: Icone }) => (
         <button key={aba} type="button" data-aba={aba} disabled={carregando} aria-label={rotulo} title={rotulo}

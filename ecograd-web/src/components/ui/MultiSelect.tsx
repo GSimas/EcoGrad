@@ -1,5 +1,5 @@
 import { useSessionField } from '@/hooks/useSessionField';
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { cn, filtrarPorRelevancia } from '@/lib/utils';
 
@@ -136,6 +136,43 @@ function conjuntoDe(opcoes: readonly string[]): ReadonlySet<string> {
   return c;
 }
 
+/**
+ * A lista suspensa do `SelectBusca`. Memoizada: enquanto as sugestões são as mesmas, digitar
+ * no campo não a redesenha.
+ */
+const ListaDeSugestoes = memo(function ListaDeSugestoes({ id, rotulo, sugestoes, ativo, valor, aoEscolher, aoApontar }: {
+  id: string; rotulo: string; sugestoes: readonly string[]; ativo: number; valor: string | null;
+  aoEscolher: (v: string) => void; aoApontar: (i: number) => void;
+}) {
+  return (
+    <ul id={id} role="listbox" aria-label={rotulo} className="eco-vidro absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-lg border border-eco-border p-1 shadow-xl">
+      {sugestoes.map((o, i) => (
+        // Combobox do ARIA APG: o foco fica no campo, que trata setas e Enter e
+        // aponta a opção ativa por aria-activedescendant; a opção só recebe o clique.
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+        <li
+          key={o}
+          id={`${id}-${i}`}
+          role="option"
+          aria-selected={o === valor}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => aoEscolher(o)}
+          onMouseEnter={() => aoApontar(i)}
+          className={cn(
+            'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm',
+            i === ativo ? 'bg-eco-accent/10 text-eco-accent' : o === valor ? 'text-eco-accent' : 'text-slate-200',
+          )}
+        >
+          {/* Só a opção escolhida desenha o ícone; as demais reservam a mesma caixa
+              de 14 px (antes era um SVG invisível por opção, recriado a cada tecla). */}
+          {o === valor ? <Check size={14} className="shrink-0" /> : <span aria-hidden="true" className="shrink-0" style={{ width: 14, height: 14 }} />}
+          <span className="min-w-0 break-words">{o}</span>
+        </li>
+      ))}
+    </ul>
+  );
+});
+
 export function SelectBusca({
   rotulo,
   opcoes,
@@ -159,9 +196,13 @@ export function SelectBusca({
   const campoId = useId();
   const listaId = useId();
 
+  // A lista segue o texto com um render de atraso: a tecla pinta o campo na hora, e filtrar
+  // e redesenhar até 300 opções fica para um render que o React pode interromper. Antes, cada
+  // tecla esperava a lista inteira para aparecer no campo (INP de 248 ms a CPU 4×, 2026-12-17).
+  const textoDaLista = useDeferredValue(texto);
   const sugestoes = useMemo(() => {
-    return filtrarPorRelevancia(opcoes, texto, maxSugestoes);
-  }, [texto, opcoes, maxSugestoes]);
+    return filtrarPorRelevancia(opcoes, textoDaLista, maxSugestoes);
+  }, [textoDaLista, opcoes, maxSugestoes]);
 
   // Mantém o input sincronizado quando a navegação por botões muda o termo ativo
   // `undefined` até a primeira sincronia: o texto salvo na sessão pode ser de outro item
@@ -206,6 +247,10 @@ export function SelectBusca({
     }
   };
   const visivel = aberta && sugestoes.length > 0;
+  // Função estável para a lista memoizada: `escolher` muda a cada render.
+  const escolherAtual = useRef(escolher);
+  useLayoutEffect(() => { escolherAtual.current = escolher; });
+  const aoEscolher = useCallback((v: string) => escolherAtual.current(v), []);
 
   return (
     <div className="space-y-1.5">
@@ -228,33 +273,8 @@ export function SelectBusca({
             placeholder={placeholder}
             className="input min-w-0"
           />
-          {visivel && (
-            <ul id={listaId} role="listbox" aria-label={rotulo} className="eco-vidro absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-lg border border-eco-border p-1 shadow-xl">
-              {sugestoes.map((o, i) => (
-                // Combobox do ARIA APG: o foco fica no campo, que trata setas e Enter e
-                // aponta a opção ativa por aria-activedescendant; a opção só recebe o clique.
-                // eslint-disable-next-line jsx-a11y/click-events-have-key-events
-                <li
-                  key={o}
-                  id={`${listaId}-${i}`}
-                  role="option"
-                  aria-selected={o === valor}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => escolher(o)}
-                  onMouseEnter={() => setAtivo(i)}
-                  className={cn(
-                    'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm',
-                    i === ativo ? 'bg-eco-accent/10 text-eco-accent' : o === valor ? 'text-eco-accent' : 'text-slate-200',
-                  )}
-                >
-                  {/* Só a opção escolhida desenha o ícone; as demais reservam a mesma caixa
-                      de 14 px (antes era um SVG invisível por opção, recriado a cada tecla). */}
-                  {o === valor ? <Check size={14} className="shrink-0" /> : <span aria-hidden="true" className="shrink-0" style={{ width: 14, height: 14 }} />}
-                  <span className="min-w-0 break-words">{o}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {visivel && <ListaDeSugestoes id={listaId} rotulo={rotulo} sugestoes={sugestoes} ativo={ativo} valor={valor}
+            aoEscolher={aoEscolher} aoApontar={setAtivo} />}
         </div>
         {texto && (
           <button type="button" className="btn shrink-0" onClick={() => confirmar('')}>

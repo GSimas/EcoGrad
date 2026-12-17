@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Compass, Play, X } from 'lucide-react';
 import { carregarCobertura } from '@/lib/colecoes';
@@ -26,7 +26,7 @@ export function useTourGuiado() {
 
   // O catálogo já é baixado pela busca da apresentação; aqui ele vem do cache.
   const cobertura = useQuery({ queryKey: ['colecoes-cobertura'], queryFn: ({ signal }) => carregarCobertura(signal), staleTime: Infinity, enabled: oferecendo });
-  const demo = cobertura.data ? escolherColecaoDemo(cobertura.data.colecoes) : null;
+  const demo = useMemo(() => (cobertura.data ? escolherColecaoDemo(cobertura.data.colecoes) : null), [cobertura.data]);
 
   useEffect(() => () => { encerrar.current?.(); }, []);
 
@@ -43,7 +43,12 @@ export function useTourGuiado() {
     setOferecendo(true);
   }, [temAnalise, rodar]);
 
-  return { comecar, oferecendo, fecharOferta: () => setOferecendo(false), demo, carregandoDemo: cobertura.isLoading, rodar };
+  const fecharOferta = useCallback(() => setOferecendo(false), []);
+  const carregandoDemo = cobertura.isLoading;
+  // O mesmo objeto enquanto nada muda: ele é prop da Home, que é memoizada no App, e um
+  // objeto novo a cada render do App a redesenharia em toda navegação.
+  return useMemo(() => ({ comecar, oferecendo, fecharOferta, demo, carregandoDemo, rodar }),
+    [comecar, oferecendo, fecharOferta, demo, carregandoDemo, rodar]);
 }
 
 /** Diálogo da oferta, montado uma vez ao lado do convite e do tutorial. */

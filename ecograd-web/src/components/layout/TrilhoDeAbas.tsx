@@ -45,10 +45,18 @@ export function TrilhoDeAbas({ atual, montar, geracao, refAtual, cabecalho, comC
   useLayoutEffect(() => {
     const el = trilho.current;
     if (!el || ultimo.current === indice) return;
+    const de = ultimo.current;
     ultimo.current = indice;
     if (reduzir) return;
-    el.setAttribute('data-movendo', '');
-    const fim = window.setTimeout(() => el.removeAttribute('data-movendo'), DESLIZE_MS);
+    // Só as páginas entre a origem e o destino aparecem (`data-caminho`): tornar visíveis as
+    // quatro, e escondê-las de novo no fim, recalculava duas vezes o estilo de páginas que
+    // nem passam pela tela. As marcas de um deslize interrompido ficam até o trilho parar.
+    for (let i = Math.min(de, indice); i <= Math.max(de, indice); i++) el.children[i]?.setAttribute('data-caminho', '');
+    el.setAttribute('data-movendo', 'caminho');
+    const fim = window.setTimeout(() => {
+      el.removeAttribute('data-movendo');
+      for (const aba of el.children) aba.removeAttribute('data-caminho');
+    }, DESLIZE_MS);
     return () => window.clearTimeout(fim);
   }, [indice, reduzir]);
   useGestoDoTrilho(trilho, indice);

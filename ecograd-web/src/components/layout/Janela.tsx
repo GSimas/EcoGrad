@@ -32,13 +32,14 @@ export function Confirmacao({ aberta, onOpenChange, titulo, descricao, rotulo = 
   </Janela>;
 }
 
-export function Janela({ titulo, destaque, descricao, children, trigger, aberta, onOpenChange, larga = false, onCloseAutoFocus }: {
+export function Janela({ titulo, destaque, descricao, children, trigger, aberta, onOpenChange, larga = false, onCloseAutoFocus, abertaDeInicio = false }: {
   titulo: string; /** O item a que a janela se refere, em itálico depois do título. */ destaque?: string; descricao?: string; children: ReactNode; trigger?: ReactNode;
   aberta?: boolean; onOpenChange?: (value: boolean) => void; larga?: boolean; onCloseAutoFocus?: (e: Event) => void;
+  /** Monta já aberta: a janela baixada no primeiro clique (`JanelaAdiada`). */ abertaDeInicio?: boolean;
 }) {
   // Sempre controlada por dentro, para fechar quando a aba em que mora sai da tela:
   // a aba continua montada no trilho, e a janela ficaria por cima da aba nova.
-  const [interna, setInterna] = useState(false);
+  const [interna, setInterna] = useState(abertaDeInicio);
   const aberto = aberta ?? interna;
   const mudar = (valor: boolean) => { if (aberta === undefined) setInterna(valor); onOpenChange?.(valor); };
   const abaAtiva = useAbaAtiva();

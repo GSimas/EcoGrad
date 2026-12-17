@@ -43,6 +43,8 @@ export function preguicoso<P extends object>(importar: () => Promise<ComponentTy
   }
   return {
     Componente,
+    /** A promessa da carga, para quem só monta o componente depois que ele chegou. */
+    carregar,
     precarregar: () => { void carregar().catch(() => { /* a montagem tenta de novo e mostra o erro */ }); },
     renovar: () => { if (!pronto) lento = criarLento(); },
   };

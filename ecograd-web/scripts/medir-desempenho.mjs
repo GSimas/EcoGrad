@@ -17,6 +17,7 @@
 //   --dist caminho/dist       serve outro build (ex.: o da versão anterior, para A/B)
 //   --ciclos 5                ciclos de abrir/fechar janela no teste de memória
 //   --perfil                  perfil de CPU da main thread em cada janela medida
+//   --perfil-n 150            quantas funções listar por tempo inclusivo (padrão 25)
 //   --heap                    resumo do heap da página (por tipo, construtor e maiores strings)
 //   --visivel                 abre a janela do Chrome
 //   --estilo verde            mede com o estilo Verde Luminoso (o Cristal é o de partida)
@@ -111,6 +112,7 @@ const INSTRUMENTACAO = `(() => {
   const seletor = (n) => !n ? '?' : n.nodeName + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\\s+/).slice(0, 3).join('.') : '');
   obs('longtask', (e) => p.lt.push({ s: e.startTime, d: e.duration }));
   obs('long-animation-frame', (e) => p.loaf.push({ s: e.startTime, d: e.duration, b: e.blockingDuration,
+    r: e.renderStart ? e.renderStart - e.startTime : -1, sl: e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : -1,
     sc: e.scripts.map((x) => ({ d: Math.round(x.duration), f: x.sourceFunctionName, u: (x.sourceURL || '').split('/').pop(), c: x.sourceCharPosition, i: x.invoker, t: x.invokerType, fl: Math.round(x.forcedStyleAndLayoutDuration) })) }));
   obs('event', (e) => { if (e.interactionId) p.ev.push({ n: e.name, s: e.startTime, d: e.duration, id: e.interactionId, ps: e.processingStart, pe: e.processingEnd, alvo: nome(e.target) }); }, { durationThreshold: 16 });
   obs('layout-shift', (e) => { if (!e.hadRecentInput) p.ls.push({ s: e.startTime, v: e.value, fontes: (e.sources || []).map((f) => seletor(f.node)).slice(0, 4) }); });
@@ -129,6 +131,9 @@ const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // Contra o servidor de dev os nomes de função chegam legíveis; é a atribuição
 // de cada tarefa longa à função que a causou.
 const PERFIL = argv.includes('--perfil');
+// Quantas funções entram na lista por tempo inclusivo (--perfil-n): com o build sem minificar
+// (`vite build --minify false`), 150 já mostram quais componentes renderizam numa interação.
+const PERFIL_N = Number(opcao('perfil-n', 25));
 const perfis = {};
 let perfilAtivo = null;
 async function iniciarPerfil(page) {
@@ -166,7 +171,7 @@ async function encerrarPerfil(rotulo) {
     }
   });
   const topo = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([f, ms]) => ({ f, ms: Math.round(ms) }));
-  perfis[rotulo] = { proprio: topo(proprio, 15), inclusivo: topo(inclusivo, 25).filter((x) => !/^\(anônima\) :0|^\(root\)/.test(x.f)) };
+  perfis[rotulo] = { proprio: topo(proprio, 15), inclusivo: topo(inclusivo, PERFIL_N).filter((x) => !/^\(anônima\) :0|^\(root\)/.test(x.f)) };
   console.log(`      perfil [${rotulo}] (próprio): ${perfis[rotulo].proprio.slice(0, 6).map((x) => `${x.f} ${x.ms}ms`).join(' | ')}`);
 }
 
@@ -234,7 +239,7 @@ function janela(page, t0, t1) {
       piores: inter.slice(0, 5).map((e) => ({ evento: e.n, dur: Math.round(e.d), atraso: Math.round(e.ps - e.s), processamento: Math.round(e.pe - e.ps), apresentacao: Math.round(e.s + e.d - e.pe), alvo: e.alvo })),
       cls: Number(p.ls.filter(dentro).reduce((a, x) => a + x.v, 0).toFixed(4)),
       deslocamentos: p.ls.filter(dentro).sort((a, b) => b.v - a.v).slice(0, 5),
-      quadrosLongos: loaf.slice(0, 6).map((f) => ({ dur: Math.round(f.d), bloqueio: Math.round(f.b), scripts: f.sc.filter((s) => s.d > 5).sort((a, b) => b.d - a.d).slice(0, 4) })),
+      quadrosLongos: loaf.slice(0, 6).map((f) => ({ dur: Math.round(f.d), bloqueio: Math.round(f.b), ateRender: Math.round(f.r), estiloLayout: Math.round(f.sl), scripts: f.sc.filter((s) => s.d > 5).sort((a, b) => b.d - a.d).slice(0, 4) })),
     };
   }, t0, t1);
 }
@@ -383,14 +388,20 @@ const ANALISE = ['Análise avançada', 'Análise Avançada'];
 /** Clique medido: devolve a janela da interação (INP do clique e o trabalho que ele disparou). */
 async function interacao(page, rotulo, acao, esperaMs = 1500) {
   await iniciarPerfil(page);
+  const m0 = await page.metrics();
   const t0 = await agora(page);
   await acao();
   await pausa(esperaMs);
   await esperarOcioso(page, 800, 60000);
   const j = await janela(page, t0, await agora(page));
-  console.log(`   ${rotulo}: INP ${j.inp} ms · TBT ${j.tbt} ms · maior tarefa ${j.maiorTarefa} ms · CLS ${j.cls} · ${j.fps} FPS (${j.quadrosLentos} quadros >50 ms)`);
+  // Trabalho da main thread na janela, por tipo (segundos de CPU do Chrome, já com a
+  // desaceleração): varia menos entre execuções que o INP, que depende de quando o quadro sai.
+  const m1 = await page.metrics();
+  const ms = (k) => Math.round((m1[k] - m0[k]) * 1000);
+  const trabalho = { estilo: ms('RecalcStyleDuration'), layout: ms('LayoutDuration'), script: ms('ScriptDuration'), tarefas: ms('TaskDuration') };
+  console.log(`   ${rotulo}: INP ${j.inp} ms · TBT ${j.tbt} ms · maior tarefa ${j.maiorTarefa} ms · CLS ${j.cls} · ${j.fps} FPS (${j.quadrosLentos} quadros >50 ms) · estilo ${trabalho.estilo} ms · layout ${trabalho.layout} ms · script ${trabalho.script} ms`);
   await encerrarPerfil(rotulo);
-  return { rotulo, ...j };
+  return { rotulo, ...j, trabalho };
 }
 
 async function fluxoPrincipal(browser, base) {

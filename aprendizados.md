@@ -1484,3 +1484,52 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
 - No `vite` local, `/api` vai para `localhost:8888` (Netlify Dev); sem ele de pé, o botão de baixar falha no
   desenvolvimento. A função foi conferida rodando direto no Node.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma. Função nova: `pdf-download`.
+
+## 2026-12-17 · Auditoria de desempenho: navegação, JS inicial e o que não entrou
+
+- Pedido do dono: auditar e acelerar o uso, medindo antes e depois. Medido com `scripts/medir-desempenho.mjs`
+  (CPU 4×), em A/B intercalado de dois pares, a base contra a árvore com as mudanças.
+- **Trocar de página era caro por causa de uma medida, não do React.** A barra inferior lia `offsetWidth` do item da
+  vez num `useLayoutEffect` a cada navegação: logo depois de o React trocar a página, o navegador era obrigado a
+  recalcular estilo e layout da página inteira dentro do clique (`medir`, 200 ms de 340 no perfil). Agora os quatro
+  itens são medidos uma vez e de novo só no redimensionamento. INP: voltar ao Dashboard 340 → 232 ms, ir à Análise
+  Avançada 352 → 128 ms, ao Motor de Busca 372 → 220 ms; script por navegação pela metade (1.509 → 742 ms nas nove).
+- A hipótese inicial estava errada: memoizar as páginas no `App` (elas rerenderizavam a cada navegação), sozinho, não
+  mudou o tempo do clique. Ficou (é barato e correto), mas o ganho veio da medida acima.
+  Lição: perfil antes de otimizar. O LoAF acusa `DIV#root.onclick` no React para qualquer coisa que rode no commit,
+  inclusive um layout forçado por outro componente.
+- `--aba` era herdada (como `--arrasto` já tinha sido): registrada com `@property … inherits: false`. No deslize do
+  clique, só as páginas entre a origem e o destino ficam visíveis (`data-movendo="caminho"` e `data-caminho`); antes
+  as quatro apareciam e sumiam, e `visibility` é herdada. A volta de um arrasto desistido segue com `data-movendo`
+  vazio (mostra as vizinhas).
+- JS inicial 184,8 → 159,7 KB gzip (564,9 → 480,5 KB brutos): Sobre, tutorial, exportações e configurações só baixam
+  no primeiro uso (`JanelaAdiada`: até lá existe só o botão; ponteiro ou foco já busca o pedaço, e o clique monta a
+  janela aberta com `abertaDeInicio`). As configurações traziam junto o `ConfiguracaoIA` e o Select do Radix.
+  Conferido no navegador: as quatro abrem, o foco entra e volta ao botão ao fechar, e reabrem pelo gatilho.
+- Seletor do Motor de Busca: a lista de sugestões usa `useDeferredValue` e é memoizada; a tecla pinta o campo sem
+  esperar as até 300 opções. INP de digitar 360 → 128 ms; abrir dossiê 304 → 184 ms.
+- **Tentado e retirado: papel de parede do Cristal em passos.** Pausar as 16 animações do CSS e avançar o relógio
+  delas 12 vezes por segundo cortou o custo com a tela parada (GPU 23% → 6%, CPU da página 11% → 5,7%), mas a
+  digitação na busca da Home foi de ~90 para ~400 ms de INP em 6 de 6 medições: o quadro da tecla ficava ~400 ms
+  esperando o render (`renderStart` do LoAF), sem script nenhum. Sem o passo, 84 → 96 ms (6 amostras de cada lado).
+  A causa exata não foi isolada (Chrome sem janela, GL por software). O custo ocioso do papel de parede continua:
+  GPU 25 a 35% e main thread 6% com a tela parada, em toda página.
+  Lição: economia em repouso não paga atraso em tecla; medir a interação junto, não só o ocioso.
+- Armadilha na primeira versão do passo: ler `playState` entre uma escrita de `currentTime` e outra faz o navegador
+  recalcular o estilo a cada animação (1.022 ms de `passo` num trecho de 17 s). Leituras antes, escritas depois.
+- Em aberto, nos dois lados (não é desta mudança): com a lista de pessoas do Motor de Busca aberta, a página não fica
+  ociosa a CPU 4× (~16 s de bloqueio em ~52 s, quadros de 100 a 150 ms sem script). Na primeira medida do dia, no
+  commit `53f28aa`, eram 2,5 s em 17 s. Não investigado.
+- Armadilhas de medição desta sessão:
+  - Parar a tarefa de fundo não matou o laço do A/B (o `bash` filho seguiu): dois lotes rodaram juntos e estragaram
+    as medidas. Conferir com `Get-CimInstance Win32_Process` e matar `node`, `bash` e o Chrome sem janela.
+  - Usar o navegador do app durante a medição derruba quadros no Chrome medido (INP de 5 s, 0,5 FPS). Nada em paralelo.
+  - A outra sessão tinha mudanças não commitadas no Dashboard: a base "antes" foi montada à parte (`git archive HEAD`
+    numa pasta temporária, com junções para `node_modules` e `public`), para diferir só nos arquivos desta auditoria.
+    Junção se remove com `cmd /c rmdir`, nunca com `rm -rf`, que apagaria o destino.
+  - INP varia muito entre execuções; estilo, layout e script por interação (`page.metrics()`) variam menos e agora
+    saem no roteiro. `--perfil-n 400` com um build `--minify false` mostra os componentes pelo nome.
+- Roteiros: `medir-ocioso.mjs` (novo: CPU da página e do processo de GPU, main thread e fps com a tela parada),
+  `medir-bundle.mjs --dist`, e no `medir-desempenho.mjs` o trabalho por interação, `ateRender`/`estiloLayout` dos
+  quadros longos e `--perfil-n`.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
