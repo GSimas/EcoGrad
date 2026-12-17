@@ -142,20 +142,25 @@
 
 :root[data-movimento="reduzido"] :is(.eco-trilho, .eco-barra-destaque) { transition: none; }
 
-/* Cabeçalho das abas, acima do trilho: parado enquanto as páginas deslizam. Na Home
-   se recolhe no tempo do deslize (`0fr` ↔ `1fr`), em vez de sumir de uma vez. */
-/* O cabeçalho fica por cima do trilho e pertence às páginas de análise: na Home ele espera
-   fora da tela, à direita, e entra deslizando junto com o Dashboard (no clique, pela
-   transição; no arrasto, seguindo o dedo, em useGestoDoTrilho). Antes ele recolhia com
-   esmaecimento depois da troca, e o conteúdo pulava de altura (2026-12-17). As abas com
-   cabeçalho reservam a altura dele (`--cabecalho-altura`, medida no TrilhoDeAbas). */
+/* O cabeçalho fica por cima do trilho, parado enquanto as páginas deslizam, como a lista
+   de abas fica parada enquanto os painéis deslizam. As páginas de análise reservam a altura
+   dele (`--cabecalho-altura`, medida no TrilhoDeAbas), então nada pula de altura. Na Home ele
+   some esmaecendo no tempo do deslize; só opacidade, que o navegador anima sem redesenhar.
+   Ele já entrou deslizando da direita e seguindo o dedo (manhã de 2026-12-17): saiu porque
+   o arrasto engasgava no celular. */
 .eco-cabecalho {
   position: absolute;
   inset: 0 0 auto 0;
   z-index: 2;
-  transition: transform var(--trilho-tempo);
+  transition: opacity var(--trilho-tempo), visibility 0s;
 }
-.eco-cabecalho[data-recolhido] { transform: translateX(100%); }
+/* Escondido de verdade só depois de esmaecer; até lá não recebe toque (também é `inert`). */
+.eco-cabecalho[data-recolhido] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--trilho-tempo), visibility 0s linear 620ms;
+}
 .eco-aba[data-com-cabecalho] {
   margin-top: var(--cabecalho-altura, 0px);
   height: calc(100% - var(--cabecalho-altura, 0px));

@@ -1319,7 +1319,8 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   começar devagar e soltar rápido dava 0,11 px/ms, abaixo do limite de 0,5, e não trocava.
 - **Brasão da UFSC na Home** com 48 px de altura para ter o peso visual do logo do EGC (28 px de altura, mas largo).
 - **Sobre** abre com "O que é o Sabemos", antes de "De onde vêm os dados".
-- **Deslize entre páginas no estilo "trilho contínuo" (escolha do dono, opção A).** Três causas do deslize ruim: (1) a
+- **Deslize entre páginas no estilo "trilho contínuo" (escolha do dono, opção A).** [Desfeito em parte no mesmo dia: o
+  cabeçalho e o papel de parede não seguem mais o dedo; ver "Deslize entre páginas: salto ao soltar", abaixo.] Três causas do deslize ruim: (1) a
   página vizinha só montava na primeira visita, e o arrasto mostrava um vão; agora as vizinhas montam com a página
   ociosa (`requestIdleCallback` + `startTransition`, no TrilhoDeAbas); (2) o cabeçalho ficava fora do trilho e
   recolhia com esmaecimento depois de soltar, fazendo o conteúdo pular; agora é absoluto por cima do trilho, as abas
@@ -1329,3 +1330,34 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   e a transição do CSS parte de onde o dedo largou.
 - **Reflexo dos logos da Home** igual ao do "mos": para imagem não dá `background-clip: text`; a faixa clara é um
   `::after` mascarado pela própria imagem (`mask: var(--logo)`), com a animação `eco-titulo-reflexo`.
+
+## 2026-12-17 · Deslize entre páginas: salto ao soltar
+
+- **O dono achou o deslize entre páginas ruim no celular e pediu que fosse como o das abas.** Dois defeitos, os dois
+  no `useGestoDoTrilho`.
+- **Salto ao soltar (o principal).** A soltura fazia `flushSync(navigatePage)` e só depois limpava `--arrasto` e
+  `data-arrastando`. Dentro do `flushSync`, o `useLayoutEffect` da `BarraInferior` mede o destaque (`offsetWidth`), o
+  que obriga o navegador a calcular o estilo no estado do meio: `--aba` já na página nova, `--arrasto` antigo e
+  transição desligada. O trilho ia de uma vez para "destino + arrasto" e a transição partia de lá. Medido: arrasto de
+  −150 px da Home, a transição começava em −525 px (alvo −375); do Dashboard para a Home com +160 px, começava em
+  +160 px em vez de −215 (um salto da largura da tela). Agora o hook tira o arrasto e põe o `--aba` do destino no
+  próprio elemento, juntos, antes do `flushSync`; se a navegação não acontecer, devolve o `--aba`. Conferido nas
+  quatro páginas e nos dois sentidos: o `transform` logo após soltar é o mesmo de antes de soltar.
+  A medição da barra existe desde 2026-12-13 e foi mexida em 2026-12-17; não apurei qual mudança expôs o salto.
+- **Cabeçalho e papel de parede seguindo o dedo saíram.** O hook escrevia `transform` no cabeçalho e `opacity` no
+  papel de parede a cada `pointermove`. O papel é um SVG de tela cheia com `filter: blur(22px)` e sem camada própria:
+  mudar a opacidade por JavaScript o redesenha a cada movimento. Não deu para medir quadros aqui (o painel do
+  navegador estava oculto e o `requestAnimationFrame` roda a 1 por segundo), então isto é leitura do código, não
+  medição. Agora só o trilho segue o dedo, como nas abas: o cabeçalho continua por cima do trilho (as páginas
+  reservam a altura dele, nada pula) e na Home some por `opacity`, em transição do CSS; o papel voltou à transição
+  de antes (`--motion-slow`). As páginas vizinhas continuam montando com o app ocioso.
+- **Limites iguais para páginas e abas** (`DECISAO_PX`, `FRACAO` 0,2 e `VELOCIDADE` 0,45, em `lib/gesto-abas`). As
+  páginas pediam 0,25 da largura ou 0,5 px/ms: o mesmo gesto trocava de aba e não de página.
+- **`npm run dev` de uma segunda sessão falha com EPERM** no `sync-data` (renomear `public/data/manifest.json`)
+  quando já há um servidor de desenvolvimento aberto na pasta. O teste foi feito no servidor já aberto (porta 5173).
+- Em aberto: conferir num celular de verdade; o teste foi com `PointerEvent` sintético em 375 px, que cobre a
+  lógica e as posições, não a fluidez.
+- Lição: mudança de estado que precisa partir de onde o dedo largou tem de ficar pronta no DOM de uma vez, antes de
+  chamar o React. Entre a mutação e o fim do `flushSync` roda código de outros componentes, e qualquer leitura de
+  layout ali (`offsetWidth`, `getBoundingClientRect`) fixa o estado do meio como ponto de partida da transição.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

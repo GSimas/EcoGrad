@@ -3,12 +3,7 @@ import { flushSync } from 'react-dom';
 import { ABAS } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
 import { useSabemosStore } from '@/stores/useSabemosStore';
-import { abasFicamCom, abasNoToque, Lance, rolaDeLado, SEM_GESTO, type LadosDasAbas } from '@/lib/gesto-abas';
-/** Distância até decidir se o dedo vai de lado (gesto) ou de pé (rolagem da aba). */
-const DECISAO_PX = 10;
-/** Basta passar desta fração da largura, ou soltar com esta velocidade (px/ms). */
-const FRACAO = 0.25;
-const VELOCIDADE = 0.5;
+import { abasFicamCom, abasNoToque, DECISAO_PX, FRACAO, Lance, rolaDeLado, SEM_GESTO, VELOCIDADE, type LadosDasAbas } from '@/lib/gesto-abas';
 /** Duração do deslizamento (`--trilho-tempo`) mais uma folga, como no trilho. */
 const VOLTA_MS = 680;
 
@@ -24,27 +19,11 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
     let gesto: { id: number; x: number; y: number; t: number; lado: boolean | null; dx: number; abas?: LadosDasAbas; lance: Lance } | null = null;
     let volta = 0;
 
-    // O cabeçalho e o papel de parede mudam entre a Home e o Dashboard: no arrasto eles seguem
-    // o dedo; ao soltar, voltam para as transições do CSS, que partem de onde o dedo largou.
-    const cabecalho = el.parentElement?.querySelector<HTMLElement>(':scope > .eco-cabecalho') ?? null;
-    const papel = () => document.querySelector<SVGElement>('.cristal-papel .wallpaper');
-    let repouso = 0;
-    const acompanhar = (dx: number) => {
-      if (indice > 1) return;
-      const w = el.clientWidth || 1;
-      // 0 = Home, 1 = Dashboard, contando o quanto o dedo já levou.
-      const p = Math.min(1, Math.max(0, indice - dx / w));
-      if (cabecalho) { cabecalho.style.transition = 'none'; cabecalho.style.transform = `translateX(${(1 - p) * w}px)`; }
-      const wp = papel();
-      if (wp) { wp.style.transition = 'none'; wp.style.opacity = String(1 - p * (1 - repouso)); }
-    };
-    const soltarAcompanhantes = () => {
-      for (const alvo of [cabecalho, papel()]) {
-        if (!alvo) continue;
-        alvo.style.removeProperty('transition'); alvo.style.removeProperty('transform'); alvo.style.removeProperty('opacity');
-      }
-    };
-    const limpar = () => { el.style.removeProperty('--arrasto'); el.removeAttribute('data-arrastando'); soltarAcompanhantes(); };
+    // Só o trilho segue o dedo, como nas abas (`Tabs`). O cabeçalho e o papel de parede ficam
+    // com as transições do CSS, que rodam fora do JavaScript: movê-los daqui a cada movimento
+    // do dedo redesenhava a tela inteira (o papel é um SVG borrado) e o arrasto engasgava no
+    // celular (2026-12-17).
+    const limpar = () => { el.style.removeProperty('--arrasto'); el.removeAttribute('data-arrastando'); };
     const desistir = () => {
       if (gesto?.lado) {
         limpar();
@@ -75,15 +54,11 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
         if (!gesto.lado || abasFicamCom(gesto.abas, dx)) { gesto = null; return; }
         window.clearTimeout(volta);
         el.setAttribute('data-arrastando', '');
-        // Quanto o papel esmaece fora da Home (`--glass-wall-rest`, em %), lido uma vez por gesto.
-        const wp = papel();
-        repouso = wp ? (parseFloat(getComputedStyle(wp.parentElement!).getPropertyValue('--glass-wall-rest')) || 100) / 100 : 1;
       }
       // Na primeira e na última aba não há para onde ir: o trilho cede pouco (resistência).
       const semVizinha = (dx > 0 && indice === 0) || (dx < 0 && indice === ABAS.length - 1);
       gesto.dx = semVizinha ? dx / 4 : dx;
       el.style.setProperty('--arrasto', `${gesto.dx}px`);
-      acompanhar(gesto.dx);
     };
     const soltar = (e: PointerEvent) => {
       if (!gesto || e.pointerId !== gesto.id) return;
@@ -92,9 +67,20 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
       const destino = indice + (dx < 0 ? 1 : -1);
       if (!lado || !(Math.abs(dx) > el.clientWidth * FRACAO || rapido) || destino < 0 || destino >= ABAS.length) { desistir(); return; }
       gesto = null;
-      // A aba nova entra no mesmo quadro em que o arrasto sai: o deslize parte de onde o dedo largou.
-      flushSync(() => navigatePage(ABAS[destino]));
+      // O trilho já aponta para a página nova antes de o React trocar: sai o arrasto e entra o
+      // `--aba` do destino de uma vez, e a transição parte de onde o dedo largou. Trocar primeiro
+      // e limpar depois deixava um estado no meio (página nova com o arrasto antigo e sem
+      // transição) que a barra inferior, ao medir o destaque, obrigava o navegador a calcular:
+      // a página saltava uma largura inteira e só então deslizava para o lugar (2026-12-17).
       limpar();
+      el.style.setProperty('--aba', String(destino));
+      flushSync(() => navigatePage(ABAS[destino]));
+      // A troca não aconteceu (navegação recusada): o trilho volta para a página em que está.
+      if (!el.children[destino]?.hasAttribute('data-atual')) {
+        el.style.setProperty('--aba', String(indice));
+        el.setAttribute('data-movendo', '');
+        volta = window.setTimeout(() => el.removeAttribute('data-movendo'), VOLTA_MS);
+      }
     };
 
     el.addEventListener('pointerdown', apertar);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { flushSync } from 'react-dom';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { cn } from '@/lib/utils';
-import { abasFicamCom, abasNoToque, Lance, rolaDeLado, SEM_GESTO, type LadosDasAbas } from '@/lib/gesto-abas';
+import { abasFicamCom, abasNoToque, DECISAO_PX, FRACAO, Lance, rolaDeLado, SEM_GESTO, VELOCIDADE, type LadosDasAbas } from '@/lib/gesto-abas';
 
 export interface AbaDef {
   valor: string;
@@ -112,11 +112,6 @@ const painelAtivo = (raiz: HTMLElement) => [...raiz.children].find((c): c is HTM
 const topoNaRaiz = (raiz: HTMLElement, painel: HTMLElement) =>
   painel.getBoundingClientRect().top - raiz.getBoundingClientRect().top - raiz.clientTop;
 
-/** Fração da largura, ou velocidade ao soltar (px/ms), que troca de aba. */
-const FRACAO_ABA = 0.2;
-const VELOCIDADE_ABA = 0.45;
-const DECISAO_ABA_PX = 10;
-
 /**
  * Deslizar o dedo para o lado troca para a aba vizinha, em tempo real como as páginas:
  * assim que o gesto é lateral a vizinha é montada colada ao lado (`data-vizinha`) e as
@@ -163,7 +158,7 @@ function useGestoDasAbas(
       const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
       gesto.lance.marcar(e.clientX, e.timeStamp);
       if (gesto.lado === null) {
-        if (Math.hypot(dx, dy) < DECISAO_ABA_PX) return;
+        if (Math.hypot(dx, dy) < DECISAO_PX) return;
         gesto.lado = Math.abs(dx) > Math.abs(dy);
         // De pé é rolagem; de lado para onde não há vizinha (ou onde o grupo de dentro tem) não é nosso.
         if (!gesto.lado || abasFicamCom(gesto.interno, dx) || !abasFicamCom(gesto.lados, dx)) { gesto = null; return; }
@@ -187,10 +182,10 @@ function useGestoDasAbas(
       const { dx, lado, lance } = gesto;
       gesto = null;
       if (!lado) return;
-      const rapido = lance.velocidade(e.clientX, e.timeStamp) > VELOCIDADE_ABA;
+      const rapido = lance.velocidade(e.clientX, e.timeStamp) > VELOCIDADE;
       const { valores: vs, atual: a, mudar: m, mostrarVizinha } = vivo.current;
       const destino = vs[vs.indexOf(a ?? '') + (dx < 0 ? 1 : -1)];
-      if (destino && (Math.abs(dx) > el.clientWidth * FRACAO_ABA || rapido)) {
+      if (destino && (Math.abs(dx) > el.clientWidth * FRACAO || rapido)) {
         // A vizinha vira a ativa no mesmo quadro: as duas seguem de onde o dedo largou
         // (`--aba-arrasto` fica até o fim do deslize).
         el.removeAttribute('data-arrastando');

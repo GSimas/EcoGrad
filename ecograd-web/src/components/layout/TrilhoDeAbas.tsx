@@ -26,7 +26,7 @@ export function TrilhoDeAbas({ atual, montar, geracao, refAtual, cabecalho, comC
   geracao: string;
   /** A aba na tela recebe a rolagem e o foco restaurados pelo histórico. */
   refAtual: RefObject<HTMLElement>;
-  /** Fica acima do trilho, parado enquanto ele anda; recolhe-se quando `comCabecalho` é falso (a Home). */
+  /** Fica acima do trilho, parado enquanto ele anda; some esmaecendo quando `comCabecalho` é falso (a Home). */
   cabecalho: ReactNode;
   comCabecalho: boolean;
   /** O que abre toda aba (atividades em curso). */
@@ -70,7 +70,7 @@ export function TrilhoDeAbas({ atual, montar, geracao, refAtual, cabecalho, comC
     return () => window.cancelIdleCallback(id);
   }, [montar, atual, indice, geracao, guardadas.abas]);
 
-  // O cabeçalho fica por cima do trilho (absoluto) e desliza com as páginas de análise; as
+  // O cabeçalho fica por cima do trilho (absoluto), parado enquanto as páginas deslizam; as
   // abas que o têm reservam a altura dele, medida aqui.
   const janela = useRef<HTMLElement>(null);
   const cabecalhoRef = useRef<HTMLDivElement>(null);
