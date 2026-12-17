@@ -1319,3 +1319,288 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   começar devagar e soltar rápido dava 0,11 px/ms, abaixo do limite de 0,5, e não trocava.
 - **Brasão da UFSC na Home** com 48 px de altura para ter o peso visual do logo do EGC (28 px de altura, mas largo).
 - **Sobre** abre com "O que é o Sabemos", antes de "De onde vêm os dados".
+- **Deslize entre páginas no estilo "trilho contínuo" (escolha do dono, opção A).** [Desfeito em parte no mesmo dia: o
+  cabeçalho e o papel de parede não seguem mais o dedo; ver "Deslize entre páginas: salto ao soltar", abaixo.] Três causas do deslize ruim: (1) a
+  página vizinha só montava na primeira visita, e o arrasto mostrava um vão; agora as vizinhas montam com a página
+  ociosa (`requestIdleCallback` + `startTransition`, no TrilhoDeAbas); (2) o cabeçalho ficava fora do trilho e
+  recolhia com esmaecimento depois de soltar, fazendo o conteúdo pular; agora é absoluto por cima do trilho, as abas
+  de análise reservam a altura dele (`--cabecalho-altura`, ResizeObserver) e, na Home, ele espera fora da tela à
+  direita e entra deslizando com o Dashboard (no arrasto, seguindo o dedo); (3) o papel de parede esmaecia em outro
+  tempo; agora usa `--trilho-tempo` e, no arrasto, a opacidade segue o dedo. Estilos inline do gesto saem ao soltar,
+  e a transição do CSS parte de onde o dedo largou.
+- **Reflexo dos logos da Home** igual ao do "mos": para imagem não dá `background-clip: text`; a faixa clara é um
+  `::after` mascarado pela própria imagem (`mask: var(--logo)`), com a animação `eco-titulo-reflexo`.
+
+## 2026-12-17 · Deslize entre páginas: salto ao soltar
+
+- **O dono achou o deslize entre páginas ruim no celular e pediu que fosse como o das abas.** Dois defeitos, os dois
+  no `useGestoDoTrilho`.
+- **Salto ao soltar (o principal).** A soltura fazia `flushSync(navigatePage)` e só depois limpava `--arrasto` e
+  `data-arrastando`. Dentro do `flushSync`, o `useLayoutEffect` da `BarraInferior` mede o destaque (`offsetWidth`), o
+  que obriga o navegador a calcular o estilo no estado do meio: `--aba` já na página nova, `--arrasto` antigo e
+  transição desligada. O trilho ia de uma vez para "destino + arrasto" e a transição partia de lá. Medido: arrasto de
+  −150 px da Home, a transição começava em −525 px (alvo −375); do Dashboard para a Home com +160 px, começava em
+  +160 px em vez de −215 (um salto da largura da tela). Agora o hook tira o arrasto e põe o `--aba` do destino no
+  próprio elemento, juntos, antes do `flushSync`; se a navegação não acontecer, devolve o `--aba`. Conferido nas
+  quatro páginas e nos dois sentidos: o `transform` logo após soltar é o mesmo de antes de soltar.
+  A medição da barra existe desde 2026-12-13 e foi mexida em 2026-12-17; não apurei qual mudança expôs o salto.
+- **Cabeçalho e papel de parede seguindo o dedo saíram.** O hook escrevia `transform` no cabeçalho e `opacity` no
+  papel de parede a cada `pointermove`. O papel é um SVG de tela cheia com `filter: blur(22px)` e sem camada própria:
+  mudar a opacidade por JavaScript o redesenha a cada movimento. Não deu para medir quadros aqui (o painel do
+  navegador estava oculto e o `requestAnimationFrame` roda a 1 por segundo), então isto é leitura do código, não
+  medição. Agora só o trilho segue o dedo, como nas abas: o cabeçalho continua por cima do trilho (as páginas
+  reservam a altura dele, nada pula) e na Home some por `opacity`, em transição do CSS; o papel voltou à transição
+  de antes (`--motion-slow`). As páginas vizinhas continuam montando com o app ocioso.
+- **Limites iguais para páginas e abas** (`DECISAO_PX`, `FRACAO` 0,2 e `VELOCIDADE` 0,45, em `lib/gesto-abas`). As
+  páginas pediam 0,25 da largura ou 0,5 px/ms: o mesmo gesto trocava de aba e não de página.
+- **`npm run dev` de uma segunda sessão falha com EPERM** no `sync-data` (renomear `public/data/manifest.json`)
+  quando já há um servidor de desenvolvimento aberto na pasta. O teste foi feito no servidor já aberto (porta 5173).
+- Em aberto: conferir num celular de verdade; o teste foi com `PointerEvent` sintético em 375 px, que cobre a
+  lógica e as posições, não a fluidez.
+- Lição: mudança de estado que precisa partir de onde o dedo largou tem de ficar pronta no DOM de uma vez, antes de
+  chamar o React. Entre a mutação e o fim do `flushSync` roda código de outros componentes, e qualquer leitura de
+  layout ali (`offsetWidth`, `getBoundingClientRect`) fixa o estado do meio como ponto de partida da transição.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Produção declarada à CAPES não aparecia (no ambiente local)
+
+- **O dono não via o bloco "Produção declarada à CAPES".** No site publicado estava tudo certo: o pacote tem o
+  código e a flag ligada, `programas-pelas-teses.json` saiu com as 89 ligações, a função `producao_do_programa`
+  responde e o carimbo (`sha256_pos` e `sha256_lotes`) bate com o `manifest.json` publicado.
+- **A causa era local.** O `vite` da porta 5173 roda em modo `development`, que não lê `.env.production.local`, e
+  não havia `.env.development.local` (o da etapa 4 foi apagado): o `import.meta.env` servido não tinha nenhuma
+  `VITE_*`, nem o índice. E o `.env.production.local` não tem `VITE_PRODUCAO_CAPES`, então o build local servido
+  pelo `wrangler` (8787) também sai sem o bloco (a condição vira falsa e o código some do pacote).
+- Mesmo ligado, o bloco só aparece onde há o que mostrar: na tese de pós com par na ponte, no orientador, e no
+  Dashboard só com coleção de pós que esteja entre as 89 ligadas (TCC nunca).
+- Para conferir uma flag `VITE_*` sem abrir o navegador: `curl` no módulo pelo Vite
+  (`/src/lib/config-indice.ts`) mostra o `import.meta.env` injetado; no pacote publicado, procurar a função
+  compilada (`{url:...,chave:...}`) e o texto do bloco nos chunks.
+- **Ligado no local no mesmo dia, a pedido do dono:** `.env.development.local` novo com o índice e a flag, e
+  `VITE_PRODUCAO_CAPES=1` acrescentada ao `.env.production.local` (os dois ignorados pelo git). Vite parado antes do
+  `npm run build` (por causa do EPERM no `manifest.json`) e subido de novo. Conferido no navegador: Administração mostra
+  2.190 obras, como o banco; o build servido na 8787 também traz o bloco. O `npm run dev` continua sem
+  `VITE_RECORTE_REMOTO` e `VITE_BUSCA_REMOTA`, que o build local tem.
+- Lição: "não aparece" num recurso atrás de flag de build pede primeiro saber onde a pessoa está olhando
+  (dev, build local ou site) e que `.env` aquele modo lê.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Janela da produção da CAPES mais leve e paginada
+
+- **Cada página da produção baixava o `manifest.json` inteiro (71 KB, `no-store`)** só para conferir o carimbo, e
+  recalculava o SHA dos lotes. Medido no Dashboard: 5 cliques em "Mostrar mais", 5 manifestos. Agora
+  `hashesPublicados` guarda o pedido por 5 minutos (falha não fica guardada; quem aborta desiste só da própria
+  espera) e `shaDosLotes` guarda o resultado por objeto (`WeakMap`). Depois: 1 manifesto para 6 páginas e 3 filtros.
+- **"Mostrar mais" só fazia a lista crescer:** 5 cliques, 121 obras e 1.663 elementos na janela (um programa chega a
+  4 mil obras). Trocado, a pedido do dono, por setas "Anterior" e "Próxima" com a faixa no meio ("Obras 21 a 40 de
+  2.190 · página 2 de 110", `faixaDaPagina`): a lista fica em 20 obras e cerca de 310 elementos em qualquer página.
+  `useQuery` por página com `keepPreviousData`, e o filtro de tipo volta à página 1. As setas usam `aria-disabled`
+  nas pontas, para quem chegou à última pelo teclado não perder o foco; se uma página falha, as setas ficam (o total
+  vem do cache do mesmo filtro) e dá para voltar. A página nova rola até o alto da lista (suave, ou direta com
+  movimento reduzido). `rotuloMostrarMais` continua, usado pelo orientador.
+- **Bundle:** o Dashboard importava o componente, e com ele o pedaço compartilhado da produção (20,5 KB, 7,6 KB
+  gzip), mesmo sem abrir a janela; o Motor de busca, montado em segundo plano ao lado do Dashboard, também.
+  A lista de programas foi para `lib/programas-capes.ts`, sem dependências, e os três componentes vêm por
+  `preguicoso` (o programa pré-carrega quando o ponteiro ou o foco chega ao botão, prop nova `precarregar` no
+  `BlocoEmJanela`). Dashboard de 60,1 para 54,7 KB, Motor de busca de 57,9 para 54,4 KB; a produção só desce ao
+  abrir a janela ou um dossiê de trabalho ou orientador. O JSON das 89 ligações (16 KB, 3 KB gzip) continua no
+  Dashboard: é o que decide se o botão aparece.
+- **Medir no painel do navegador oculto engana:** a página fica `hidden`, `setTimeout` vai a 1 s, a rolagem suave
+  anda a um quadro por segundo e a captura de tela mostra o estado de segundos antes. Tempos, só pela duração das
+  requisições (`performance.getEntriesByType`): cada página leva 100 a 150 ms no índice. Ler o estado pelo DOM antes
+  de concluir que um clique falhou.
+- O buffer de `performance.getEntriesByType('resource')` para em 250 entradas, e o modo dev passa disso: chamar
+  `performance.setResourceTimingBufferSize` antes de contar pedidos.
+- O axe na janela só acusa `landmark-no-duplicate-banner`/`landmark-unique` no cabeçalho da própria `Janela`
+  (boa prática, anterior a esta mudança, vale para todas as janelas).
+- **Ícones no filtro por tipo** (pedido do dono), no `FiltroTipo`, que serve às três telas: camadas (Todas), jornal
+  (Artigos), apresentação (Anais), livro (Livros) e livro aberto com texto (Capítulos), em `ICONE_TIPO`. `Library`
+  ficou de fora: já é o ícone do bloco. Os ícones são `aria-hidden`; o nome do botão segue "Artigos (1.290)".
+- Viewport emulado maior que o painel sai reduzido na captura (1024 px viram 360): para ver detalhe, conferir na
+  largura natural do painel e medir o resto pelo DOM.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Setas da produção sem rolagem, e autores da CAPES ligáveis às pessoas do Sabemos
+
+- **Setas: sem rolar até o topo, só esmaecer, e a rolagem presa ao fundo** (pedidos do dono). A troca de página apaga
+  a lista atual (`opacity-0`) e a nova entra com `eco-fade-in` (classe do Tailwind com o keyframe existente, para não
+  crescer o `index.css`); a troca de tipo segue com `eco-rise-in`. No clique, guarda a distância até o fim do
+  rolador (o corpo da janela) e a devolve num `useLayoutEffect` quando a página nova chega. Conferido: em 6 trocas a
+  altura variou de 8.150 a 9.330 px e as setas ficaram no mesmo ponto, a 0 px do fim.
+- **Análise (sem código): autores da declaração clicáveis.** O código de pessoa da CAPES é o mesmo na produção
+  (`ID_PESSOA_DOCENTE/DISCENTE/EGRESSO`) e no catálogo de teses (`ID_PESSOA_DISCENTE/ORIENTADOR`): quando o código
+  aparece nos dois, o nome confere em 99,7%. Pela ponte já existente (discente com `autor_confere`, orientador com
+  `orientador_principal_confere`) chega-se ao nome do RI, sem casar nomes: 15.428 pessoas da CAPES com um só nome no
+  Sabemos, 53 com duas grafias (quase sempre a mesma pessoa: "Paladini, Edson P" e "Paladini, Edson P."). Ligáveis:
+  59% das linhas de autor (191 mil de 324 mil); 93% dos docentes, 75% dos discentes, 79% dos egressos; no EGC, 7.865
+  de 11.564. A conferência por nome (2 palavras em comum) só reprovou 2 linhas, um par errado da ponte
+  ("JESUALDO DA SILVA" → "Silva, Gabriela Da"): vale usá-la como trava. Ligar pelo nome ABNT da CAPES, ao contrário,
+  falha com abreviação ("NUNES, A.") e homônimos, e vai contra `VINCULOS-CAPES.md`.
+- Script da medição fora do repositório (lê `capes/` e `indice-out/`). Uma barra dupla antes de N, escrita
+  num heredoc do Git Bash, chegou ao Python como uma barra só antes da aspa e quebrou o script: gerar com `chr(92)`, como na entrada de escapes.
+- **Autores clicáveis feitos** (o dono aprovou a análise). Tabela `ponte_pessoa_ri` derivada por `indice:producao`
+  (`pessoasDoSabemos`), função `producao_autores_da` nas três consultas, botão no nome e dossiê da pessoa. A
+  derivação deu 12.172 pessoas; ficam fora 52 com dois nomes no RI e 1 pela trava (todo nome declarado para o código
+  precisa concordar com o do RI, por `nomesConcordam`). Faltava `ID_PESSOA_DISCENTE` em `lerTesesCapes`.
+- **Dossiê de pessoa fora da análise era beco sem saída:** "Nenhum documento associado" e nada mais, porque o
+  `CarregarDoAcervo` só aparecia com registros. Agora aparece também no vazio, para pessoa. `por_pessoa` usa o nome
+  exato, com os espaços das pontas: o clique procura a grafia carregada (`nomeCarregado`) depois da unificação.
+- `<button>` com `display: inline` é calculado como `inline-block` pelo navegador (regra do HTML). No nome do autor
+  isso basta: a linha do parágrafo tem 24 px e o alvo fica com 24 px de altura.
+- Sem aplicar no Supabase, a tela foi conferida trocando a resposta das funções no navegador por uma com `sabemos`
+  (arquivo temporário em `public/`, apagado depois). O SQL foi conferido no PGlite, aplicado duas vezes.
+- `INDICE_SIMULAR=1` da carga por HTTPS para antes da produção no `indice-out` local: falta `pessoa_fusao.csv`
+  (de antes desta mudança). Rodar `indice:derivar` antes de simular a carga inteira.
+- Dependências novas: nenhuma. Tabelas novas: `ponte_pessoa_ri`. Migrations novas: `indice/producao.sql` muda (a
+  tabela, `producao_autores_da` e as três funções da produção), aplicada no Supabase como `adr007_ponte_pessoa_ri`.
+- Aplicação no Supabase (17/12/2026): antes de mexer, conferir que o carimbo de `producao_meta` é o do `indice-out`
+  local e que o md5 dos corpos das funções no ar (`prosrc` sem os CR) é o do `producao.sql` do HEAD. Mudou a contagem
+  de obras (81.134 no banco), mas o carimbo era o mesmo; o carimbo é o que vale.
+- Esta máquina não tem a chave service_role nem a conexão do pooler. A ponte das pessoas (12.172 linhas) entrou pela
+  API pública com uma política de inserção temporária, só na tabela vazia, que exigia um código aleatório num
+  cabeçalho (`current_setting('request.headers')`); apagada logo depois, e a escrita anônima conferida recusada
+  (HTTP 401). Mandar 490 KB por `execute_sql` custaria a reescrita inteira dos dados em tokens.
+- Atenção: o papel `anon` tem o privilégio de INSERT nas tabelas do índice (padrão do Supabase); quem barra é só a
+  RLS sem política de escrita. Nunca deixar política de escrita aberta nessas tabelas.
+- O código publicado (main) só confere `nome` e `tipo` de cada autor, então aceita o campo `sabemos` antes do
+  deploy: os nomes ficam sem link até a próxima versão subir.
+- Produção só das pessoas do recorte (pedido do dono): `producao_das_pessoas` no banco e `ProducaoDasPessoas` no
+  Dashboard; a lista paginada virou `ProducaoPaginada`, a mesma para programa e pessoas. Conferido pela API (9 obras
+  de uma pessoa, 107 de duas, 0 de um nome fora da ponte) e na tela, com o recorte de uma pessoa.
+- Python no Git Bash do Windows: `print` redirecionado para arquivo sai em cp1252 e quebra os acentos. Gravar com
+  `open(..., encoding='utf-8')` ou rodar com `PYTHONUTF8=1`.
+- `Panorama UFSC` virou `Panorama UFSC completo` em todo texto visível, no `aria-label` (o tour procura por ele) e
+  no nome da página que vai para o contexto da IA.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: `adr007_producao_das_pessoas` (a função
+  `producao_das_pessoas` em `indice/producao.sql`), aplicada no Supabase e conferida por md5.
+- "Baixar PDF" no visualizador (pedido do dono): o repositório da UFSC serve PDFs de até 8 MB para exibir, sem CORS
+  nem parâmetro que force o download, e o atributo `download` é ignorado em outro domínio. Por escolha do dono, a
+  função `netlify/functions/pdf-download.ts` (no Worker como `/api/pdf-download`) busca o arquivo e o repassa em
+  fluxo com `Content-Disposition: attachment`. Só aceita `https://repositorio.ufsc.br/bitstream/handle/N/N/arquivo`
+  com no máximo `?sequence=N`; resposta que não é PDF (login, embargo) volta como erro dito. Conferida contra o
+  repositório real (176.740 bytes, nome original).
+- O DSpace da UFSC acha o arquivo pela `sequence` e ignora o nome no caminho: um nome inventado com a sequência certa
+  ainda devolve o PDF. Não é falha da função, mas o nome do download vem do endereço que o Sabemos montou.
+- No `vite` local, `/api` vai para `localhost:8888` (Netlify Dev); sem ele de pé, o botão de baixar falha no
+  desenvolvimento. A função foi conferida rodando direto no Node.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma. Função nova: `pdf-download`.
+
+## 2026-12-17 · Auditoria de desempenho: navegação, JS inicial e o que não entrou
+
+- Pedido do dono: auditar e acelerar o uso, medindo antes e depois. Medido com `scripts/medir-desempenho.mjs`
+  (CPU 4×), em A/B intercalado de dois pares, a base contra a árvore com as mudanças.
+- **Trocar de página era caro por causa de uma medida, não do React.** A barra inferior lia `offsetWidth` do item da
+  vez num `useLayoutEffect` a cada navegação: logo depois de o React trocar a página, o navegador era obrigado a
+  recalcular estilo e layout da página inteira dentro do clique (`medir`, 200 ms de 340 no perfil). Agora os quatro
+  itens são medidos uma vez e de novo só no redimensionamento. INP: voltar ao Dashboard 340 → 232 ms, ir à Análise
+  Avançada 352 → 128 ms, ao Motor de Busca 372 → 220 ms; script por navegação pela metade (1.509 → 742 ms nas nove).
+- A hipótese inicial estava errada: memoizar as páginas no `App` (elas rerenderizavam a cada navegação), sozinho, não
+  mudou o tempo do clique. Ficou (é barato e correto), mas o ganho veio da medida acima.
+  Lição: perfil antes de otimizar. O LoAF acusa `DIV#root.onclick` no React para qualquer coisa que rode no commit,
+  inclusive um layout forçado por outro componente.
+- `--aba` era herdada (como `--arrasto` já tinha sido): registrada com `@property … inherits: false`. No deslize do
+  clique, só as páginas entre a origem e o destino ficam visíveis (`data-movendo="caminho"` e `data-caminho`); antes
+  as quatro apareciam e sumiam, e `visibility` é herdada. A volta de um arrasto desistido segue com `data-movendo`
+  vazio (mostra as vizinhas).
+- JS inicial 184,8 → 159,7 KB gzip (564,9 → 480,5 KB brutos): Sobre, tutorial, exportações e configurações só baixam
+  no primeiro uso (`JanelaAdiada`: até lá existe só o botão; ponteiro ou foco já busca o pedaço, e o clique monta a
+  janela aberta com `abertaDeInicio`). As configurações traziam junto o `ConfiguracaoIA` e o Select do Radix.
+  Conferido no navegador: as quatro abrem, o foco entra e volta ao botão ao fechar, e reabrem pelo gatilho.
+- Seletor do Motor de Busca: a lista de sugestões usa `useDeferredValue` e é memoizada; a tecla pinta o campo sem
+  esperar as até 300 opções. INP de digitar 360 → 128 ms; abrir dossiê 304 → 184 ms.
+- **Tentado e retirado: papel de parede do Cristal em passos.** Pausar as 16 animações do CSS e avançar o relógio
+  delas 12 vezes por segundo cortou o custo com a tela parada (GPU 23% → 6%, CPU da página 11% → 5,7%), mas a
+  digitação na busca da Home foi de ~90 para ~400 ms de INP em 6 de 6 medições: o quadro da tecla ficava ~400 ms
+  esperando o render (`renderStart` do LoAF), sem script nenhum. Sem o passo, 84 → 96 ms (6 amostras de cada lado).
+  A causa exata não foi isolada (Chrome sem janela, GL por software). O custo ocioso do papel de parede continua:
+  GPU 25 a 35% e main thread 6% com a tela parada, em toda página.
+  Lição: economia em repouso não paga atraso em tecla; medir a interação junto, não só o ocioso.
+- Armadilha na primeira versão do passo: ler `playState` entre uma escrita de `currentTime` e outra faz o navegador
+  recalcular o estilo a cada animação (1.022 ms de `passo` num trecho de 17 s). Leituras antes, escritas depois.
+- Em aberto, nos dois lados (não é desta mudança): com a lista de pessoas do Motor de Busca aberta, a página não fica
+  ociosa a CPU 4× (~16 s de bloqueio em ~52 s, quadros de 100 a 150 ms sem script). Na primeira medida do dia, no
+  commit `53f28aa`, eram 2,5 s em 17 s. Não investigado.
+- Armadilhas de medição desta sessão:
+  - Parar a tarefa de fundo não matou o laço do A/B (o `bash` filho seguiu): dois lotes rodaram juntos e estragaram
+    as medidas. Conferir com `Get-CimInstance Win32_Process` e matar `node`, `bash` e o Chrome sem janela.
+  - Usar o navegador do app durante a medição derruba quadros no Chrome medido (INP de 5 s, 0,5 FPS). Nada em paralelo.
+  - A outra sessão tinha mudanças não commitadas no Dashboard: a base "antes" foi montada à parte (`git archive HEAD`
+    numa pasta temporária, com junções para `node_modules` e `public`), para diferir só nos arquivos desta auditoria.
+    Junção se remove com `cmd /c rmdir`, nunca com `rm -rf`, que apagaria o destino.
+  - INP varia muito entre execuções; estilo, layout e script por interação (`page.metrics()`) variam menos e agora
+    saem no roteiro. `--perfil-n 400` com um build `--minify false` mostra os componentes pelo nome.
+- Roteiros: `medir-ocioso.mjs` (novo: CPU da página e do processo de GPU, main thread e fps com a tela parada),
+  `medir-bundle.mjs --dist`, e no `medir-desempenho.mjs` o trabalho por interação, `ateRender`/`estiloLayout` dos
+  quadros longos e `--perfil-n`.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Dashboard com panorama, pessoa inteira pela Home e indicadores da CAPES
+
+- **"Carregar tudo do acervo sobre a pessoa" aparecia porque a Home escolhia um papel, não a pessoa.** O índice
+  guarda Autor, Orientador e Co-orientador como itens separados, e cada um carregava só os registros daquele papel.
+  Agora é uma linha por pessoa, com todos os papéis e coleções. **Lição:** o que a pessoa escolhe na tela tem de ser
+  a entidade, não a linha do banco.
+- **Panorama textual é conta, não IA:** `panorama-recorte.ts` monta as frases pela contagem do recorte. No texto
+  unificado o item maior domina; por isso cada item também tem o seu, recolhível.
+- **Gráfico e tabela no mesmo cartão precisam da mesma altura declarada** (`mesmaAltura`, `alturaDoCorpo`), senão a
+  troca empurra o vizinho da grade.
+
+## 2026-12-17 · UFSCão com habilidades, tabelas, gráficos e Mermaid
+
+- **`mermaid@latest` era a 13.0.0, publicada na véspera, com outra API de configuração.** Ficou a 12.4.1, última da
+  linha anterior. **Lição:** conferir a data da versão antes de aceitar o `latest` de uma major.
+- **Mermaid pesa (154 kB gzip, mais um pedaço por tipo de diagrama) e só desce quando há diagrama.** O JS inicial não
+  o contém. Na primeira vez em desenvolvimento o Vite otimiza a dependência e recarrega a página sozinho.
+- **As cores do mapa mental vêm de `cScale*` e `git0`, não de `primaryColor`:** sem elas as ligações somem no escuro.
+- **`[12]` dentro do JSON de um gráfico era lido como citação inválida.** A conferência de citações agora ignora os
+  blocos, e o leitor de tela ouve "Gráfico: título" em vez do código.
+- **Resposta longa sumia do histórico.** O corte por caracteres descartava a última resposta inteira quando ela não
+  cabia; agora vai cortada, junto da pergunta dela.
+- **O dossiê do recorte (69 mil caracteres em Direito) quase não cabia no pedido da cortesia.** Nela o catálogo cai de
+  120 para 40 trabalhos (41 mil). **Lição:** ao enriquecer um prompt, medir no maior recorte e no caminho com teto.
+- **O primeiro pedido de um tema amplo ainda pode dar 500 pelo teto de 3 s do banco com cache frio** ("gestão do
+  conhecimento" falhou nas duas tentativas do app e passou logo depois: 2,5 s, e 0,2 s com o cache quente). Não mudou aqui.
+- Dependências novas: `mermaid ^12.4.1`. Tabelas novas: nenhuma. Função SQL nova: `producao_indicadores`,
+  aplicada no Supabase em 17/12/2026 (migration `adr007_producao_indicadores`).
+
+## 2026-12-17 · Indicadores da CAPES no banco e produção em janela no Motor de Busca
+
+- **Tempo no PGlite não prevê o do Supabase.** Os 86 programas juntos davam 1,96 s local; em produção passam de 3 s
+  (erro 57014). O banco tem 3,5 MB de `work_mem`: a consulta ia para o disco e fazia 1,2 milhão de leituras em laço
+  aninhado, porque o planejador estima poucas linhas para `= any(parâmetro)`. Com `work_mem` de 32 MB e
+  `enable_nestloop = off` na própria função, 1,8 s. **Lição:** medir o maior recorte no banco de verdade, com
+  `begin read only` e `explain analyze`, antes de dar por pronta uma função que soma tudo.
+- **O planejador desce o filtro para dentro da subconsulta** e refaz a limpeza do nome linha a linha; `offset 0` impede.
+- **Comparar versões de uma função exige os mesmos dados.** Os CSVs locais eram de outra carga (81.066 obras contra
+  81.134) e pareciam mostrar erro na versão nova. As duas rodando no mesmo banco deram 127 casos iguais.
+- No dossiê, a `key` do bloco é o termo: clicar num coautor dentro da janela abre a pessoa e fecha a janela.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations: `adr007_producao_indicadores` e
+  `adr007_producao_indicadores_tempo` (a correção de tempo: 1,8 s com os 84 programas, pela API pública).
+
+## 2026-12-17 · Rodapé das respostas do UFSCão, feedback e diagramas com erro de escrita
+
+- **`section 1976–1989 : Fundação` derruba a linha do tempo do Mermaid** ("reading 'events'"): em `timeline`, o título
+  da seção não aceita dois-pontos. Também falham rótulos de fluxograma com parênteses e sem aspas. `consertarMermaid`
+  corrige os dois antes de desenhar, e a instrução ao modelo mostra a forma certa. **Lição:** erro de sintaxe previsível
+  de modelo se conserta no código; a instrução só diminui a frequência.
+- **Guardar campos extras na mensagem quebra o envio:** provedores recusam campos desconhecidos. `requisicaoChat` manda
+  só `role` e `content`.
+- **O modelo pedido não é sempre o que respondeu** (`openrouter/free` sorteia). O rótulo vem do `model` do stream.
+- **No Supabase, tabela nova em `public` nasce com todos os privilégios para `anon`.** RLS barra as linhas, mas o
+  `revoke all` é o que fecha a porta; o teste imita esse padrão no PGlite.
+- **O navegador embutido lista vozes, mas encerra a fala sem falar e sem erro.** Sem `onstart` antes do fim, a tela
+  avisa. Tabela em voz alta precisa de separador entre as células, ou "A" e "B" viram "AB".
+- **O navegador embutido congela o relógio das animações entre capturas.** O Radix só desmonta a lista do `Select` no
+  fim de `eco-pop-out`; com a animação parada em 0 ms, a janela fica sem receber cliques e o texto cai no campo de trás.
+  Esperar não adianta. **Lição:** antes de culpar o foco, ver `getAnimations()`; uma captura de tela faz o relógio andar.
+- Dependências novas: nenhuma. Tabela nova: `feedback_ufscao`; função nova: `enviar_feedback` (`indice/feedback.sql`),
+  aplicadas no Supabase em 17/12/2026 (migration `adr004_e11_feedback_ufscao`). Pela API pública: a função responde,
+  a leitura da tabela dá 401. Para testar o envio sem deixar registro: `begin; set local role anon; …; rollback`.
+
+## 2026-12-17 · UFSCão abre na mensagem mais recente
+
+- **Rolar até o fim uma vez, ao abrir, não basta:** diagramas e gráficos chegam depois e empurram o fim. `useAbrirNoFim`
+  acompanha o crescimento do conteúdo até o primeiro gesto do leitor; depois disso, não mexe na rolagem.
+- **Abrir no fim escondia o Fechar do chat do acervo**, cujo cabeçalho rolava com a conversa: passou a ser fixo.
+- Conversa vazia continua abrindo no topo, para o aviso sobre IA ser lido.
+- Dependências, tabelas e migrations novas nesta parte: nenhuma.

@@ -24,13 +24,13 @@ export function BotaoPanoramaUfsc({ compacto = false, className, desabilitado = 
   // Controlada porque abrir um item do panorama navega para a análise: sem fechar,
   // o diálogo ficaria por cima do que o usuário acabou de pedir para ver.
   const [aberta, setAberta] = useState(false);
-  return <Janela aberta={aberta} onOpenChange={setAberta} titulo="Panorama UFSC" descricao="O acervo inteiro em números e os programas de pós-graduação reconhecidos pela CAPES — independentes das coleções da sua análise." larga
-    trigger={<button type="button" className={className ?? 'btn min-h-11'} disabled={desabilitado} aria-label="Abrir Panorama UFSC" title="Panorama UFSC"
+  return <Janela aberta={aberta} onOpenChange={setAberta} titulo="Panorama UFSC completo" descricao="O acervo inteiro em números e os programas de pós-graduação reconhecidos pela CAPES — independentes das coleções da sua análise." larga
+    trigger={<button type="button" className={className ?? 'btn min-h-11'} disabled={desabilitado} aria-label="Abrir Panorama UFSC completo" title="Panorama UFSC completo"
       onPointerEnter={PANORAMA.precarregar} onFocus={PANORAMA.precarregar}>
-      <Landmark size={className ? 14 : 18} className="shrink-0" aria-hidden />{compacto ? <span className="eco-menu-rotulo">Panorama UFSC</span> : <span className="eco-chip-rotulo">Panorama UFSC</span>}
+      <Landmark size={className ? 14 : 18} className="shrink-0" aria-hidden />{compacto ? <span className="eco-menu-rotulo">Panorama UFSC completo</span> : <span className="eco-chip-rotulo">Panorama UFSC completo</span>}
     </button>}>
-    <LimiteDeErro rotulo="o Panorama UFSC" aoTentarDeNovo={PANORAMA.renovar}>
-      <Suspense fallback={<p role="status" className="text-sm text-slate-400">Abrindo o Panorama UFSC…</p>}>
+    <LimiteDeErro rotulo="o Panorama UFSC completo" aoTentarDeNovo={PANORAMA.renovar}>
+      <Suspense fallback={<p role="status" className="text-sm text-slate-400">Abrindo o Panorama UFSC completo…</p>}>
         <PANORAMA.Componente aoNavegar={() => setAberta(false)} />
       </Suspense>
     </LimiteDeErro>

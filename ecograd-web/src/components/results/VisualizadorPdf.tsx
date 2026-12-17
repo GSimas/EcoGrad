@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAbaAtiva } from '@/components/layout/TrilhoDeAbas';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ExternalLink, FileText, X } from 'lucide-react';
-import { pdfsDoTrabalho, podeEmbutirPdf, tamanhoLegivel, type PdfDoTrabalho } from '@/lib/pdf';
+import { Download, ExternalLink, FileText, X } from 'lucide-react';
+import { enderecoDeDownload, pdfsDoTrabalho, podeEmbutirPdf, tamanhoLegivel, type PdfDoTrabalho } from '@/lib/pdf';
 import type { Documento } from '@/types';
 
 const combinaMedia = (consulta: string) =>
@@ -12,7 +12,9 @@ const combinaMedia = (consulta: string) =>
  * Abre o PDF do trabalho sem sair do Sabemos.
  *
  * O arquivo vem do repositório da UFSC, direto para o navegador de quem lê:
- * nada é baixado, copiado ou reservido aqui. Quando o item tem mais de um PDF,
+ * nada é copiado ou guardado aqui. O único caminho que passa pelo Sabemos é o
+ * "Baixar PDF": o repositório não deixa outro site pedir o download, e a função
+ * `pdf-download` repassa o arquivo em fluxo, sem guardar. Quando o item tem mais de um PDF,
  * a escolha é de quem lê — o metadado não diz qual é o trabalho e qual é a ata
  * de defesa ou a prancha.
  */
@@ -61,6 +63,19 @@ export function VerPdf({ doc, compacto = false }: { doc: Documento; compacto?: b
                 o acesso, quando restrito, continua sendo decidido lá.
               </Dialog.Description>
             </div>
+            {/* O repositório só exibe PDFs de até 8 MB e não deixa outro site pedir o download: o botão passa pela
+                função `pdf-download`, que repassa o arquivo com a ordem de baixar (pedido do dono). No celular,
+                só o ícone, para o título ainda caber. */}
+            <a
+              className="btn min-h-11 min-w-11 shrink-0 text-eco-accent"
+              href={enderecoDeDownload(atual.url)}
+              download={atual.arquivo.n}
+              aria-label={`Baixar PDF${atual.arquivo.b ? ` · ${tamanhoLegivel(atual.arquivo.b)}` : ''}`}
+              title={`Baixar ${atual.arquivo.n}`}
+            >
+              <Download size={15} aria-hidden className="inline-block shrink-0 align-text-bottom sm:mr-1.5" />
+              <span className="hidden sm:inline">Baixar PDF</span>
+            </a>
             <a
               className="btn min-h-11 shrink-0 text-eco-accent"
               href={atual.url}

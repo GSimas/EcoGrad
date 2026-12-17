@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { markdownParaHtml } from '@/lib/markdown';
-import { semMarcas } from '@/lib/mencoes';
-
-/** O texto corrido de uma resposta em markdown, como o leitor de tela deve ouvi-la. */
-function textoDoMarkdown(markdown: string): string {
-  const doc = new DOMParser().parseFromString(markdownParaHtml(semMarcas(markdown)), 'text/html');
-  return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
-}
+import { textoDoMarkdown } from '@/lib/texto-falado';
 
 /**
  * Anuncia a leitores de tela a resposta do UFSCão quando ela termina de chegar,
@@ -19,16 +12,18 @@ function textoDoMarkdown(markdown: string): string {
  * não ocupa espaço nem desloca nada na tela.
  */
 export function AnuncioDeResposta({ total, ultima }: {
-  /** Quantas respostas a conversa tem: o anúncio só acontece quando cresce. */
+  /** Quantas respostas a conversa tem: o anúncio acontece quando cresce ou quando a última é refeita. */
   total: number;
   /** A resposta mais recente, em markdown. */
   ultima?: string;
 }) {
   const [texto, setTexto] = useState('');
-  const anterior = useRef(total);
+  const anterior = useRef({ total, ultima });
   useEffect(() => {
-    if (total > anterior.current && ultima) setTexto(`Resposta do UFSCão: ${textoDoMarkdown(ultima)}`);
-    anterior.current = total;
+    const de = anterior.current;
+    // Cresceu, ou a última resposta foi refeita no lugar.
+    if (ultima && (total > de.total || (total === de.total && !!de.ultima && ultima !== de.ultima))) setTexto(`Resposta do UFSCão: ${textoDoMarkdown(ultima)}`);
+    anterior.current = { total, ultima };
   }, [total, ultima]);
   return <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{texto}</div>;
 }

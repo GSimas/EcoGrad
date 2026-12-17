@@ -15,6 +15,7 @@ import geminiOntology from '../netlify/functions/gemini-ontology';
 import geminiSynthesize from '../netlify/functions/gemini-synthesize';
 import iaCortesia from '../netlify/functions/ia-cortesia';
 import neo4jQuery from '../netlify/functions/neo4j-query';
+import pdfDownload from '../netlify/functions/pdf-download';
 import { usarLojaDaCortesia } from '../netlify/functions/lib/cota-cortesia';
 import type { CotaCortesia } from './cota';
 
@@ -34,6 +35,7 @@ const FUNCOES: Record<string, Funcao> = {
   'gemini-synthesize': geminiSynthesize,
   'ia-cortesia': iaCortesia as unknown as Funcao,
   'neo4j-query': neo4jQuery,
+  'pdf-download': pdfDownload,
 };
 
 const ROTA = /^\/(?:api|\.netlify\/functions)\/([a-z0-9-]+)\/?$/;

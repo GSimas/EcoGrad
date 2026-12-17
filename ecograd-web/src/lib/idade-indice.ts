@@ -15,8 +15,18 @@ const LOTE = /^coletas\/.+\.json\.gz$/;
  * pares `nome:sha256` de cada lote, na ordem de aplicação (a do nome). Sem lote
  * nenhum, é o sha da string vazia — e não um caso especial, para que um índice
  * antigo e um acervo sem coleta comparem igual.
+ *
+ * Guardado por objeto: quem reaproveita o mesmo `files` (a produção da CAPES, a
+ * cada página) calcula uma vez só.
  */
-export async function shaDosLotes(files: Record<string, string>): Promise<string> {
+export function shaDosLotes(files: Record<string, string>): Promise<string> {
+  let sha = calculados.get(files);
+  if (!sha) { sha = calcularShaDosLotes(files); calculados.set(files, sha); }
+  return sha;
+}
+const calculados = new WeakMap<Record<string, string>, Promise<string>>();
+
+async function calcularShaDosLotes(files: Record<string, string>): Promise<string> {
   const texto = Object.keys(files).filter((n) => LOTE.test(n)).sort()
     .map((n) => `${n.slice('coletas/'.length)}:${files[n]}`).join('\n');
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));

@@ -13,7 +13,7 @@
 [data-barra="visivel"] { --barra-cor: rgb(var(--eco-accent) / .6); transition-duration: var(--motion-fast); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb { border-radius: 9999px; background: var(--barra-cor); }
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--eco-accent)); }
 

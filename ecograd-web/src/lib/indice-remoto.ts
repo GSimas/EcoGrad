@@ -24,7 +24,8 @@
  * indisponibilidade para a resposta declarar em vez de silenciar.
  *
  * A chave é a publicável (`anon`), pública por desenho: o RLS é somente leitura
- * e não existe tabela de escrita alcançável. Ela não é segredo, e por isso vai
+ * e não existe tabela de escrita alcançável (o feedback do UFSCão entra só pela
+ * função `enviar_feedback`, que grava e não lê). Ela não é segredo, e por isso vai
  * em `VITE_`, ao contrário da `service_role`, que só existe na carga.
  */
 

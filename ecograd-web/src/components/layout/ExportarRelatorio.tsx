@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, FileDown, Square } from 'lucide-react';
 import { Janela } from './Janela';
 import { Aviso } from '@/components/ui/primitives';
@@ -48,9 +48,14 @@ function Item({ marcado, onToggle, titulo, descricao }: { marcado: boolean; onTo
  * registros completos da análise, com resumo e palavras-chave no formato da
  * base de origem. Sem gráfico a desenhar, ele sai quase instantâneo.
  */
-/** `gatilho`: outro botão para abrir a janela (o cartão da aba Configurações). */
-export function ExportarRelatorio({ compacto = false, gatilho }: { compacto?: boolean; gatilho?: ReactNode }) {
-  const [aberta, setAberta] = useState(false);
+/**
+ * `gatilho`: outro botão para abrir a janela (o cartão da aba Configurações).
+ * `abertaDeInicio`: monta já aberta, quando o código chegou no primeiro clique (`JanelaAdiada`).
+ */
+export function ExportarRelatorio({ compacto = false, gatilho, abertaDeInicio = false }: { compacto?: boolean; gatilho?: ReactNode; abertaDeInicio?: boolean }) {
+  const [aberta, setAberta] = useState(abertaDeInicio);
+  // Aberta de início, não passa pelo `onOpenChange` que adianta o montador do relatório.
+  useEffect(() => { if (abertaDeInicio) void montador(); }, [abertaDeInicio]);
   const [salvo, setSalvo] = useSessionField<SelecaoRelatorio>('relatorio.selecao', selecaoInicial());
   const selecao = useMemo(() => selecaoValida(salvo), [salvo]);
   const [progresso, setProgresso] = useState<ProgressoRelatorio | null>(null);

@@ -1,28 +1,17 @@
 /**
  * Produção declarada à CAPES na página da coleção (ADR 007, etapa 4).
  *
- * A coleção chega ao programa pela **ligação pelas teses** (docs/VINCULOS-CAPES.md): as linhas que
- * quem conferiu marcou `aceitar` na planilha de `npm run capes:programas`, gravadas em
- * `src/data/programas-pelas-teses.json`. Não é o vínculo documentado da ficha e não traz nota.
+ * A coleção chega ao programa pela **ligação pelas teses** (`programas-capes.ts`).
  *
  * Um programa chega a 4 mil obras: `producao_do_programa` devolve os totais e uma página de 20 por vez,
  * já filtrada pelo tipo.
  */
-import ligacoes from '../data/programas-pelas-teses.json';
 import { chamarProducao, obraValida, TIPOS_OBRA, type Consulta, type ObraDaTese, type TipoObra } from './producao-tese';
 import type { ConfigIndice } from './recorte-remoto';
 
-export const POR_PAGINA = 20;
+export { programasDasColecoes, type LigacaoPelasTeses, type ProgramaDasColecoes } from './programas-capes';
 
-export interface LigacaoPelasTeses {
-  colecao: string;
-  codigo: string;
-  nomeCapes: string | null;
-  /** Teses da coleção ligadas a teses do catálogo da CAPES, e quantas há na coleção. */
-  tesesLigadas: number;
-  registros: number;
-  anos: [number, number] | null;
-}
+export const POR_PAGINA = 20;
 
 export interface PaginaDoPrograma {
   nome: string | null;
@@ -32,20 +21,6 @@ export interface PaginaDoPrograma {
   anos: [number, number] | null;
   porTipo: Array<readonly [TipoObra, number]>;
   obras: ObraDaTese[];
-}
-
-/** Um programa, as coleções que chegam a ele pelas teses e a evidência de cada uma. */
-export interface ProgramaDasColecoes { codigo: string; nomeCapes: string | null; colecoes: LigacaoPelasTeses[] }
-
-/** Os programas das coleções selecionadas: acervo antigo e novo do mesmo programa aparecem uma vez só. */
-export function programasDasColecoes(colecoes: readonly string[], todas: readonly LigacaoPelasTeses[] = ligacoes as LigacaoPelasTeses[]): ProgramaDasColecoes[] {
-  const porCodigo = new Map<string, ProgramaDasColecoes>();
-  for (const l of todas.filter((x) => colecoes.includes(x.colecao))) {
-    const p = porCodigo.get(l.codigo) ?? { codigo: l.codigo, nomeCapes: l.nomeCapes, colecoes: [] };
-    p.colecoes.push(l);
-    porCodigo.set(l.codigo, p);
-  }
-  return [...porCodigo.values()].sort((a, b) => (a.nomeCapes ?? a.codigo).localeCompare(b.nomeCapes ?? b.codigo));
 }
 
 const inteiro = (v: unknown, minimo = 0): v is number => Number.isSafeInteger(v) && Number(v) >= minimo;
@@ -68,4 +43,38 @@ export function buscarPaginaDoPrograma(
   config: ConfigIndice, codigo: string, tipo: TipoObra | null, pagina: number, files: Record<string, string> | undefined, signal?: AbortSignal,
 ): Promise<Consulta<PaginaDoPrograma>> {
   return chamarProducao(config, 'producao_do_programa', { codigo, tipo, pagina }, files, paginaValida, signal);
+}
+
+/** Produção das pessoas do recorte: a mesma página, e os nomes do RI que a ponte das pessoas achou. */
+export interface PaginaDasPessoas extends PaginaDoPrograma {
+  pessoas: string[];
+}
+
+export function paginaDasPessoasValida(corpo: unknown): PaginaDasPessoas | null {
+  const base = paginaValida(corpo);
+  const pessoas = (corpo as { pessoas?: unknown } | null)?.pessoas;
+  if (!base || !Array.isArray(pessoas) || !pessoas.every((p) => typeof p === 'string' && p.trim())) return null;
+  return { ...base, pessoas: pessoas as string[] };
+}
+
+/** Até 50 nomes do RI, com as grafias fundidas: o banco não aceita mais. */
+export const MAX_NOMES_PESSOAS = 50;
+
+/** Uma página da produção em que alguma das pessoas é autora. Nunca lança, a não ser que `signal` aborte. */
+export function buscarPaginaDasPessoas(
+  config: ConfigIndice, nomes: readonly string[], tipo: TipoObra | null, pagina: number, files: Record<string, string> | undefined, signal?: AbortSignal,
+): Promise<Consulta<PaginaDasPessoas>> {
+  return chamarProducao(config, 'producao_das_pessoas', { nomes: nomes.slice(0, MAX_NOMES_PESSOAS), tipo, pagina }, files, paginaDasPessoasValida, signal);
+}
+
+/** Quantas páginas de `POR_PAGINA` cabem `filtradas` obras; ao menos uma. */
+export const paginasDe = (filtradas: number) => Math.max(1, Math.ceil(filtradas / POR_PAGINA));
+
+/** "Obras 21 a 40 de 3.645 · página 2 de 183": onde a lista está, para os olhos e para o leitor de tela. */
+export function faixaDaPagina(pagina: number, filtradas: number): string {
+  const n = (x: number) => x.toLocaleString('pt-BR');
+  const primeira = pagina * POR_PAGINA + 1;
+  const ultima = Math.min(filtradas, (pagina + 1) * POR_PAGINA);
+  const obras = primeira === ultima ? `Obra ${n(primeira)}` : `Obras ${n(primeira)} a ${n(ultima)}`;
+  return `${obras} de ${n(filtradas)} · página ${n(pagina + 1)} de ${n(paginasDe(filtradas))}`;
 }

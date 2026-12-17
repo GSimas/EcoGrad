@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { ChartColumn, FileText, GraduationCap, Handshake, Radius, School, Sprout, Target, Trophy, User, Waypoints } from 'lucide-react';
+import { IconeOrientador } from '@/components/ui/IconeOrientador';
 import { AnalisesOcultas, Aviso, Card, Chip, Dica, Expander } from '@/components/ui/primitives';
 import { temLigacaoRadial } from '@/lib/rede-radial';
 import { calcularGenealogia, calcularTopologia, topologiaSemSinal } from '@/lib/destaques';
@@ -161,7 +162,7 @@ export function Destaques({ docs, snaGlobal, contagens, conjuntos, niveis, statu
                     {genealogia.formadores.map(([f, formados]) => (
                       <li key={f} className="space-y-1.5">
                         <Chip tipo="Orientador" onClick={() => navegarPara('Orientador', f)}>
-                          <GraduationCap size={14} aria-hidden /> {f}
+                          <IconeOrientador size={14} aria-hidden /> {f}
                         </Chip>
                         <div className="flex flex-wrap items-center gap-1.5 border-l border-eco-border pl-3">
                           <span className="text-xs text-slate-400">Formou {formados.length === 1 ? 'o orientador' : `${formados.length} orientadores`}:</span>

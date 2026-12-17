@@ -21,7 +21,12 @@ export const TIPOS_OBRA = ['artigo', 'anais', 'livro', 'capitulo'] as const;
 export type TipoObra = typeof TIPOS_OBRA[number];
 
 export interface ProgramaDeclarante { codigo: string; nome: string | null; ano: number }
-export interface AutorDeclarado { nome: string; tipo: string }
+/**
+ * Um autor como a CAPES publicou. `sabemos` é o nome da pessoa no RI, quando a ponte das pessoas a liga pelo
+ * código da CAPES e pelas teses (`ponte_pessoa_ri`): o nome então abre a pessoa no Sabemos. Banco de antes da
+ * ponte não manda o campo.
+ */
+export interface AutorDeclarado { nome: string; tipo: string; sabemos?: string | null }
 export interface ObraDaTese {
   id: string;
   tipo: TipoObra;
@@ -65,7 +70,7 @@ export function obraValida(o: unknown): o is ObraDaTese {
     || !ano(x.ano) || typeof x.glosada !== 'boolean' || !Number.isSafeInteger(x.declaracoes) || Number(x.declaracoes) < 1
     || !Array.isArray(x.declarada_por) || !x.declarada_por.length || !Array.isArray(x.autores)) return false;
   return x.declarada_por.every((p) => p && texto(p.codigo) && textoOuNulo(p.nome) && ano(p.ano))
-    && x.autores.every((a) => a && texto(a.nome) && typeof a.tipo === 'string');
+    && x.autores.every((a) => a && texto(a.nome) && typeof a.tipo === 'string' && (a.sabemos === undefined || a.sabemos === null || texto(a.sabemos)));
 }
 
 /** A resposta convertida, ou `null` se algo não tem a forma esperada: resultado errado com cara de certo é pior. */
@@ -80,15 +85,33 @@ export function producaoValida(corpo: unknown): ProducaoDaTese | null {
   return c.obras.every(obraValida) ? { teses: c.teses, obras: c.obras } : null;
 }
 
-/** Os hashes que o site publica (`files` do manifesto), a referência de idade do índice; `undefined` se não vierem. */
+/**
+ * Os hashes que o site publica (`files` do manifesto), a referência de idade do índice; `undefined` se não vierem.
+ *
+ * O manifesto tem 70 KB e cada página da produção pedia o seu: agora um pedido serve a todas por
+ * `VALIDADE_MANIFESTO`. Uma falha não fica guardada, e o pedido compartilhado não é abortado por quem
+ * desistiu de esperar: só a espera de cada um.
+ */
 export async function hashesPublicados(signal?: AbortSignal): Promise<Record<string, string> | undefined> {
+  signal?.throwIfAborted();
+  if (!manifesto || Date.now() - manifesto.desde > VALIDADE_MANIFESTO) {
+    const pedido = { desde: Date.now(), files: lerManifesto() };
+    manifesto = pedido;
+    void pedido.files.then((f) => { if (!f && manifesto === pedido) manifesto = undefined; });
+  }
+  if (!signal) return manifesto.files;
+  return Promise.race([manifesto.files, new Promise<never>((_, falhar) => signal.addEventListener('abort', () => falhar(signal.reason), { once: true }))]);
+}
+const VALIDADE_MANIFESTO = 5 * 60_000;
+let manifesto: { desde: number; files: Promise<Record<string, string> | undefined> } | undefined;
+
+async function lerManifesto(): Promise<Record<string, string> | undefined> {
   try {
-    const r = await fetch('/data/manifest.json', { cache: 'no-store', signal });
+    const r = await fetch('/data/manifest.json', { cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE) });
     if (!r.ok) return undefined;
     const { files } = await r.json() as { files?: Record<string, string> };
     return files && typeof files === 'object' ? files : undefined;
   } catch {
-    signal?.throwIfAborted();
     return undefined;
   }
 }
@@ -166,6 +189,9 @@ export const anuncioDoFiltro = (tipo: TipoObra | null, filtradas: number, total:
 export const rotuloMostrarMais = (restantes: number, porVez: number) => restantes === 1 ? 'Mostrar a obra restante'
   : restantes <= porVez ? `Mostrar as ${restantes} obras restantes`
     : `Mostrar mais ${porVez} das ${restantes.toLocaleString('pt-BR')} obras restantes`;
+
+/** O que a dica de cada lista diz sobre os nomes que abrem a pessoa no Sabemos. */
+export const NOTA_AUTORES_NO_SABEMOS = 'Nomes sublinhados abrem a pessoa no Sabemos. A ligação vem do código da pessoa na CAPES e das teses e dissertações do RI ligadas a ela, não da semelhança dos nomes; quem não tem tese ligada aparece sem link.';
 
 /** "CONTABILIDADE (41001010054P2), ano-base 2023": a procedência que toda obra mostra (ADR 007, decisão 7). */
 export const procedencia = (p: ProgramaDeclarante) => `${p.nome ?? 'programa'} (${p.codigo}), ano-base ${p.ano}`;

@@ -157,6 +157,8 @@
   inset: calc(-2 * var(--glass-wall-blur));
   width: calc(100% + 4 * var(--glass-wall-blur)); height: calc(100% + 4 * var(--glass-wall-blur));
   filter: blur(var(--glass-wall-blur));
+  /* Só por transição do CSS. Seguir o dedo no arrasto redesenhava este SVG borrado, de tela
+     cheia, a cada movimento (2026-12-17). */
   transition: opacity var(--motion-slow) var(--ease-standard);
 }
 /* Páginas que escrevem direto no fundo: o papel esmaece. */

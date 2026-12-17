@@ -3,12 +3,7 @@ import { flushSync } from 'react-dom';
 import { ABAS } from '@/lib/navigation';
 import { navigatePage } from '@/services/navigation';
 import { useSabemosStore } from '@/stores/useSabemosStore';
-import { abasFicamCom, abasNoToque, Lance, rolaDeLado, SEM_GESTO, type LadosDasAbas } from '@/lib/gesto-abas';
-/** Distância até decidir se o dedo vai de lado (gesto) ou de pé (rolagem da aba). */
-const DECISAO_PX = 10;
-/** Basta passar desta fração da largura, ou soltar com esta velocidade (px/ms). */
-const FRACAO = 0.25;
-const VELOCIDADE = 0.5;
+import { abasFicamCom, abasNoToque, DECISAO_PX, FRACAO, Lance, rolaDeLado, SEM_GESTO, VELOCIDADE, type LadosDasAbas } from '@/lib/gesto-abas';
 /** Duração do deslizamento (`--trilho-tempo`) mais uma folga, como no trilho. */
 const VOLTA_MS = 680;
 
@@ -24,6 +19,10 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
     let gesto: { id: number; x: number; y: number; t: number; lado: boolean | null; dx: number; abas?: LadosDasAbas; lance: Lance } | null = null;
     let volta = 0;
 
+    // Só o trilho segue o dedo, como nas abas (`Tabs`). O cabeçalho e o papel de parede ficam
+    // com as transições do CSS, que rodam fora do JavaScript: movê-los daqui a cada movimento
+    // do dedo redesenhava a tela inteira (o papel é um SVG borrado) e o arrasto engasgava no
+    // celular (2026-12-17).
     const limpar = () => { el.style.removeProperty('--arrasto'); el.removeAttribute('data-arrastando'); };
     const desistir = () => {
       if (gesto?.lado) {
@@ -68,9 +67,20 @@ export function useGestoDoTrilho(trilho: RefObject<HTMLElement>, indice: number)
       const destino = indice + (dx < 0 ? 1 : -1);
       if (!lado || !(Math.abs(dx) > el.clientWidth * FRACAO || rapido) || destino < 0 || destino >= ABAS.length) { desistir(); return; }
       gesto = null;
-      // A aba nova entra no mesmo quadro em que o arrasto sai: o deslize parte de onde o dedo largou.
-      flushSync(() => navigatePage(ABAS[destino]));
+      // O trilho já aponta para a página nova antes de o React trocar: sai o arrasto e entra o
+      // `--aba` do destino de uma vez, e a transição parte de onde o dedo largou. Trocar primeiro
+      // e limpar depois deixava um estado no meio (página nova com o arrasto antigo e sem
+      // transição) que a barra inferior, ao medir o destaque, obrigava o navegador a calcular:
+      // a página saltava uma largura inteira e só então deslizava para o lugar (2026-12-17).
       limpar();
+      el.style.setProperty('--aba', String(destino));
+      flushSync(() => navigatePage(ABAS[destino]));
+      // A troca não aconteceu (navegação recusada): o trilho volta para a página em que está.
+      if (!el.children[destino]?.hasAttribute('data-atual')) {
+        el.style.setProperty('--aba', String(indice));
+        el.setAttribute('data-movendo', '');
+        volta = window.setTimeout(() => el.removeAttribute('data-movendo'), VOLTA_MS);
+      }
     };
 
     el.addEventListener('pointerdown', apertar);

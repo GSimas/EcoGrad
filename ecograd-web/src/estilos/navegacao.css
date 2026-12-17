@@ -97,6 +97,8 @@
    trilho: herdada, ela descia às quatro páginas e o navegador recalculava o estilo de
    milhares de elementos por quadro, o que travava o arrasto no celular (2026-12-17). */
 @property --arrasto { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* `--aba` muda a cada navegação e pelo mesmo motivo não desce às páginas. */
+@property --aba { syntax: '<number>'; inherits: false; initial-value: 0; }
 .eco-trilho {
   transform: translateX(calc(var(--aba, 0) * -100% + var(--arrasto, 0px)));
   transition: transform var(--trilho-tempo);
@@ -121,6 +123,9 @@
 }
 /* Em repouso só a aba da tela é desenhada; durante o deslize, as do caminho também. */
 .eco-trilho:not([data-movendo], [data-arrastando]) > .eco-aba:not([data-atual]) { visibility: hidden; }
+/* Deslize do clique (`data-movendo="caminho"`, TrilhoDeAbas): só as páginas entre a origem e o
+   destino. A volta de um arrasto desistido usa `data-movendo` vazio e mostra as vizinhas. */
+.eco-trilho[data-movendo="caminho"]:not([data-arrastando]) > .eco-aba:not([data-atual], [data-caminho]) { visibility: hidden; }
 /* No arrasto só as vizinhas aparecem: desenhar as quatro páginas no primeiro quadro do
    gesto era um tranco na largada. */
 .eco-trilho[data-arrastando]:not([data-movendo]) > .eco-aba:not([data-atual], [data-atual] + .eco-aba, :has(+ [data-atual])) { visibility: hidden; }
@@ -142,18 +147,29 @@
 
 :root[data-movimento="reduzido"] :is(.eco-trilho, .eco-barra-destaque) { transition: none; }
 
-/* Cabeçalho das abas, acima do trilho: parado enquanto as páginas deslizam. Na Home
-   se recolhe no tempo do deslize (`0fr` ↔ `1fr`), em vez de sumir de uma vez. */
+/* O cabeçalho fica por cima do trilho, parado enquanto as páginas deslizam, como a lista
+   de abas fica parada enquanto os painéis deslizam. As páginas de análise reservam a altura
+   dele (`--cabecalho-altura`, medida no TrilhoDeAbas), então nada pula de altura. Na Home ele
+   some esmaecendo no tempo do deslize; só opacidade, que o navegador anima sem redesenhar.
+   Ele já entrou deslizando da direita e seguindo o dedo (manhã de 2026-12-17): saiu porque
+   o arrasto engasgava no celular. */
 .eco-cabecalho {
-  display: grid;
-  grid-template-rows: 1fr;
-  flex-shrink: 0;
-  transition: grid-template-rows var(--trilho-tempo), opacity var(--trilho-tempo);
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  transition: opacity var(--trilho-tempo), visibility 0s;
 }
-.eco-cabecalho > * { overflow: hidden; }
-/* Menu do celular aberto ou saindo: o painel passa da altura do cabeçalho e não pode ser cortado. */
-.eco-cabecalho:not([data-recolhido]) > :has(.eco-menu-cabecalho:is([data-aberto], [data-fechando])) { overflow: visible; }
-.eco-cabecalho[data-recolhido] { grid-template-rows: 0fr; opacity: 0; }
+/* Escondido de verdade só depois de esmaecer; até lá não recebe toque (também é `inert`). */
+.eco-cabecalho[data-recolhido] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--trilho-tempo), visibility 0s linear 620ms;
+}
+.eco-aba[data-com-cabecalho] {
+  margin-top: var(--cabecalho-altura, 0px);
+  height: calc(100% - var(--cabecalho-altura, 0px));
+}
 :root[data-movimento="reduzido"] .eco-cabecalho { transition: none; }
 
 /* O `transform` do trilho cria um contexto de empilhamento: um z-index lá dentro não

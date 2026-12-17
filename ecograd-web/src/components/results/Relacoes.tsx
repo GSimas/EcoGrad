@@ -2,10 +2,11 @@ import { useId, useMemo, useState } from 'react';
 import { classeDoTipo } from '@/lib/tipos-cor';
 import { relacionados } from '@/lib/resultados';
 import { useSabemosStore } from '@/stores/useSabemosStore';
-import { ChevronRight, FileText, GraduationCap, Handshake, Layers3, Tag, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
+import { ChevronRight, FileText, Handshake, Layers3, Tag, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
+import { IconeOrientador } from '@/components/ui/IconeOrientador';
 import type { Documento, TipoBusca } from '@/types';
 const ICONE: Record<TipoBusca, LucideIcon> = {
-  Documento: FileText, Pessoa: UsersRound, Autor: UserRound, Orientador: GraduationCap,
+  Documento: FileText, Pessoa: UsersRound, Autor: UserRound, Orientador: IconeOrientador,
   'Co-orientador': Handshake, 'Palavra-chave': Tag, Macrotema: Layers3,
 };
 

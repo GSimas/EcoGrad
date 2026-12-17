@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buscarNoAcervo, colecoesDoItem, colecoesDosItens, dentroDoOrcamento, ORCAMENTO_DOWNLOAD_BYTES, itemDoAcervo, itensDaEntidade, prepararBusca, termoDoAcervo, type IndiceBusca } from '../src/lib/busca-global';
+import { buscarNoAcervo, colecoesDoItem, colecoesDosItens, dentroDoOrcamento, ORCAMENTO_DOWNLOAD_BYTES, itemDoAcervo, itemInteiro, itensDaEntidade, juntarPapeis, pessoaInteira, prepararBusca, termoDoAcervo, type IndiceBusca } from '../src/lib/busca-global';
 import { correspondeBusca, filtrarPorRelevancia } from '../src/lib/utils';
 
 const indice: IndiceBusca = {
@@ -114,4 +114,20 @@ test('vários itens dividem um orçamento só, e a maior coleção de cada um en
   // Com folga, alterna por posição e não repete a coleção comum.
   assert.deepEqual(colecoesDosItens([a, b], 20 * MiB).programas, ['A1', 'B1', 'A2', 'Comum']);
   assert.equal(ORCAMENTO_DOWNLOAD_BYTES, 10 * MiB);
+});
+
+test('a pessoa escolhida traz todos os papéis e todas as coleções, uma linha só', () => {
+  const base: IndiceBusca = { ...indice, itens: [
+    ['Barbi, Ivo', 2, 108, [0]], ['Barbi, Ivo', 1, 2, [1]], ['Barbi, Ivone', 1, 1, [0]], ['Barbi, Ivo', 3, 5, [0, 1]], ['barbi', 4, 1, [0]],
+  ] };
+  const achados = buscarNoAcervo(prepararBusca(base), 'barbi');
+  const juntos = juntarPapeis(achados);
+  assert.deepEqual(juntos.filter((i) => i.tipo === 'Pessoa').map((i) => [i.nome, i.registros]), [['Barbi, Ivo', 115], ['Barbi, Ivone', 1]]);
+  assert.ok(juntos.some((i) => i.tipo === 'Palavra-chave'), 'o que não é pessoa fica');
+  const inteira = itemInteiro(base, itemDoAcervo(base, 'Orientador', 'Barbi, Ivo')!);
+  assert.deepEqual(inteira.papeis, [['Autor', 2], ['Orientador', 108], ['Co-orientador', 5]]);
+  assert.deepEqual(colecoesDoItem(inteira), { programas: ['Mestrado A'], cursosTcc: ['TCC B'], omitidas: 0 });
+  // Grafias unificadas entram juntas, sob o primeiro nome; quem não está entre elas, não.
+  assert.equal(pessoaInteira(achados, ['Barbi, Ivo', 'Barbi, Ivone'])?.registros, 116);
+  assert.equal(pessoaInteira(achados, ['Silva']), null);
 });

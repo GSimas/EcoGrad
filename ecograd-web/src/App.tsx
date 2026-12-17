@@ -3,7 +3,7 @@ import { abaDaPagina, type Aba, type Page } from '@/lib/navigation';
 import { useNavigation } from '@/services/navigation';
 import { useNavigationPosition } from '@/hooks/useNavigationPosition';
 import { SessionStatus } from '@/components/layout/SessionStatus';
-import { Suspense, useDeferredValue, useEffect, type ReactNode } from 'react';
+import { memo, Suspense, useDeferredValue, useEffect, type ReactNode } from 'react';
 import { BarraInferior } from '@/components/layout/BarraInferior';
 import { GuiaDeLeitura, VLibras } from '@/components/layout/Acessibilidade';
 import { CabecalhoDaPagina, ConviteColecao } from '@/components/layout/CabecalhoDaPagina';
@@ -30,6 +30,26 @@ const PAGINAS: Record<Rota, ReturnType<typeof preguicoso<object>>> = {
 };
 const CONSULTOR = preguicoso(() => import('@/components/chat/ConsultorIA').then((m) => m.ConsultorFlutuante));
 const NOMES_PAGINA: Record<Rota, string> = { dashboard: 'o Dashboard', busca: 'o Motor de Busca', avancada: 'a Análise Avançada' };
+
+/**
+ * As páginas ficam montadas no trilho, e o App renderiza a cada navegação (duas vezes: no
+ * clique e quando a página adiada chega). Sem memo, cada troca redesenhava no clique, numa
+ * tarefa só, todas as páginas já visitadas: voltar ao Dashboard com as três de análise
+ * montadas custava 340 ms de React a CPU 4× (2026-12-17). Com as props iguais, o React
+ * pula a página inteira. Os elementos abaixo são constantes pelo mesmo motivo.
+ */
+const Cabecalho = memo(CabecalhoDaPagina);
+const TOPO = <><PainelAtividades /><AtividadesIA /></>;
+const ConteudoDaAba = memo(function ConteudoDaAba({ aba, naoEncontrada, comDados, tour }: {
+  aba: Aba; naoEncontrada: boolean; comDados: boolean; tour: ReturnType<typeof useTourGuiado>;
+}) {
+  if (aba === 'inicio') return naoEncontrada
+    ? <Moldura><UnknownPage /></Moldura>
+    : <LimiteDeErro rotulo="a apresentação"><Apresentacao tour={tour} /></LimiteDeErro>;
+  return <Moldura>
+    {!comDados ? <ConviteColecao rota={aba} /> : <PaginaDeAnalise rota={aba} />}
+  </Moldura>;
+});
 
 export default function App() {
   const paginaPedida = useNavigation((s) => s.page);
@@ -88,14 +108,8 @@ export default function App() {
   const fundo = cristal ? null : <FundoDinamico className="fixed inset-0" veu={false} />;
   const analysisId = useSabemosStore((s) => s.analysisId);
 
-  const conteudo = (a: Aba) => {
-    if (a === 'inicio') return page === 'nao-encontrada'
-      ? <Moldura><UnknownPage /></Moldura>
-      : <LimiteDeErro rotulo="a apresentação"><Apresentacao tour={tour} /></LimiteDeErro>;
-    return <Moldura>
-      {!dadosNaTela ? <ConviteColecao rota={a} /> : <PaginaDeAnalise rota={a} />}
-    </Moldura>;
-  };
+  const naoEncontrada = page === 'nao-encontrada';
+  const conteudo = (a: Aba) => <ConteudoDaAba aba={a} naoEncontrada={naoEncontrada} comDados={dadosNaTela} tour={tour} />;
 
   // `.eco-fundo ~ *` torna relativos os irmãos do fundo e do véu (para ficarem por
   // cima deles). Por isso tudo vai num contêiner, e o véu num seu: a barra inferior
@@ -108,9 +122,10 @@ export default function App() {
     <TrilhoDeAbas atual={aba} montar={abaDaPagina(page)} geracao={analysisId} refAtual={conteudoRef}
       comCabecalho={aba !== 'inicio' || paginaPedida === 'nao-encontrada'}
       cabecalho={<div className="mx-auto w-full max-w-[1400px] px-3 pt-4 sm:px-6 lg:px-8 lg:pt-6">
-        <CabecalhoDaPagina page={aba === 'inicio' ? paginaPedida : aba} aoFazerTour={tour.comecar} />
+        {/* Na Home o cabeçalho fica invisível, já com o do Dashboard: é o que aparece ao sair dela. */}
+        <Cabecalho page={aba !== 'inicio' ? aba : paginaPedida === 'nao-encontrada' ? paginaPedida : 'dashboard'} aoFazerTour={tour.comecar} />
       </div>}
-      topo={<><PainelAtividades /><AtividadesIA /></>} conteudo={conteudo} />
+      topo={TOPO} conteudo={conteudo} />
     <BarraInferior />
     <GuiaDeLeitura />
     <VLibras />

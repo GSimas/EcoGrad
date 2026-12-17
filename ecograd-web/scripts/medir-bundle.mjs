@@ -14,7 +14,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = resolve(raiz, 'dist');
+// `--dist pasta`: outro build (o A/B mede duas pastas sem trocar a `dist/` servida).
+const pastaDist = process.argv.indexOf('--dist');
+const dist = resolve(raiz, pastaDist >= 0 ? process.argv[pastaDist + 1] : 'dist');
 const assets = resolve(dist, 'assets');
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 

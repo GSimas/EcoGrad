@@ -5,6 +5,7 @@ import { GrupoOpcoes } from '@/components/ui/Tabs';
 import { SelectBusca } from '@/components/ui/MultiSelect';
 import { Dossie } from './Dossie';
 import { JUSTIFICATIVA } from './VisaoEntidade';
+import { CarregarDoAcervo } from './CarregarDoAcervo';
 import { CoberturaAnalise } from '@/components/results/CoberturaAnalise';
 import { useDadosDerivados } from '@/hooks/useDadosDerivados';
 import { docsDoTermo } from '@/lib/entities';
@@ -12,7 +13,7 @@ import { resolverDocumento } from '@/lib/resultados';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { useSessionField } from '@/hooks/useSessionField';
 import { CATEGORIAS, ORIGENS, PAPEIS, TODOS, categoriaDe, categoriaPorId, categoriaTem, etiqueta, idPorRotulo, montarCatalogo, opcoesDoCatalogo, rotuloDe, type Categoria } from '@/lib/busca-categorias';
-import type { TipoBusca } from '@/types';
+import { PAPEIS_PESSOA, type TipoBusca } from '@/types';
 
 /** O item que cada aba da busca mostrava; `null` é aba esvaziada de propósito. */
 type Lembrado = { tipo: TipoBusca; termo: string; documento?: unknown } | null;
@@ -145,9 +146,12 @@ export function MotorBusca() {
       </div>
 
 
-      {buscaTermo !== null && docsAlvo.length === 0 && candidatos.length <= 1 && (
+      {buscaTermo !== null && docsAlvo.length === 0 && candidatos.length <= 1 && <>
         <Aviso tipo="aviso">Nenhum documento associado a &quot;{buscaTermo}&quot; nesta base.</Aviso>
-      )}
+        {/* Pessoa que não está na análise (um autor da produção da CAPES, por exemplo): o acervo pode tê-la. */}
+        {(buscaTipo === 'Pessoa' || (PAPEIS_PESSOA as readonly string[]).includes(buscaTipo))
+          && <CarregarDoAcervo tipo={buscaTipo} termo={buscaTermo} registrosNaAnalise={0} />}
+      </>}
 
       {candidatos.length > 1 && <section className="space-y-3" aria-label="Escolher registro do título">
         <h2 className="text-lg font-semibold">Este título aparece em {candidatos.length} registros</h2>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -13,11 +13,16 @@ const FONTES = {
   egc: ['/logos/egc.svg', '/logos/egc.png'],
 } as const;
 
-/** Tenta cada arquivo na ordem; sem nenhum, mostra a reserva (ou nada). */
-function Logo({ fontes, alt, className, reserva = null }: { fontes: readonly string[]; alt: string; className?: string; reserva?: ReactNode }) {
+/**
+ * Tenta cada arquivo na ordem; sem nenhum, mostra a reserva (ou nada). `reflexo`: no
+ * passar do mouse, uma faixa clara atravessa o logo, como no "mos" do título; a faixa é
+ * recortada pelo próprio desenho (máscara com a mesma imagem), e não pela caixa.
+ */
+function Logo({ fontes, alt, className, reserva = null, reflexo = false }: { fontes: readonly string[]; alt: string; className?: string; reserva?: ReactNode; reflexo?: boolean }) {
   const [i, setI] = useState(0);
   if (i >= fontes.length) return <>{reserva}</>;
-  return <img src={fontes[i]} alt={alt} className={className} decoding="async" onError={() => setI((n) => n + 1)} />;
+  const img = <img src={fontes[i]} alt={alt} className={className} decoding="async" onError={() => setI((n) => n + 1)} />;
+  return reflexo ? <span className="eco-logo-reflexo" style={{ '--logo': `url("${fontes[i]}")` } as CSSProperties}>{img}</span> : img;
 }
 
 const UFSC = 'Universidade Federal de Santa Catarina';
@@ -36,13 +41,13 @@ export function AssinaturaInstitucional({ className }: { className?: string }) {
     {/* Cada logo leva ao site da instituição, em nova aba. O nome do link vem do texto
         alternativo da imagem (ou do texto de reserva) mais o aviso da nova aba. */}
     <a href="https://ufsc.br/" target="_blank" rel="noopener noreferrer" title={`${UFSC} (abre em nova aba)`} className="eco-assinatura-item eco-assinatura-link">
-      <Logo fontes={FONTES.ufsc} alt={`UFSC · ${UFSC}`} className="h-12 w-auto shrink-0 object-contain"
+      <Logo reflexo fontes={FONTES.ufsc} alt={`UFSC · ${UFSC}`} className="h-12 w-auto shrink-0 object-contain"
         reserva={<abbr title={UFSC} className="no-underline">UFSC</abbr>} />
       <span className="sr-only"> (abre em nova aba)</span>
     </a>
     <span aria-hidden className="eco-assinatura-divisor" />
     <a href="https://ppgegc.paginas.ufsc.br/" target="_blank" rel="noopener noreferrer" title={`${EGC} (abre em nova aba)`} className="eco-assinatura-item eco-assinatura-link">
-      <Logo fontes={FONTES.egc} alt={`EGC · ${EGC}`} className="h-7 w-auto object-contain"
+      <Logo reflexo fontes={FONTES.egc} alt={`EGC · ${EGC}`} className="h-7 w-auto object-contain"
         reserva={<abbr title={EGC} className="no-underline">EGC</abbr>} />
       <span className="sr-only"> (abre em nova aba)</span>
     </a>

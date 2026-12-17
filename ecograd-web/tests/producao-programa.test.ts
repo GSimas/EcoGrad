@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buscarPaginaDoPrograma, paginaValida, programasDasColecoes, type LigacaoPelasTeses } from '../src/lib/producao-programa';
+import { buscarPaginaDoPrograma, faixaDaPagina, paginasDe, paginaValida, programasDasColecoes, type LigacaoPelasTeses } from '../src/lib/producao-programa';
 import { shaDosLotes } from '../src/lib/idade-indice';
+import { hashesPublicados } from '../src/lib/producao-tese';
 
 const obra = {
   id: 'ce0a6e1713e89cbb', tipo: 'livro', titulo: 'COLETÂNEA', doi: null, veiculo: null, ano: 2023, glosada: false,
@@ -44,5 +45,38 @@ test('pede a função do programa com código, tipo e página, e confere o carim
     assert.equal(r.ok && r.valor.filtradas, 360);
     assert.deepEqual(pedidos, [['https://i/rest/v1/rpc/producao_do_programa', { codigo: '41001010011P1', tipo: 'livro', pagina: 3 }]]);
     assert.deepEqual(await buscarPaginaDoPrograma({ url: 'https://i', chave: 'k' }, 'X', null, 0, undefined), { ok: false, motivo: 'manifesto sem hashes das bases' });
+  } finally { globalThis.fetch = original; }
+});
+
+test('a faixa da página diz que obras estão na lista e em que página', () => {
+  assert.equal(faixaDaPagina(0, 3645), 'Obras 1 a 20 de 3.645 · página 1 de 183');
+  assert.equal(faixaDaPagina(182, 3645), 'Obras 3.641 a 3.645 de 3.645 · página 183 de 183');
+  assert.equal(faixaDaPagina(1, 21), 'Obra 21 de 21 · página 2 de 2');
+  assert.equal(paginasDe(20), 1);
+  assert.equal(paginasDe(0), 1);
+});
+
+test('o hash dos lotes é calculado uma vez por objeto', async () => {
+  const files = { 'coletas/a.json.gz': '1' };
+  assert.equal(shaDosLotes(files), shaDosLotes(files));
+  assert.equal(await shaDosLotes(files), await shaDosLotes({ 'coletas/a.json.gz': '1' }));
+});
+
+test('o manifesto é pedido uma vez para várias páginas, e a falha não fica guardada', async () => {
+  const original = fetch;
+  let pedidos = 0;
+  let responder = (): Response => new Response('', { status: 500 });
+  globalThis.fetch = async () => { pedidos++; return responder(); };
+  try {
+    assert.equal(await hashesPublicados(), undefined);
+    responder = () => Response.json({ files: { x: '1' } });
+    const [a, b] = await Promise.all([hashesPublicados(), hashesPublicados()]);
+    assert.deepEqual(a, { x: '1' });
+    assert.equal(a, b, 'o mesmo objeto, para o hash dos lotes também ser reaproveitado');
+    assert.equal(await hashesPublicados(), a);
+    assert.equal(pedidos, 2, 'um pedido que falhou e um que serviu a três páginas');
+    const parar = new AbortController();
+    parar.abort();
+    await assert.rejects(hashesPublicados(parar.signal));
   } finally { globalThis.fetch = original; }
 });

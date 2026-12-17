@@ -202,6 +202,8 @@ export function lerTesesCapes() {
       const campos = Object.entries({
         id: 'ID_ADD_PRODUCAO_INTELECTUAL', titulo: 'NM_PRODUCAO', discente: 'NM_DISCENTE', ano: 'AN_BASE',
         grau: 'NM_GRAU_ACADEMICO', orientador: 'NM_ORIENTADOR', orientadorId: 'ID_PESSOA_ORIENTADOR', programa: 'CD_PROGRAMA',
+        // Mesmo espaço de códigos dos autores da produção: liga a pessoa ao nome dela no RI (`pessoasDoSabemos`).
+        discenteId: 'ID_PESSOA_DISCENTE',
       }).map(([k, c]) => [k, col(c)]);
       for (const l of linhas) {
         const t = Object.fromEntries(campos.map(([k, i]) => [k, l[i]]));

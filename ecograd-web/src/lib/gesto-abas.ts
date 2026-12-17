@@ -4,6 +4,16 @@
  * as abas moram dentro das páginas; o registro abaixo decide quem fica com ele.
  */
 
+/** Distância até decidir se o dedo vai de lado (gesto) ou de pé (rolagem). */
+export const DECISAO_PX = 10;
+/**
+ * Troca quem passa desta fração da largura, ou solta com esta velocidade (px/ms). Os mesmos
+ * números para páginas e abas: com limites diferentes (0,25 e 0,5 nas páginas), o mesmo
+ * gesto trocava de aba e não trocava de página.
+ */
+export const FRACAO = 0.2;
+export const VELOCIDADE = 0.45;
+
 /** Onde o gesto não começa: quem já arrasta ou rola de lado por conta própria. */
 export const SEM_GESTO = '[data-sem-gesto], canvas, input, textarea, select, [role="slider"], [contenteditable="true"]';
 

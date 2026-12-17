@@ -63,7 +63,7 @@ const PASSOS: readonly PassoTour[] = [
     id: 'indicadores',
     alvo: '[aria-label="Indicadores do recorte"]',
     titulo: 'Os números contam o recorte, não a universidade',
-    texto: 'Cada cartão descreve o que você carregou — role com a roda do mouse ou use as setas para ver todos. Autores, Orientadores e Palavras-chave contam nomes distintos, não pessoas: homônimos viram um nome só e grafias diferentes contam separado. O ⓘ de cada cartão diz exatamente o que entra na conta.',
+    texto: 'Cada cartão descreve o que você carregou, e o gráfico ao lado mostra o mesmo recorte ano a ano. Autores, Orientadores e Palavras-chave contam nomes distintos, não pessoas: homônimos viram um nome só e grafias diferentes contam separado. O ⓘ de cada cartão diz exatamente o que entra na conta.',
   },
   {
     id: 'cobertura',
@@ -129,9 +129,9 @@ const PASSOS: readonly PassoTour[] = [
   },
   {
     id: 'panorama',
-    alvo: '[aria-label="Abrir Panorama UFSC"]',
+    alvo: '[aria-label="Abrir Panorama UFSC completo"]',
     titulo: 'Contexto institucional, à parte',
-    texto: 'O Panorama UFSC reúne duas leituras da universidade: o acervo inteiro em números — registros, coleções, pessoas, cobertura de metadados — e os dados oficiais dos programas na CAPES. Nenhuma das duas entra nos cálculos do seu recorte: elas servem para situar o que você está lendo.',
+    texto: 'O Panorama UFSC completo reúne duas leituras da universidade: o acervo inteiro em números — registros, coleções, pessoas, cobertura de metadados — e os dados oficiais dos programas na CAPES. Nenhuma das duas entra nos cálculos do seu recorte: elas servem para situar o que você está lendo.',
   },
   {
     id: 'relatorio',

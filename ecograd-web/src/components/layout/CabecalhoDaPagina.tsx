@@ -7,14 +7,18 @@ import { useSessionField } from '@/hooks/useSessionField';
 import { useAparencia } from '@/services/aparencia';
 import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
 import { cn } from '@/lib/utils';
-import { TutorialModal } from './TutorialModal';
 import { BotaoPanoramaUfsc } from './BotaoPanoramaUfsc';
 import { RecorteAtivo } from './RecorteAtivo';
 import { Janela } from './Janela';
-import { ConteudoSobre } from './Sobre';
-import { Aparencia } from './Aparencia';
-import { ExportarRelatorio } from './ExportarRelatorio';
+import { JanelaAdiada } from './JanelaAdiada';
+import { preguicoso } from '@/lib/preguicoso';
 import type { Rota } from '@/types';
+
+// As quatro janelas do cabeçalho, cada uma num pedaço próprio, baixado no primeiro uso.
+const SOBRE = preguicoso(() => import('./Sobre').then((m) => m.ConteudoSobre));
+const TUTORIAL = preguicoso(() => import('./TutorialModal').then((m) => m.TutorialModal));
+const EXPORTAR = preguicoso(() => import('./ExportarRelatorio').then((m) => m.ExportarRelatorio));
+const APARENCIA = preguicoso(() => import('./Aparencia').then((m) => m.Aparencia));
 
 /**
  * Botão quadrado do cabeçalho, só com ícone (o nome no `title` e no leitor de tela);
@@ -116,14 +120,22 @@ export function CabecalhoDaPagina({ page, aoFazerTour }: { page: Page; aoFazerTo
       <div id={idMenu} data-aberto={menu || undefined} data-fechando={fechando || undefined}
         className="eco-menu-cabecalho ml-auto flex shrink-0 gap-1 sm:gap-2">
         <BotaoPanoramaUfsc compacto />
-        <Janela larga titulo="Sobre o Sabemos" trigger={botao('Sobre o Sabemos', Info)}><ConteudoSobre /></Janela>
-        <TutorialModal aoFazerTour={aoFazerTour}>{botao('Ajuda e tutorial', CircleHelp)}</TutorialModal>
+        <JanelaAdiada gatilho={botao('Sobre o Sabemos', Info)} carregar={SOBRE.carregar}>
+          {(g) => <Janela larga abertaDeInicio titulo="Sobre o Sabemos" trigger={g}><SOBRE.Componente /></Janela>}
+        </JanelaAdiada>
+        <JanelaAdiada gatilho={botao('Ajuda e tutorial', CircleHelp)} carregar={TUTORIAL.carregar}>
+          {(g) => <TUTORIAL.Componente abertaDeInicio aoFazerTour={aoFazerTour}>{g}</TUTORIAL.Componente>}
+        </JanelaAdiada>
         {dadosCarregados
-          ? <ExportarRelatorio gatilho={botao('Exportações', Download)} />
+          ? <JanelaAdiada gatilho={botao('Exportações', Download)} carregar={EXPORTAR.carregar}>
+            {(g) => <EXPORTAR.Componente abertaDeInicio gatilho={g} />}
+          </JanelaAdiada>
           : <Janela titulo="Exportações" trigger={botao('Exportações', Download)}>
             <p className="info">Escolha coleções na Home para exportar o relatório da análise.</p>
           </Janela>}
-        <Janela titulo="Configurações" trigger={botao('Configurações', Settings)}><Aparencia /></Janela>
+        <JanelaAdiada gatilho={botao('Configurações', Settings)} carregar={APARENCIA.carregar}>
+          {(g) => <Janela abertaDeInicio titulo="Configurações" trigger={g}><APARENCIA.Componente /></Janela>}
+        </JanelaAdiada>
       </div>
     </header>
     {dadosCarregados && <AnaliseAtiva />}

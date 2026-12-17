@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, CircleHelp, RotateCcw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { TutorialModal } from './TutorialModal';
+import { JanelaAdiada } from './JanelaAdiada';
+import { preguicoso } from '@/lib/preguicoso';
 import { Confirmacao } from './Janela';
 import { AvisoIA } from './AvisoIA';
 import { ConviteDoTour, type useTourGuiado } from './TourGuiado';
@@ -9,6 +10,8 @@ import { BuscaGlobal } from './BuscaGlobal';
 import { AssinaturaInstitucional } from './MarcasInstitucionais';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { navigatePage } from '@/services/navigation';
+
+const TUTORIAL = preguicoso(() => import('./TutorialModal').then((m) => m.TutorialModal));
 
 /**
  * `tour`: o do App, montado o tempo todo. A Home sai do trilho quando outra análise
@@ -72,12 +75,13 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
               conjunto título + "?", que é o que o olho compara, e não só o título. */}
           <div className="relative max-sm:pr-7">
             <h1 className="text-6xl leading-[.95] max-sm:!text-[length:min(4.8rem,calc((100cqw-1.75rem)/3.75))] lg:text-7xl"><span className="intro-titulo">Sabe<span className="eco-destaque eco-brilho">mos</span></span></h1>
-            <TutorialModal aoFazerTour={tour.comecar}>
+            <JanelaAdiada carregar={TUTORIAL.carregar} gatilho={
               <button type="button" data-glass disabled={carregando} aria-label="Ajuda e tutorial" title="Ajuda e tutorial"
                 className="absolute left-full top-0 ml-1 flex h-8 w-8 items-center justify-center rounded-full border border-eco-border text-slate-300 transition hover:text-eco-accent disabled:opacity-50 enabled:hover:shadow-[0_0_18px_rgb(var(--eco-accent)/.55)] enabled:focus-visible:shadow-[0_0_18px_rgb(var(--eco-accent)/.55)] max-sm:left-auto max-sm:right-0 max-sm:top-1/2 max-sm:ml-0 max-sm:h-6 max-sm:w-6 max-sm:-translate-y-1/2">
                 <CircleHelp size={16} aria-hidden className="max-sm:h-3.5 max-sm:w-3.5" />
-              </button>
-            </TutorialModal>
+              </button>}>
+              {(g) => <TUTORIAL.Componente abertaDeInicio aoFazerTour={tour.comecar}>{g}</TUTORIAL.Componente>}
+            </JanelaAdiada>
           </div>
           {/* Abaixo do título. No celular, sem o traço à esquerda, para o texto ficar centrado. */}
           <p className="eco-sobretitulo mt-4 max-sm:before:hidden">Ecologia do Conhecimento</p>
@@ -111,7 +115,7 @@ export function Apresentacao({ tour }: { tour: ReturnType<typeof useTourGuiado> 
       <footer className="mt-6 flex justify-center border-t border-eco-border pt-4">
         {/* Numa pílula com o fundo do painel: solto sobre o fundo do Cristal, o texto em
             cor de destaque sumia quando passava por cima do brilho claro. */}
-        <AvisoIA className="flex items-center gap-1.5 rounded-full border border-eco-border bg-eco-panel/85 px-3.5 py-1.5 text-center font-mono text-[.7rem] uppercase tracking-[.1em] text-slate-100 shadow-lg backdrop-blur-md underline-offset-4 transition hover:border-eco-accent/60 hover:underline [&>svg]:text-eco-accent" />
+        <AvisoIA className="flex items-center gap-1.5 rounded-full border border-eco-border bg-eco-panel/85 px-3.5 py-1.5 text-center font-mono text-[.7rem] uppercase tracking-[.1em] text-slate-100 shadow-lg backdrop-blur-md transition hover:border-eco-accent/60 [&>svg]:text-eco-accent" />
       </footer>
     </div>
   );

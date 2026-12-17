@@ -92,6 +92,18 @@ export function markdownParaHtml(markdown: string): string {
   for (let i = 0; i < linhas.length; i++) {
     const t = linhas[i].trim();
 
+    // Cerca de código: o conteúdo sai como foi escrito, sem marcação nenhuma.
+    const cerca = /^(`{3,}|~{3,})/.exec(t);
+    if (cerca) {
+      fecharParagrafo();
+      fecharLista();
+      let fim = i + 1;
+      while (fim < linhas.length && !(linhas[fim].trim().startsWith(cerca[1]) && /^[`~]+$/.test(linhas[fim].trim()))) fim++;
+      saida.push(`<pre><code>${linhas.slice(i + 1, fim).join('\n')}</code></pre>`);
+      i = fim;
+      continue;
+    }
+
     if (t === '') {
       fecharParagrafo();
       fecharLista();
@@ -122,7 +134,24 @@ export function markdownParaHtml(markdown: string): string {
       continue;
     }
 
-    const itemOrdenado = /^\d+[.)]\s+(.*)$/.exec(t);
+    if (/^([-*_])(\s*\1){2,}$/.test(t)) {
+      fecharParagrafo();
+      fecharLista();
+      saida.push('<hr>');
+      continue;
+    }
+
+    if (t.startsWith('&gt;')) {
+      fecharParagrafo();
+      fecharLista();
+      const citadas: string[] = [];
+      for (; i < linhas.length && linhas[i].trim().startsWith('&gt;'); i++) citadas.push(linhas[i].trim().slice(4).trim());
+      i -= 1;
+      saida.push(`<blockquote><p>${inline(citadas.join(' '))}</p></blockquote>`);
+      continue;
+    }
+
+    const itemOrdenado = /^(\d+)[.)]\s+(.*)$/.exec(t);
     const itemLista = /^[-*+]\s+(.*)$/.exec(t);
 
     if (itemOrdenado || itemLista) {
@@ -130,10 +159,12 @@ export function markdownParaHtml(markdown: string): string {
       const tipo = itemOrdenado ? 'ol' : 'ul';
       if (listaAberta !== tipo) {
         fecharLista();
-        saida.push(`<${tipo}>`);
+        // Itens separados por linha em branco são listas diferentes: cada uma segue o número que o texto traz.
+        const inicio = itemOrdenado ? Number(itemOrdenado[1]) : 1;
+        saida.push(inicio > 1 ? `<ol start="${inicio}">` : `<${tipo}>`);
         listaAberta = tipo;
       }
-      saida.push(`<li>${inline((itemOrdenado ?? itemLista)![1])}</li>`);
+      saida.push(`<li>${inline(itemOrdenado ? itemOrdenado[2] : itemLista![1])}</li>`);
       continue;
     }
 

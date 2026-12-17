@@ -63,6 +63,12 @@ test('outra versão, resposta estranha ou índice fora do ar: nunca mostra, semp
   });
 });
 
+test('autor com nome no Sabemos: texto ou nulo; banco de antes da ponte das pessoas não manda o campo', () => {
+  const com = (autores: unknown[]) => producaoValida({ teses: [tese], obras: [{ ...obra, autores }] });
+  assert.ok(com([{ nome: 'ANA SILVA', tipo: 'EGRESSO', sabemos: 'Silva, Ana' }, { nome: 'JOAO', tipo: 'DOCENTE', sabemos: null }, { nome: 'RUI', tipo: '-' }]));
+  for (const errado of ['', '  ', 7, ['Silva, Ana'], {}]) assert.equal(com([{ nome: 'ANA SILVA', tipo: 'EGRESSO', sabemos: errado }]), null, String(errado));
+});
+
 test('tese sem par na ponte é uma resposta válida e vazia', () => {
   assert.deepEqual(producaoValida({ teses: [], obras: [] }), { teses: [], obras: [] });
   assert.equal(producaoValida({ teses: [{ ...tese, conferencia: 'outra' }], obras: [] }), null);

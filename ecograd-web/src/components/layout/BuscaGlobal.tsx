@@ -1,12 +1,12 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Check, Info, Rocket, Search, X } from 'lucide-react';
 import { chaveBusca, cn, termosBusca } from '@/lib/utils';
-import type { ResultadoBusca } from '@/lib/busca-global';
+import { juntarPapeis, type ResultadoBusca } from '@/lib/busca-global';
 import { buscarNoIndice, completarIndiceDeBusca, prepararIndiceDeBusca } from '@/services/indice-busca';
 import { configBuscaRemota } from '@/lib/config-indice';
 import { carregarCobertura, type ColecaoCobertura } from '@/lib/colecoes';
-import { abrirEscolhaDoAcervo, CHAVE_BUSCA_PENDENTE, colecoesDaEscolha, recorteRemotoAtivo } from '@/services/abrir-item';
+import { abrirEscolhaDoAcervo, CHAVE_BUSCA_PENDENTE, colecoesDaEscolha, pessoaNoAcervo, recorteRemotoAtivo } from '@/services/abrir-item';
 import { useSabemosStore } from '@/stores/useSabemosStore';
 import { useNavigation } from '@/services/navigation';
 import { Progresso } from '@/components/ui/primitives';
@@ -28,6 +28,9 @@ const MAX_COLECOES = 8;
 type Opcao =
   | { kind: 'item'; chave: string; nome: string; item: ResultadoBusca }
   | { kind: 'colecao'; chave: string; nome: string; colecao: ColecaoCobertura };
+
+/** "108 registros", e na pessoa também quantos em cada papel. */
+const contagem = (i: ResultadoBusca) => `${plural(i.registros, 'registro', 'registros')}${i.papeis ? ` (${i.papeis.map(([p, n]) => `${p.toLowerCase()} ${NUMERO.format(n)}`).join(', ')})` : ''}`;
 
 const chaveItem = (i: ResultadoBusca) => `item:${i.tipo}:${i.nome}`;
 const chaveColecao = (c: { tipo: string; nome: string }) => `colecao:${c.tipo}:${c.nome}`;
@@ -132,7 +135,8 @@ export function BuscaGlobal() {
       .sort((a, b) => b.total - a.total)
       .slice(0, MAX_COLECOES)
       .map((colecao): Opcao => ({ kind: 'colecao', chave: chaveColecao(colecao), nome: colecao.nome, colecao }));
-    const itens = (achados.data?.itens ?? []).map((item): Opcao => ({ kind: 'item', chave: chaveItem(item), nome: item.nome, item }));
+    // Cada pessoa uma vez, com os papéis somados: escolher alguém carrega tudo dela.
+    const itens = juntarPapeis(achados.data?.itens ?? []).map((item): Opcao => ({ kind: 'item', chave: chaveItem(item), nome: item.nome, item }));
     return [...colecoes, ...itens];
   }, [buscavel, achados.data, cobertura.data, chavesColecoes, consulta]);
 
@@ -147,10 +151,26 @@ export function BuscaGlobal() {
     setEscolhidos((atual) => atual.some((e) => e.chave === o.chave) ? atual.filter((e) => e.chave !== o.chave) : [...atual, o]);
   };
 
+  const grupos = usePessoas((s) => s.grupos);
+  // Cada pessoa escolhida, com todos os papéis e coleções dela no acervo inteiro. Se a consulta falhar,
+  // vale o que a lista trouxe.
+  const pessoas = useMemo(() => escolhidos.flatMap((e) => e.kind === 'item' && ehPessoa(e.item.tipo) ? [e.item.nome] : []), [escolhidos]);
+  const inteiras = useQueries({
+    queries: pessoas.map((nome) => ({
+      queryKey: ['pessoa-no-acervo', nome, grupoDe(grupos, nome)?.grafias ?? []],
+      queryFn: ({ signal }: { signal: AbortSignal }) => pessoaNoAcervo(nome, signal),
+      staleTime: Infinity,
+      retry: 1,
+    })),
+    combine: (r) => ({ itens: r.map((x) => x.data ?? null), pendente: r.some((x) => x.isPending) }),
+  });
+  const itemCompleto = useCallback((i: ResultadoBusca) => inteiras.itens[pessoas.indexOf(i.nome)] ?? i, [inteiras, pessoas]);
+  /** O item como será carregado: a pessoa, inteira; o resto, como veio na lista. */
+  const itemDe = (e: Opcao & { kind: 'item' }) => ehPessoa(e.item.tipo) ? itemCompleto(e.item) : e.item;
   const escolha = useMemo(() => ({
-    itens: escolhidos.flatMap((e) => e.kind === 'item' ? [e.item] : []),
+    itens: escolhidos.flatMap((e) => e.kind === 'item' ? [ehPessoa(e.item.tipo) ? itemCompleto(e.item) : e.item] : []),
     colecoes: escolhidos.flatMap((e) => e.kind === 'colecao' ? [{ nome: e.colecao.nome, catalogo: e.colecao.tipo }] : []),
-  }), [escolhidos]);
+  }), [escolhidos, itemCompleto]);
   // Sempre todas as coleções em que os itens aparecem: a análise bate com os números da busca.
   const previa = useMemo(() => colecoesDaEscolha(escolha), [escolha]);
   const totalColecoes = previa.programas.length + previa.cursosTcc.length;
@@ -170,7 +190,6 @@ export function BuscaGlobal() {
     () => escolhidos.flatMap((e) => e.kind === 'item' && ehPessoa(e.item.tipo) ? [{ nome: e.item.nome, tipo: e.item.tipo, registros: e.item.registros }] : []),
     [escolhidos],
   );
-  const grupos = usePessoas((s) => s.grupos);
   /** O nome canônico para o qual esta grafia já aponta, quando houver fusão salva. */
   const fundidoEm = (e: Opcao) => {
     if (e.kind !== 'item' || !ehPessoa(e.item.tipo)) return null;
@@ -267,8 +286,8 @@ export function BuscaGlobal() {
                         <details><summary className="min-h-11 cursor-pointer py-3 text-sm text-eco-accent">Conferir metadados de {e.nome}</summary><DetalhesCobertura c={e.colecao} /></details>
                       </> : (<>
                         <p className="mt-1 text-sm text-slate-200">
-                          {plural(e.item.registros, 'registro', 'registros')} · aparece em {plural(e.item.colecoes.length, 'coleção', 'coleções')}
-                          {e.item.colecoes.length === 1 && `: ${e.item.colecoes[0].nome}`}
+                          {contagem(itemDe(e))} · aparece em {plural(itemDe(e).colecoes.length, 'coleção', 'coleções')}
+                          {itemDe(e).colecoes.length === 1 && `: ${itemDe(e).colecoes[0].nome}`}
                         </p>
                         {fundidoEm(e) && <p className="mt-1 text-xs text-eco-accent">Unificado em “{fundidoEm(e)}”: os trabalhos das duas grafias entram juntos.</p>}
                       </>)}
@@ -331,7 +350,7 @@ export function BuscaGlobal() {
           </div>
 
           <button type="button" className="btn btn-primary min-h-11 shrink-0 px-3 sm:px-4" onClick={carregar}
-            disabled={totalColecoes === 0 || carregando}
+            disabled={totalColecoes === 0 || carregando || inteiras.pendente}
             aria-label={remoto ? `Carregar o recorte de ${plural(colecoesAlvo, 'coleção', 'coleções')}` : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}
             title={totalColecoes === 0 ? 'Selecione um item ou uma coleção para carregar' : remoto ? `Carregar o recorte de ${plural(colecoesAlvo, 'coleção', 'coleções')}, pelo índice` : `Carregar ${plural(totalColecoes, 'coleção', 'coleções')}`}>
             <Rocket size={16} className="shrink-0" /> <span className="hidden sm:inline">Carregar</span>
@@ -373,7 +392,7 @@ export function BuscaGlobal() {
                     <span className="block text-xs text-slate-400">
                       {o.kind === 'colecao'
                         ? `${ACERVO[o.colecao.tipo]} · ${resumoCobertura(o.colecao)}`
-                        : `${plural(o.item.registros, 'registro', 'registros')} · ${o.item.colecoes.length === 1 ? o.item.colecoes[0].nome : plural(o.item.colecoes.length, 'coleção', 'coleções')}`}
+                        : `${contagem(o.item)} · ${o.item.colecoes.length === 1 ? o.item.colecoes[0].nome : plural(o.item.colecoes.length, 'coleção', 'coleções')}`}
                     </span>
                   </span>
                 </li>

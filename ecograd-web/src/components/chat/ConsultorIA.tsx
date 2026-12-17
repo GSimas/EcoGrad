@@ -1,16 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { AberturaEmCurso, ConversaHerdada } from '@/components/chat/RespostaDoAcervo';
 import { carregarIndiceBusca } from '@/services/indice-busca';
-import { historicoEnviado, LIMITE_MENSAGEM } from '@/lib/ia-contexto';
+import { historicoEnviado, LIMITE_HISTORICO, LIMITE_HISTORICO_CORTESIA, LIMITE_MENSAGEM, MAX_MENSAGENS } from '@/lib/ia-contexto';
+import { normalizarNivel } from '@/lib/entities';
+import { HABILIDADES } from '@/lib/ufscao-habilidades';
+import { AcoesDaResposta } from './AcoesDaResposta';
+import { Habilidades } from './Habilidades';
+import { TextoDoUFSCao } from './TextoDoUFSCao';
 import { CHAVE_CONVERSA_ACERVO, turnosHerdados } from '@/lib/ufscao-acervo';
 import { baixarArquivo } from '@/lib/utils';
-import { enviarMensagem, interromperConversa, limparConversa } from '@/services/chat';
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { enviarMensagem, interromperConversa, limparConversa, refazerResposta } from '@/services/chat';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { preguicoso } from '@/lib/preguicoso';
 import { LimiteDeErro } from '@/components/ui/LimiteDeErro';
 import { Eraser, Maximize2, Minimize2, Send, Settings, Square, User, X } from 'lucide-react';
 import { Confirmacao } from '@/components/layout/Janela';
-import { MAX_CATALOGO, MAX_DOCENTES } from '@/lib/consultor-prompt';
+import { MAX_CATALOGO, MAX_CATALOGO_CORTESIA, MAX_DOCENTES } from '@/lib/consultor-prompt';
 import { Aviso, Expander } from '@/components/ui/primitives';
 import { AnuncioDeResposta } from '@/components/ui/AnuncioDeResposta';
 import { markdownParaHtml } from '@/lib/markdown';
@@ -20,8 +25,9 @@ import type { Documento, TipoBusca } from '@/types';
 import { useSessionField } from '@/hooks/useSessionField';
 import { useDadosDerivados } from '@/hooks/useDadosDerivados';
 import { ehCortesia, lerConfigIA, provedorPorId, validarConfigIA } from '@/lib/provedores-ia';
-import type { DossieConsultor } from '@/lib/consultor-prompt';
+import type { ContagensDoRecorte, DossieConsultor } from '@/lib/consultor-prompt';
 import { rotuloAnaliseAtiva, useSabemosStore } from '@/stores/useSabemosStore';
+import { useAbrirNoFim } from '@/hooks/useAbrirNoFim';
 import { useAparencia } from '@/services/aparencia';
 import type { SnaGlobal } from '@/types';
 import { JanelaRetratoUFSCao, RetratoUFSCao } from './RetratoUFSCao';
@@ -44,6 +50,27 @@ function topPorMetrica(
     .sort((a, b) => (b[1][metrica] ?? 0) - (a[1][metrica] ?? 0))
     .slice(0, n)
     .map(([nome]) => nome);
+}
+
+/** Contagens do recorte inteiro, para gráfico e tabela não saírem da amostra de títulos. */
+function contagensDoRecorte(docs: readonly Documento[]): ContagensDoRecorte {
+  const anos = new Map<number, Record<string, number>>();
+  const macrotemas = new Map<string, number>(), palavras = new Map<string, number>();
+  const somar = (m: Map<string, number>, k: string) => { if (k) m.set(k, (m.get(k) ?? 0) + 1); };
+  let semAno = 0;
+  for (const d of docs) {
+    if (d.ano === null || !Number.isFinite(d.ano)) semAno += 1;
+    else {
+      const linha = anos.get(d.ano) ?? {};
+      const nivel = normalizarNivel(d.nivel_academico);
+      linha[nivel] = (linha[nivel] ?? 0) + 1;
+      anos.set(d.ano, linha);
+    }
+    somar(macrotemas, d.macrotema);
+    for (const p of new Set(d.palavras_chave)) somar(palavras, p);
+  }
+  const maiores = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
+  return { porAno: [...anos].sort((a, b) => a[0] - b[0]), semAno, porMacrotema: maiores(macrotemas, 30), porPalavra: maiores(palavras, 40) };
 }
 
 /**
@@ -133,10 +160,11 @@ function PainelAcervo({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { onF
   // O cabeçalho é o da própria conversa (retrato, limpar, provedor), com o Fechar junto.
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => { if (focarAoMontar) caixa.current?.focus(); }, [focarAoMontar]);
-  return <div ref={caixa} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 [&>*:first-child]:mt-4 focus:outline-none">
-    <LimiteDeErro rotulo="a conversa com o UFSCão" aoTentarDeNovo={ACERVO.renovar}>
-      <Suspense fallback={<p role="status" className="mt-6 text-sm text-slate-400">Preparando a conversa…</p>}><ACERVO.Componente aoFechar={onFechar} cheia={cheia} aoAlternarCheia={aoAlternarCheia} /></Suspense>
-    </LimiteDeErro>
+  useAbrirNoFim(caixa, true, useSabemosStore((s) => !!(s.ui[CHAVE_CONVERSA_ACERVO] as unknown[] | undefined)?.length));
+  return <div ref={caixa} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 focus:outline-none">
+    <div className="[&>*:first-child]:mt-0"><LimiteDeErro rotulo="a conversa com o UFSCão" aoTentarDeNovo={ACERVO.renovar}>
+      <Suspense fallback={<p role="status" className="py-4 text-sm text-slate-400">Preparando a conversa…</p>}><ACERVO.Componente aoFechar={onFechar} cheia={cheia} aoAlternarCheia={aoAlternarCheia} /></Suspense>
+    </LimiteDeErro></div>
   </div>;
 }
 
@@ -144,7 +172,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
   const { docs } = useDadosDerivados();
   const snaGlobal = useSabemosStore((s) => s.snaGlobal);
   const nomePrograma = useSabemosStore(rotuloAnaliseAtiva);
-  const { mensagens, entrada, streaming, parcial, erro, contexto, tentativa, parciaisAnteriores } = useSabemosStore((s) => s.chat);
+  const { mensagens, entrada, streaming, parcial, modeloParcial, refazendo, erro, contexto, tentativa, parciaisAnteriores } = useSabemosStore((s) => s.chat);
   const analysisId = useSabemosStore((s) => s.analysisId);
   const contextoAnterior = !!contexto && contexto !== analysisId;
   const setEntrada = (entrada: string) => useSabemosStore.getState().setChat({ entrada });
@@ -180,10 +208,11 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
   // a conversa herdada mudou essa conta.
   const herdados = turnosHerdados((useSabemosStore.getState().ui[CHAVE_CONVERSA_ACERVO] as Array<{ pergunta: string; texto: string }> | undefined) ?? []).length;
 
+  useAbrirNoFim(listaRef, !configurando, mensagens.length > 0 || !!parcial);
   // Acompanha a resposta só quando o leitor já está perto do fim da conversa.
   useEffect(() => {
     const el = listaRef.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+    if (el && (mensagens.length || parcial || streaming) && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
   }, [mensagens, parcial, streaming]);
 
   const dossie = useMemo<DossieConsultor>(() => {
@@ -217,7 +246,10 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
         macrotema: d.macrotema,
         conceitos: d.palavras_chave.slice(0, 4),
         url: d.url || undefined,
+        ano: d.ano,
+        nivel: normalizarNivel(d.nivel_academico),
       })),
+      contagens: contagensDoRecorte(docs),
     };
   }, [docs, snaGlobal, nomePrograma]);
 
@@ -226,6 +258,10 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
   const temConversa = mensagens.length > 0 || !!parcial;
   const provedor = config ? provedorPorId(config.provedor).nome : 'o provedor escolhido';
   const enviar = () => enviarMensagem(dossie);
+  /** A pergunta que gerou a resposta `i`. */
+  const perguntaDe = (i: number) => [...mensagens.slice(0, i)].reverse().find((m) => m.role === 'user')?.content ?? '';
+  const votar = (i: number, voto: 'boa' | 'ruim') => useSabemosStore.getState().setChat({ mensagens: useSabemosStore.getState().chat.mensagens.map((m, j) => (j === i ? { ...m, voto } : m)) });
+  const dicaRefazer = ehCortesia(config) ? 'Refazer a resposta (gasta outra pergunta da cortesia)' : 'Refazer a resposta';
 
   return <>
     <header className="flex shrink-0 items-center gap-2 border-b border-eco-border px-4 py-2">
@@ -233,7 +269,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
         <RetratoUFSCao tamanho={32} className="text-eco-accent" />
       </button>
       <div className="min-w-0 flex-1">
-        <h2 className="text-base font-semibold">UFSCão <span className="font-normal text-slate-400">· Consultor de IA</span></h2>
+        <h2 className="text-base font-semibold">UFSCão <span className="font-normal text-slate-400 max-sm:hidden">· Consultor de IA</span></h2>
         <p className="truncate text-xs text-slate-400">{!configurado ? 'Configure seu provedor para começar' : ehCortesia(config) ? 'Cortesia do Sabemos' : `${provedor} · ${config.modelo}`}</p>
       </div>
       {temConversa && !configurando && <button type="button" className="btn h-11 w-11 shrink-0 px-0" aria-label="Limpar conversa" title="Limpar conversa" onClick={() => setLimpando(true)}><Eraser size={18} /></button>}
@@ -250,7 +286,7 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
         </ConfiguracaoIA>
       </div>
     ) : <>
-      <div ref={listaRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={listaRef} className="min-h-0 flex-1 overflow-y-auto p-4"><div className="space-y-3">
         <p className="text-xs text-slate-400">Análise de {nomePrograma}. Sugestões baseadas em um recorte de metadados; confirme títulos, fontes e relações antes de usá-las.</p>
         {/* Transparência de uso de IA (ISO/IEC 42001): quem conversa precisa saber que
             conversa com um modelo, o que ele pode errar e que a decisão continua humana. */}
@@ -261,11 +297,13 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
         </Aviso>
         <Expander titulo="Contexto enviado ao UFSCão">
           <div className="space-y-2 text-sm text-slate-300">
-            <p>Ao enviar, {provedor} recebe até 20 mensagens recentes, incluindo sua pergunta atual, limitadas a 24.000 caracteres. Mensagens mais antigas continuam nesta sessão, mas podem ficar fora da solicitação. A mensagem atual admite até {LIMITE_MENSAGEM} caracteres.</p>
+            <p>Ao enviar, {provedor} recebe até {MAX_MENSAGENS} mensagens recentes, incluindo sua pergunta atual, limitadas a {(ehCortesia(config) ? LIMITE_HISTORICO_CORTESIA : LIMITE_HISTORICO).toLocaleString('pt-BR')} caracteres. Mensagens mais antigas continuam nesta sessão, mas podem ficar fora da solicitação. A mensagem atual admite até {LIMITE_MENSAGEM} caracteres.</p>
             {herdados > 0 && <p>Vão também {herdados === 1 ? 'a última troca' : `as ${herdados} últimas trocas`} da conversa da tela inicial, que respondeu sobre o acervo inteiro — é o que faz a pergunta de seguimento ser entendida aqui. O prompt declara ao modelo que aquelas respostas cobrem outro recorte e que os números e as citações delas não valem para esta.</p>}
-            <p>Catálogo: até {MAX_CATALOGO} trabalhos por pergunta, e não os {docs.length.toLocaleString('pt-BR')} registros carregados. Entram primeiro os que casam com a sua pergunta; o que sobra da cota vira amostra espaçada do restante, para o modelo ainda enxergar o conjunto. De cada um vão título, primeiro autor, orientador, macrotema, até quatro palavras-chave e URL — nunca resumo ou texto integral, notas CAPES, arquivos importados nem rascunhos não enviados.</p>
+            <p>Catálogo: até {ehCortesia(config) ? MAX_CATALOGO_CORTESIA : MAX_CATALOGO} trabalhos por pergunta, e não os {docs.length.toLocaleString('pt-BR')} registros carregados. Entram primeiro os que casam com a sua pergunta; o que sobra da cota vira amostra espaçada do restante, para o modelo ainda enxergar o conjunto. De cada um vão título, ano, tipo, primeiro autor, orientador, macrotema, até quatro palavras-chave e URL — nunca resumo ou texto integral, notas CAPES, arquivos importados nem rascunhos não enviados.</p>
+            <p>Contagens do recorte inteiro: registros por ano e tipo, até 30 macrotemas e 40 palavras-chave mais frequentes. É delas que saem os gráficos e os totais.</p>
             <p>Inclui também perfis de até {MAX_DOCENTES} orientadores, escolhidos pela mesma pergunta entre os {dossie.docentes.length.toLocaleString('pt-BR')} da seleção, mais 10 nomes por grau, 10 por intermediação e 20 conceitos por grau. Centralidade não mede qualidade nem confirma vínculo docente atual. O catálogo pode conter TCCs e registros sobrepostos.</p>
             <p>Próxima solicitação: até {historicoEnviado([...mensagens, ...(parcial ? [{ role: 'assistant' as const, content: `[Resposta parcial interrompida] ${parcial}` }] : []), ...(entrada.trim() ? [{ role: 'user' as const, content: entrada.trim() }] : [])]).length} mensagens. A seleção do catálogo não é aleatória ou representativa.</p>
+            <p>A resposta não tem limite de tempo nem de palavras no Sabemos. Se o provedor parar no teto de saída dele, o pedido continua sozinho até dez vezes, e cada continuação é uma chamada a mais na sua conta.</p>
             <p>A conversa vai direto do navegador para {provedor}, com a sua chave; o Sabemos não recebe nem armazena a solicitação. Repetir não duplica a pergunta e conserva o parcial anterior. Interromper encerra a leitura; o provedor pode concluir uma solicitação já recebida.</p>
           </div>
         </Expander>
@@ -273,18 +311,28 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
         <AberturaEmCurso />
         {contextoAnterior && <Aviso tipo="aviso">Esta conversa pertence a uma análise anterior e foi mantida para consulta. Copie os trechos que desejar antes de iniciar outra conversa.</Aviso>}
         {mensagens.length === 0 && !parcial && (
-          <Aviso>O UFSCão farejou o acervo e está pronto: descreva sua ideia de projeto, pergunte sobre o perfil dos professores ou peça indicações de teses alinhadas com seu interesse de pesquisa.</Aviso>
+          <Aviso>O UFSCão farejou o acervo e está pronto: descreva sua ideia de projeto, pergunte sobre o perfil dos professores ou peça indicações de teses alinhadas com seu interesse de pesquisa. Ele também monta tabelas, gráficos e diagramas: as {HABILIDADES.length} habilidades estão acima do campo de mensagem.</Aviso>
         )}
         {temConversa && !streaming && <div className="flex flex-wrap gap-2">
           <button type="button" className="btn text-xs" onClick={() => baixarArquivo(JSON.stringify({ mensagens, parcial, parciaisAnteriores, contexto }, null, 2), 'sabemos-conversa.json')}>Exportar conversa</button>
         </div>}
         {!!parciaisAnteriores?.length && <Expander titulo="Textos parciais de tentativas anteriores">{parciaisAnteriores.map((texto, i) => <Balao key={i} papel="assistant" conteudo={texto} dic={mencoes} docs={docs} aoAbrirRetrato={abrirRetrato} />)}</Expander>}
-        {mensagens.map((m, i) => <Balao key={i} papel={m.role} conteudo={m.content} dic={m.role === 'assistant' ? mencoes : undefined} docs={docs} aoAbrirRetrato={abrirRetrato} />)}
-        {parcial && <Balao papel="assistant" conteudo={streaming ? `${parcial}▌` : `[Resposta parcial interrompida] ${parcial}`} dic={mencoes} docs={docs} aoAbrirRetrato={abrirRetrato} />}
+        {mensagens.map((m, i) => {
+          if (m.role === 'user') return <Balao key={i} papel="user" conteudo={m.content} docs={docs} />;
+          const nova = streaming && refazendo?.indice === i ? refazendo : undefined;
+          return <Balao key={i} papel="assistant" escrevendo={!!nova?.texto} conteudo={nova?.texto || m.content} dic={mencoes} docs={docs} aoAbrirRetrato={abrirRetrato}>
+            <AcoesDaResposta texto={m.content} pergunta={perguntaDe(i)} tela="analise" modelo={m.modelo} voto={m.voto} aoVotar={(v) => votar(i, v)}
+              aoRefazer={() => void refazerResposta(dossie, i)} dicaRefazer={dicaRefazer} ocupado={streaming || contextoAnterior} refazendo={!!nova} />
+          </Balao>;
+        })}
+        {parcial && <Balao papel="assistant" escrevendo={streaming} conteudo={streaming ? parcial : `[Resposta parcial interrompida] ${parcial}`} dic={mencoes} docs={docs} aoAbrirRetrato={abrirRetrato}>
+          {!streaming && <AcoesDaResposta texto={parcial} pergunta={perguntaDe(mensagens.length)} tela="analise" modelo={modeloParcial}
+            aoRefazer={tentativa ? () => void enviarMensagem(dossie, true) : undefined} dicaRefazer={dicaRefazer} ocupado={contextoAnterior} />}
+        </Balao>}
         {/* O `role="status"` fica no texto, e não no parágrafo inteiro: dentro da
             região viva, o rótulo do botão do retrato seria lido junto da etapa a
             cada troca. O botão continua no fluxo de foco, fora do anúncio. */}
-        {streaming && !parcial && <p className="eco-farejando text-sm text-slate-400">
+        {streaming && !parcial && !refazendo?.texto && <p className="eco-farejando text-sm text-slate-400">
           <button type="button" className="eco-retrato shrink-0 rounded-full" aria-label="Ver o retrato do UFSCão" title="Ver o retrato do UFSCão" onClick={() => setRetrato(true)}>
             <RetratoUFSCao tamanho={22} />
           </button>
@@ -293,9 +341,10 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
         </p>}
         {erro && <Aviso tipo="erro"><p role="status">{erro}</p></Aviso>}
         {tentativa && !streaming && !contextoAnterior && <button type="button" className="btn" onClick={() => void enviarMensagem(dossie, true)}>Repetir última pergunta com o contexto atual</button>}
-      </div>
+      </div></div>
 
       <div className="shrink-0 space-y-1 border-t border-eco-border p-3">
+        <Habilidades pedido="noRecorte" disabled={streaming || contextoAnterior} aoEscolher={(t) => { setEntrada(t); entradaRef.current?.focus(); }} />
         <div className="flex items-end gap-2">
           <textarea
             value={entrada}
@@ -337,15 +386,12 @@ function PainelConsultor({ onFechar, focarAoMontar, cheia, aoAlternarCheia }: { 
  * no Motor de Busca; o clique é ouvido no contêiner porque os botões nascem do
  * HTML já sanitizado, e não de JSX.
  */
-// `memo`: durante o streaming o painel renderiza a cada trecho, e as falas
-// anteriores não mudam — só a última precisa ser refeita.
-const Balao = memo(function Balao({ papel, conteudo, dic, docs, aoAbrirRetrato }: { papel: 'user' | 'assistant'; conteudo: string; dic?: DicionarioMencoes; docs?: readonly Documento[]; aoAbrirRetrato?: () => void }) {
+// Durante o streaming o painel renderiza a cada trecho, mas o texto pronto não é refeito:
+// cada parte de `TextoDoUFSCao` é memorizada.
+function Balao({ papel, conteudo, escrevendo, dic, docs, aoAbrirRetrato, children }: { papel: 'user' | 'assistant'; conteudo: string; escrevendo?: boolean; dic?: DicionarioMencoes; docs?: readonly Documento[]; aoAbrirRetrato?: () => void; children?: ReactNode }) {
   const ehUsuario = papel === 'user';
-  const html = useMemo(() => {
-    const base = markdownParaHtml(conteudo);
-    // Fala do usuário fica como foi escrita; na do UFSCão, `[[ ]]` vira botão mesmo sem dicionário.
-    return ehUsuario ? base : realcarMencoes(base, dic ?? new Map());
-  }, [conteudo, dic, ehUsuario]);
+  // Fala do usuário fica como foi escrita; na do UFSCão, `[[ ]]` vira botão mesmo sem dicionário.
+  const paraHtml = useCallback((t: string) => (ehUsuario ? markdownParaHtml(t) : realcarMencoes(markdownParaHtml(t), dic ?? new Map())), [dic, ehUsuario]);
   const abrirMencao = (e: MouseEvent<HTMLDivElement>) => {
     const alvo = (e.target as HTMLElement).closest<HTMLElement>('[data-mencao]');
     if (!alvo) return;
@@ -364,17 +410,13 @@ const Balao = memo(function Balao({ papel, conteudo, dic, docs, aoAbrirRetrato }
           <RetratoUFSCao tamanho={28} />
         </button>}
       <div
-        className={`markdown min-w-0 flex-1 break-words rounded-xl border border-eco-border px-3 py-2 text-sm ${
+        className={`min-w-0 flex-1 break-words rounded-xl border border-eco-border px-3 py-2 text-sm ${
           ehUsuario ? 'bg-eco-accent/10' : 'bg-eco-panel/70'
         }`}
-        // Só recolhe o clique dos botões de menção, que nascem no HTML e já são
-        // operáveis por teclado; `presentation` diz isso às tecnologias assistivas.
-        role="presentation"
-        onClick={abrirMencao}
-        // O HTML vem de `markdownParaHtml`, que escapa a resposta do modelo antes
-        // de aplicar as marcações — nenhum HTML do modelo é interpretado.
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      >
+        <TextoDoUFSCao texto={conteudo} paraHtml={paraHtml} escrevendo={escrevendo} aoClicar={abrirMencao} />
+        {children}
+      </div>
     </div>
   );
-});
+}

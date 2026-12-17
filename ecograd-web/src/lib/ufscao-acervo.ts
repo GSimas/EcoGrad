@@ -19,6 +19,8 @@ import {
   MAX_CARACTERES_RESUMO, SEM_RELEVANCIA, planejarAprofundamento, sistemaSintese,
   type FonteResumo, type PlanoAprofundamento,
 } from './chat-sintese';
+import { REGRA_HABILIDADES } from './ufscao-habilidades';
+import { textoSemBlocos } from './ufscao-blocos';
 import { PERSONA_UFSCAO, REGRA_MARCAS, REGRAS_DE_SEGURANCA, cercarDadosDoAcervo } from './guardrails';
 import exemplos from './consultas-exemplo.json';
 import { escaparHtml } from './markdown';
@@ -103,8 +105,8 @@ export interface Turno { pergunta: string; plano: Plano | null; resposta: string
 
 const TIPOS: readonly TipoPlano[] = ['dados', 'tema', 'misto', 'conversa', 'fora'];
 /** Linhas do SQL que vão ao modelo na resposta: o resto fica na tela, em "Como apurei". */
-export const MAX_LINHAS_CONTEXTO = 60;
-const MAX_CARACTERES_DADOS = 12000;
+export const MAX_LINHAS_CONTEXTO = 200;
+const MAX_CARACTERES_DADOS = 30000;
 const MAX_CARACTERES_TRECHO = 600;
 const TURNOS_NO_HISTORICO = 3;
 
@@ -125,7 +127,7 @@ function historicoTexto(turnos: readonly Turno[]) {
   const recentes = turnos.slice(-TURNOS_NO_HISTORICO);
   if (!recentes.length) return '';
   return 'CONVERSA ATÉ AQUI (para resolver perguntas de seguimento):\n' + recentes.map((t) =>
-    `- Pergunta: ${t.pergunta}\n  Plano: ${t.plano ? JSON.stringify(t.plano) : 'nenhum'}\n  Resposta (início): ${t.resposta.slice(0, 500).replace(/\s+/g, ' ')}`,
+    `- Pergunta: ${t.pergunta}\n  Plano: ${t.plano ? JSON.stringify(t.plano) : 'nenhum'}\n  Resposta (início): ${t.resposta.slice(0, 1500).replace(/\s+/g, ' ')}`,
   ).join('\n') + '\n\n';
 }
 
@@ -141,6 +143,7 @@ Quando usar cada tipo:
 - "misto": precisa das duas coisas, como a trajetória de uma pessoa E o que se pesquisa num tema. Escreva "sql" e "grupos".
 - Quem orienta, pesquisa ou mais publica SOBRE UM TEMA é "tema", não SQL: o panorama já traz os orientadores com mais obras no tema, apurados sobre todas as obras encontradas no título, resumo e palavras-chave. SQL com palavra-chave exata acha uma fração delas e dá ranking errado.
 - "conversa": cumprimento, agradecimento ou pergunta sobre o próprio UFSCão. Nada a consultar.
+- Pedido de tabela, gráfico, diagrama, comparação, linha do tempo ou mapa de orientação não muda o tipo: quem desenha é a etapa seguinte, e a sua é trazer os dados. Série ou contagem de pessoa e coleção é "dados"; de um assunto, "tema"; quem orientou quem numa coleção ou de uma pessoa é "dados", com orientador, orientando, título e ano por linha. "Faça um gráfico disso" herda a consulta anterior.
 - "fora": fora do acervo (notícia, previsão, conselho pessoal), juízo de qualidade ("melhor tese", "professor mais competente") ou dado pessoal (contato, e-mail, endereço, CPF). Explique em "motivo".
 
 Grupos de sinônimos (tipo "tema" ou "misto"):
@@ -150,7 +153,7 @@ Grupos de sinônimos (tipo "tema" ou "misto"):
 - Prefira poucos grupos: dois conceitos bem escolhidos acham mais do que quatro.
 
 Regras do SQL:
-- Um único SELECT (ou WITH … SELECT) sobre as views do dicionário abaixo, sem ponto e vírgula, com LIMIT de no máximo 50.
+- Um único SELECT (ou WITH … SELECT) sobre as views do dicionário abaixo, sem ponto e vírgula, com LIMIT de no máximo 50, ou 200 quando pedirem a lista ou a tabela completa.
 - Obra (trabalho distinto) e registro (catalogação) são unidades diferentes: para contar trabalhos use count(distinct documento_id) ou as colunas obras_*; nomeie a coluna com a unidade.
 - Pessoa pelo nome, em qualquer ordem: pessoas.nome_tokens @> tokens_de_nome('nome como o usuário escreveu'). Nos outros views, junte por pessoa_id.
 - Palavras-chave (termo) estão em minúsculas e sem acento: compare com sem_acento('...').
@@ -302,9 +305,11 @@ REGRAS DA RESPOSTA
 - Se a pergunta é "fora", recuse com gentileza e explique o que o acervo permite responder.
 
 FORMA
-- Markdown, de 120 a 350 palavras, em tom de conversa: trate quem pergunta por "você" e escreva como quem explica para alguém ao lado, não como relatório. Uma abertura curta e calorosa cabe bem; elogiar a pergunta, não. O essencial vem logo: panorama em poucas linhas e então os destaques da amostra com [n].
+- Markdown, em tom de conversa: trate quem pergunta por "você" e escreva como quem explica para alguém ao lado, não como relatório. Uma abertura curta e calorosa cabe bem; elogiar a pergunta, não. O essencial vem logo: panorama em poucas linhas e então os destaques da amostra com [n].
 ${REGRA_MARCAS}
-- Termine com um próximo passo útil: abrir uma obra citada, refinar por programa ou período, ou perguntar sobre um orientador.`;
+- Termine com um próximo passo útil: abrir uma obra citada, refinar por programa ou período, ou perguntar sobre um orientador.
+
+${REGRA_HABILIDADES}`;
   const contexto = plano.tipo === 'conversa' || plano.tipo === 'fora'
     ? `TIPO: ${plano.tipo}${plano.motivo ? ` — ${plano.motivo}` : ''}. Nenhuma consulta foi feita.`
     : [blocoDados(dados, erroSql), blocoPanorama(panorama, plano, erroPanorama)].filter(Boolean).join('\n\n');
@@ -341,7 +346,7 @@ export function realcarCitacoes(html: string, fontes: readonly Fonte[]): string 
 }
 
 export const citacoesInvalidas = (texto: string, total: number) =>
-  [...new Set([...texto.matchAll(/\[(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\]/g)]
+  [...new Set([...textoSemBlocos(texto).matchAll(/\[(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\]/g)]
     .flatMap((m) => m[1].split(/\s*[,;]\s*/).map(Number)).filter((n) => n < 1 || n > total))];
 
 // ------------------------------------------------- aprofundar (ADR 004, fase C)
@@ -395,14 +400,20 @@ export function obrasLidas(obras: readonly ObraDoIndice[], inicio = 0): ObraLida
 }
 
 /** Lotes e estimativa de volume, mostrados antes de gastar a chave do usuário. */
-export const planejarLeituraDoTema = (obras: readonly ObraLida[]): PlanoAprofundamento<ObraLida> =>
-  planejarAprofundamento(obras);
+export const planejarLeituraDoTema = (obras: readonly ObraLida[]): PlanoAprofundamento<ObraLida> => {
+  const plano = planejarAprofundamento(obras);
+  // Aqui a síntese final não tem limite de palavras: a conta supõe umas 2 mil a mais.
+  return { ...plano, tokensSaida: plano.tokensSaida + 2600 };
+};
 
 /** O que fica guardado na conversa depois de aprofundar: o texto e as fontes, sem os resumos. */
 export interface Aprofundamento {
   texto: string;
   leitura: LeituraDoTema;
   fontes: Fonte[];
+  /** Quem escreveu, e o voto que a resposta recebeu. */
+  modelo?: string;
+  voto?: 'boa' | 'ruim';
 }
 
 export interface LeituraDoTema {
@@ -430,7 +441,8 @@ export function promptReducaoDoTema(
   const sistema = sistemaSintese(
     'as NOTAS dos lotes e as citações que elas já trazem',
     `${cobertura}. São notas, não o texto original: não conte trabalhos nem estime proporções por conta própria — todo número sai do PANORAMA.`,
-  );
+    'português do Brasil, em Markdown com subtítulos, do tamanho que as notas sustentarem, e sem lista de referências no fim (o aplicativo já mostra as fontes)',
+  ) + `\n\n${REGRA_HABILIDADES}`;
   const mensagem = [
     `${historicoTexto(turnos)}PERGUNTA: ${pergunta}`,
     '',

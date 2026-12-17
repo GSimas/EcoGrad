@@ -96,6 +96,8 @@ const TABELAS_PRODUCAO = [
 ];
 /** O complemento do OpenAlex (etapa 5): só entra se a tabela existir, para a carga não quebrar num banco de antes dela. */
 const TABELA_OPENALEX = ['producao_openalex', 'producao_openalex.csv', '(obra_id, openalex_id, via, doi, citacoes, acesso, url_aberta, tem_resumo, retratado, coletado_em)'];
+/** A ponte das pessoas (autor da produção → pessoa no Sabemos): pela mesma regra, só se a tabela existir. */
+const TABELA_PONTE_PESSOA = ['ponte_pessoa_ri', 'ponte_pessoa_ri.csv', '(pessoa_capes, nome_ri, teses)'];
 const INDICES_PRODUCAO = [
   ['producao_obra_titulo_trgm_idx', 'create index producao_obra_titulo_trgm_idx on producao_obra using gin (titulo gin_trgm_ops)'],
 ];
@@ -152,13 +154,15 @@ try {
     console.warn('  busca servida pelo índice não instalada (indice/busca.sql): tabelas da busca puladas.');
   }
 
-  const { rows: [{ producaoInstalada, programaInstalado, openalexInstalado }] } = await cliente.query(
-    "select to_regclass('public.producao_obra') is not null and to_regclass('public.producao_meta') is not null as \"producaoInstalada\", to_regclass('public.producao_programa') is not null as \"programaInstalado\", to_regclass('public.producao_openalex') is not null as \"openalexInstalado\"",
+  const { rows: [{ producaoInstalada, programaInstalado, openalexInstalado, pontePessoaInstalada }] } = await cliente.query(
+    "select to_regclass('public.producao_obra') is not null and to_regclass('public.producao_meta') is not null as \"producaoInstalada\", to_regclass('public.producao_programa') is not null as \"programaInstalado\", to_regclass('public.producao_openalex') is not null as \"openalexInstalado\", to_regclass('public.ponte_pessoa_ri') is not null as \"pontePessoaInstalada\"",
   );
   // O banco tem a produção de antes da etapa 4: sem `producao_programa` o COPY falharia no meio.
   if (producaoInstalada && !programaInstalado) throw new Error('A produção da CAPES está instalada sem producao_programa. Aplique de novo indice/producao.sql.');
   if (producaoInstalada) {
     if (openalexInstalado) TABELAS_PRODUCAO.splice(TABELAS_PRODUCAO.length - 1, 0, TABELA_OPENALEX);
+    if (pontePessoaInstalada) TABELAS_PRODUCAO.splice(TABELAS_PRODUCAO.length - 1, 0, TABELA_PONTE_PESSOA);
+    else console.warn('  ponte das pessoas não instalada (aplique de novo indice/producao.sql): os autores não abrem a pessoa no Sabemos.');
     const faltam = TABELAS_PRODUCAO.filter(([, arquivo]) => !existsSync(join(origem, arquivo)));
     if (faltam.length) throw new Error(`A produção da CAPES está instalada e falta ${faltam.map(([, a]) => a).join(', ')}. Rode antes: npm run indice:producao`);
     TABELAS.splice(TABELAS.length - 1, 0, ...TABELAS_PRODUCAO);

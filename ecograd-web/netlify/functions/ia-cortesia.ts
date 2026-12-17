@@ -8,7 +8,9 @@
  *
  * Custo medido no prompt real: ~9.600 tokens de entrada e ~470 de saída por
  * pergunta, em duas chamadas. Fora do pico da DeepSeek — que no horário de
- * Brasília é madrugada — dá cerca de US$ 0,001 por pergunta.
+ * Brasília é madrugada — dá cerca de US$ 0,001 por pergunta. Medição de quando a
+ * saída parava em 900 tokens: em 17/12/2026 o teto subiu para 8.000 (tabelas,
+ * gráficos e diagramas), e o custo novo ainda não foi medido.
  *
  * Três travas, em camadas diferentes:
  * - cota vitalícia por IP (`cota-cortesia.ts`), que dá justiça;
@@ -28,16 +30,23 @@ import {
 const MODELO = 'deepseek-flash';
 const URL_MODELO = 'https://api.deepseek.com/v1/chat/completions';
 
-/** Uma síntese de 250 palavras não chega perto disso; o teto é contra saída descontrolada. */
-const MAX_TOKENS = 900;
+/**
+ * Teto de saída. A etapa que escreve cabe umas 5 mil palavras, com tabela, gráfico e diagrama (pedido do dono,
+ * 17/12/2026); planejar devolve um JSON curto. O custo por pergunta cresce com o que o modelo escrever, e quem
+ * limita o total do projeto continua sendo `tetoPerguntas`.
+ */
+const MAX_TOKENS = 8000;
+const MAX_TOKENS_PLANO = 1500;
+/** Tempo para a resposta inteira. No Netlify, o limite da plataforma pode cortar antes. */
+const TEMPO_LIMITE = 10 * 60 * 1000;
 /**
  * Folga sobre o maior pedido legítimo. O planejamento manda ~21 mil caracteres
  * (regras, dicionário das 16 views, exemplos); a resposta pode chegar perto de
- * 36 mil no pior caso — guardrails, até 12 mil de linhas de SQL e 20 obras da
- * amostra com trecho. Quem barra aprofundar é a lista de etapas, não este
+ * 60 mil no pior caso — guardrails, habilidades, até 30 mil de linhas de SQL e 20
+ * obras da amostra com trecho. Quem barra aprofundar é a lista de etapas, não este
  * número: aqui ele é só o limite de payload.
  */
-const MAX_CARACTERES = 45000;
+const MAX_CARACTERES = 70000;
 
 /** Abertura de `promptPlanejamento`. Copiada, e `ia-cortesia.test.ts` monta o prompt real e confere. */
 const ABERTURA_PLANEJAMENTO = 'Você planeja como responder perguntas sobre o acervo do Sabemos';
@@ -130,14 +139,14 @@ export default async (req: Request, context: Context): Promise<Response> => {
       body: JSON.stringify({
         model: MODELO,
         stream: true,
-        max_tokens: MAX_TOKENS,
+        max_tokens: pergunta ? MAX_TOKENS : MAX_TOKENS_PLANO,
         temperature: 0.3,
         // O thinking vem ligado por padrão no deepseek-flash, com esforço alto, e
         // o raciocínio é cobrado como saída: desligar é o que mantém a conta de pé.
         thinking: { type: 'disabled' },
         messages: [{ role: 'system', content: sistema }, ...turnos],
       }),
-      signal: AbortSignal.any([req.signal, AbortSignal.timeout(55000)]),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(TEMPO_LIMITE)]),
     });
   } catch {
     return erro('Não foi possível falar com o modelo de cortesia.', 502);

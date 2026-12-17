@@ -1,8 +1,9 @@
 /**
  * O PDF de um trabalho, no repositório da UFSC.
  *
- * O Sabemos não hospeda nem serve arquivo nenhum: o endereço aponta para o
- * repositório, e é o navegador de quem lê que vai buscá-lo lá. O controle de
+ * O Sabemos não hospeda nem guarda arquivo nenhum: o endereço aponta para o
+ * repositório, e é o navegador de quem lê que vai buscá-lo lá. A exceção é o
+ * "Baixar PDF" (`enderecoDeDownload`), que passa em fluxo pela função do Sabemos. O controle de
  * acesso (embargo, restrição) continua sendo do repositório, e a estatística de
  * download também.
  *
@@ -56,6 +57,13 @@ export function urlDoPdf(doc: Documento, arquivo: ArquivoPdf): string | null {
   const sequencia = arquivo.s >= 0 ? `?sequence=${arquivo.s}` : '';
   return `https://${HOST_REPOSITORIO}/bitstream/handle/${handle}/${encodeURIComponent(arquivo.n)}${sequencia}`;
 }
+
+/**
+ * Endereço que baixa o PDF em vez de exibi-lo: a função `pdf-download` do Sabemos, que busca o arquivo no
+ * repositório e o repassa com `Content-Disposition: attachment`. O repositório não manda CORS nem aceita pedir o
+ * download, e o atributo `download` só vale no mesmo domínio.
+ */
+export const enderecoDeDownload = (urlDoPdf: string) => `/api/pdf-download?u=${encodeURIComponent(urlDoPdf)}`;
 
 /** `1,3 MB` — vazio quando o repositório não informou o tamanho. */
 export function tamanhoLegivel(bytes?: number): string {

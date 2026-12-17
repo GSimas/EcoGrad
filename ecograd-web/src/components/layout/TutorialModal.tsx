@@ -34,8 +34,9 @@ const PASSOS: Passo[] = [
 ];
 
 /** Tutorial passo a passo, aberto a partir da tela de apresentação. */
-export function TutorialModal({ children, aoFazerTour }: { children: ReactNode; aoFazerTour?: () => void }) {
-  const [aberto, setAberto] = useState(false);
+/** `abertaDeInicio`: monta já aberto, quando o código chegou no primeiro clique (`JanelaAdiada`). */
+export function TutorialModal({ children, aoFazerTour, abertaDeInicio = false }: { children: ReactNode; aoFazerTour?: () => void; abertaDeInicio?: boolean }) {
+  const [aberto, setAberto] = useState(abertaDeInicio);
   // A aba continua montada no trilho: ao sair da tela, a janela dela fecha.
   const abaAtiva = useAbaAtiva();
   useEffect(() => { if (!abaAtiva) setAberto(false); }, [abaAtiva]);

@@ -38,10 +38,12 @@ export interface LeituraDados<T extends Record<string, unknown> = Record<string,
 }
 export function Tabela<T extends Record<string, unknown>>({
   colunas, linhas, titulo, descricao, contexto, onAbrir, rotuloAbrir, altura = 'max-h-96', vazio = 'Sem dados para exibir.', aninhada = false,
-  notasNaDica: notasNaDicaPedidas, acoes,
+  notasNaDica: notasNaDicaPedidas, acoes, alturaDoCorpo,
 }: LeituraDados<T> & { altura?: string; vazio?: string;
   /** Botões de quem monta a tabela (o seletor gráfico/tabela): o "Baixar dados" sobe para a mesma linha, à direita deles. */
   acoes?: ReactNode;
+  /** Altura fixa (px) de tudo abaixo de `acoes`, que rola por dentro: a tabela ocupa o mesmo lugar do gráfico. */
+  alturaDoCorpo?: number;
   /** Dentro de uma região que já tem este nome — o Grafico. Evita duas regiões homônimas. */
   aninhada?: boolean;
   /** Quem monta a tabela já mostra a descrição e a nota de exportação numa `Dica`. */
@@ -85,8 +87,10 @@ export function Tabela<T extends Record<string, unknown>>({
   const Raiz = aninhada ? 'div' : 'section';
   // Ao lado de "Gráfico" e "Tabela", no celular, só o ícone: com o texto, os três quebravam linha.
   const botaoBaixar = <button type="button" className={cn('btn', acoes && 'max-sm:w-11 max-sm:px-0')} disabled={!filtradas.length} onClick={() => setBaixando(true)} aria-label={`Baixar dados de ${titulo}`} title="Baixar dados"><Download size={16} aria-hidden /> <span className={acoes ? 'max-sm:sr-only' : undefined}>Baixar dados</span></button>;
+  const regiao = { role: 'region', 'aria-label': `Tabela ${titulo}; role para ler todas as colunas`, tabIndex: 0 };
   return <Raiz className="min-w-0 space-y-3" aria-label={aninhada ? undefined : titulo}>
     {acoes && <div className="flex flex-wrap items-center gap-2">{acoes}{botaoBaixar}</div>}
+    <div className={cn('space-y-3', alturaDoCorpo && 'overflow-auto')} style={alturaDoCorpo ? { height: alturaDoCorpo } : undefined} {...(alturaDoCorpo ? regiao : {})}>
     {descricao && !notasNaDica && <p className="text-xs leading-relaxed text-slate-300">{descricao}</p>}
     <div className="flex flex-wrap items-end gap-2">
       <label htmlFor={id} className="min-w-0 flex-1 basis-56 text-sm"><span>Buscar em {titulo}</span><input className="input mt-1" id={id} type="search" value={consulta.busca} onChange={(e) => alterar({ busca: e.target.value })} /></label>
@@ -97,9 +101,9 @@ export function Tabela<T extends Record<string, unknown>>({
       <p className="text-xs text-slate-400" role="status">{filtradas.length} de {linhas.length} linhas · {consulta.coluna ? `${colunas.find((c) => c.chave === consulta.coluna)?.rotulo ?? consulta.coluna}: ${consulta.direcao === 'asc' ? 'crescente' : 'decrescente'}` : 'ordem original'} · {ativos ? `${ativos} ${ativos === 1 ? 'coluna filtrada' : 'colunas filtradas'}` : 'nenhuma coluna filtrada'}.{!notasNaDica && ` ${NOTA_FILTROS}`}</p>
       {dicaPropria && <Dica rotulo={`Como ler: ${titulo}`}>{descricao && <p>{descricao}</p>}<p>{NOTA_FILTROS} {NOTA_EXPORTACAO}</p></Dica>}
     </div>
-    <div className={cn('overflow-auto rounded-lg border border-eco-border', altura)} role="region" aria-label={`Tabela ${titulo}; role para ler todas as colunas`} tabIndex={0}>
+    <div className={cn('rounded-lg border border-eco-border', !alturaDoCorpo && ['overflow-auto', altura])} {...(alturaDoCorpo ? {} : regiao)}>
       <table className="tabela tabela-exploravel">
-        <caption className="p-3 text-left text-sm font-medium">{titulo}</caption>
+        <caption className={alturaDoCorpo ? 'sr-only' : 'p-3 text-left text-sm font-medium'}>{titulo}</caption>
         <thead><tr>{colunas.map((c) => <th key={c.chave} scope="col" aria-sort={consulta.coluna === c.chave ? consulta.direcao === 'asc' ? 'ascending' : 'descending' : 'none'}>
           {/* Ordem no clique do título; o funil abre o menu da própria coluna. */}
           <div className="flex items-center gap-1">
@@ -130,6 +134,7 @@ export function Tabela<T extends Record<string, unknown>>({
       {!filtradas.length && <p className="p-4 text-sm">{linhas.length ? 'Nenhuma linha corresponde à busca e aos filtros de coluna. Restaure a tabela para voltar.' : vazio}</p>}
     </div>
     {filtradas.length > 25 && <nav aria-label={`Paginação de ${titulo}`} className="flex flex-wrap items-center gap-2"><button className="btn" disabled={pagina === 0} onClick={() => alterar({ pagina: pagina - 1 })}>Anterior</button><span className="text-sm">Página {pagina + 1} de {Math.ceil(filtradas.length / 25)}</span><button className="btn" disabled={(pagina + 1) * 25 >= filtradas.length} onClick={() => alterar({ pagina: pagina + 1 })}>Próxima</button></nav>}
+    </div>
     {!acoes && <div>{botaoBaixar}</div>}
     <Janela aberta={baixando} onOpenChange={setBaixando} titulo="Baixar dados" descricao={`${titulo} · ${filtradas.length} ${filtradas.length === 1 ? 'linha filtrada' : 'linhas filtradas'}, com o contexto da análise.`}>
       <div className="space-y-2">

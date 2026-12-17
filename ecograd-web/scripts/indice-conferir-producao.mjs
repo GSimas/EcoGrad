@@ -138,6 +138,26 @@ export async function conferirProducao(cliente) {
     }
   } else linhas.push('openalex             não instalado (aplique de novo indice/producao.sql)');
 
+  // Ponte das pessoas: opcional até a tabela existir. Vazia é carga sem `ponte_pessoa_ri.csv`; os autores não abrem
+  // ninguém. A resposta das funções leva o nome do RI, e nunca o código da pessoa (decisão 6).
+  const { rows: [{ pontePessoa }] } = await cliente.query("select to_regclass('public.ponte_pessoa_ri') is not null as \"pontePessoa\"");
+  if (pontePessoa) {
+    const { rows: [x] } = await cliente.query(`
+      select count(*)::int as pessoas,
+             (select count(*)::int from producao_autor a join ponte_pessoa_ri s on s.pessoa_capes = a.pessoa_capes) as autorias,
+             (select count(*)::int from producao_autor) as total,
+             (select a.declaracao_id from producao_autor a join ponte_pessoa_ri s on s.pessoa_capes = a.pessoa_capes
+              order by a.declaracao_id limit 1) as amostra
+      from ponte_pessoa_ri`);
+    linhas.push(`ponte das pessoas    ${x.pessoas.toLocaleString('pt-BR')} pessoa(s); ${x.autorias.toLocaleString('pt-BR')} de ${x.total.toLocaleString('pt-BR')} autorias abrem a pessoa no Sabemos`);
+    if (!x.pessoas) problemas.push('ponte_pessoa_ri vazia: carga sem ponte_pessoa_ri.csv (rode npm run indice:producao)');
+    else {
+      const { rows: [{ autores }] } = await cliente.query('select producao_autores_da($1) as autores', [x.amostra]);
+      if (!autores?.some?.((a) => typeof a.sabemos === 'string' && a.sabemos)) problemas.push('producao_autores_da não devolve o nome no Sabemos de um autor ligado');
+      if (autores?.some?.((a) => 'pessoa_capes' in a)) problemas.push('producao_autores_da devolve o código da pessoa (decisão 6)');
+    }
+  } else linhas.push('ponte das pessoas    não instalada (aplique de novo indice/producao.sql)');
+
   // Como a tela vai buscar: algumas palavras, pelo índice de trigramas. Similaridade (`%`) com o título
   // inteiro leva ~1 s, porque um título longo tem trigramas demais; um trecho curto leva dezenas de ms.
   const { rows: [amostra] } = await cliente.query('select titulo from producao_obra where length(titulo) > 30 order by id limit 1');

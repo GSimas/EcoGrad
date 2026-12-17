@@ -4,6 +4,7 @@
 @import './estilos/barras.css';
 @import './estilos/navegacao.css';
 @import './estilos/marca.css';
+@import './estilos/ufscao.css';
 
 @tailwind base;
 @tailwind components;
@@ -278,7 +279,24 @@
   .eco-assinatura-link {
     @apply -my-2.5 min-h-11 rounded-md px-1 opacity-90 transition hover:opacity-100 focus-visible:opacity-100;
   }
-  .eco-assinatura-link:hover img { filter: drop-shadow(0 0 8px rgb(var(--eco-accent) / .55)); }
+  /* Reflexo dos logos (MarcasInstitucionais.tsx): o mesmo de "mos" (`eco-titulo-reflexo`),
+     numa camada clara recortada pelo desenho do logo (`--logo`, a própria imagem). */
+  .eco-logo-reflexo { position: relative; display: inline-flex; }
+  .eco-logo-reflexo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / .8) 50%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+    -webkit-mask: var(--logo) center / 100% 100% no-repeat;
+    mask: var(--logo) center / 100% 100% no-repeat;
+    opacity: 0;
+  }
+  @media (hover: hover) {
+    .eco-assinatura-link:hover .eco-logo-reflexo::after { opacity: 1; animation: eco-titulo-reflexo 900ms var(--ease-standard) both; }
+  }
+  .eco-assinatura-link:focus-visible .eco-logo-reflexo::after { opacity: 1; animation: eco-titulo-reflexo 900ms var(--ease-standard) both; }
+  :root[data-movimento="reduzido"] .eco-logo-reflexo::after { display: none; }
   .eco-assinatura-divisor { @apply h-7 w-px shrink-0 bg-eco-border; }
 
   /* Superfície de vidro: deixa o fundo transparecer sem comprometer a leitura.
