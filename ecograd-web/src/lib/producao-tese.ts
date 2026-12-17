@@ -80,15 +80,33 @@ export function producaoValida(corpo: unknown): ProducaoDaTese | null {
   return c.obras.every(obraValida) ? { teses: c.teses, obras: c.obras } : null;
 }
 
-/** Os hashes que o site publica (`files` do manifesto), a referência de idade do índice; `undefined` se não vierem. */
+/**
+ * Os hashes que o site publica (`files` do manifesto), a referência de idade do índice; `undefined` se não vierem.
+ *
+ * O manifesto tem 70 KB e cada página da produção pedia o seu: agora um pedido serve a todas por
+ * `VALIDADE_MANIFESTO`. Uma falha não fica guardada, e o pedido compartilhado não é abortado por quem
+ * desistiu de esperar: só a espera de cada um.
+ */
 export async function hashesPublicados(signal?: AbortSignal): Promise<Record<string, string> | undefined> {
+  signal?.throwIfAborted();
+  if (!manifesto || Date.now() - manifesto.desde > VALIDADE_MANIFESTO) {
+    const pedido = { desde: Date.now(), files: lerManifesto() };
+    manifesto = pedido;
+    void pedido.files.then((f) => { if (!f && manifesto === pedido) manifesto = undefined; });
+  }
+  if (!signal) return manifesto.files;
+  return Promise.race([manifesto.files, new Promise<never>((_, falhar) => signal.addEventListener('abort', () => falhar(signal.reason), { once: true }))]);
+}
+const VALIDADE_MANIFESTO = 5 * 60_000;
+let manifesto: { desde: number; files: Promise<Record<string, string> | undefined> } | undefined;
+
+async function lerManifesto(): Promise<Record<string, string> | undefined> {
   try {
-    const r = await fetch('/data/manifest.json', { cache: 'no-store', signal });
+    const r = await fetch('/data/manifest.json', { cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE) });
     if (!r.ok) return undefined;
     const { files } = await r.json() as { files?: Record<string, string> };
     return files && typeof files === 'object' ? files : undefined;
   } catch {
-    signal?.throwIfAborted();
     return undefined;
   }
 }

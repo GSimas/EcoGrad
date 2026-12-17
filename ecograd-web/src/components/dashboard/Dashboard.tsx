@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { BookOpenText, Layers, Library, Trophy } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { Carrossel } from '@/components/ui/Carrossel';
@@ -17,9 +17,14 @@ import { relacionados } from '@/lib/resultados';
 import { ComparacaoColecoes, TiposFontePorColecao } from './ComparacaoColecoes';
 import { resumoRegistros, periodoTexto } from '@/lib/resultados';
 import { RecorteAtivo } from '@/components/layout/RecorteAtivo';
-import { ProducaoDoPrograma } from '@/components/results/ProducaoDoPrograma';
 import { configProducaoCapes } from '@/lib/config-indice';
-import { programasDasColecoes } from '@/lib/producao-programa';
+import { programasDasColecoes } from '@/lib/programas-capes';
+import { preguicoso } from '@/lib/preguicoso';
+
+// A produção declarada à CAPES (consulta, validação e lista de obras) só é baixada quando a janela abre:
+// o Dashboard precisa apenas da lista de programas ligados, para saber se mostra o botão.
+const { Componente: ProducaoDoPrograma, precarregar: precarregarProducao } = preguicoso(
+  () => import('@/components/results/ProducaoDoPrograma').then((m) => m.ProducaoDoPrograma));
 
 /** Indicadores e temas à vista; destaques, trabalhos e fontes abrem em janelas a partir de três botões. */
 export function Dashboard() {
@@ -134,9 +139,11 @@ export function Dashboard() {
             { valor: 'orientadores', rotulo: 'Orientadores', conteudo: <PainelRelacionados docs={docs} tipo="Orientador" titulo="Orientadores do recorte" porColecao /> },
           ]} />
         </BlocoEmJanela>
-        {producaoCapes && programasCapes.length > 0 && <BlocoEmJanela titulo="Produção declarada à CAPES" elemento={rotulo} icone={<Library size={20} aria-hidden="true" />}
+        {producaoCapes && programasCapes.length > 0 && <BlocoEmJanela titulo="Produção declarada à CAPES" elemento={rotulo} icone={<Library size={20} aria-hidden="true" />} precarregar={precarregarProducao}
           descricao={`Artigos, anais, livros e capítulos que ${programasCapes.length === 1 ? `${programasCapes[0].nomeCapes ?? 'o programa'} declarou` : `os ${programasCapes.length} programas declararam`} à CAPES de 2017 a 2024, pela ligação das teses.`}>
-          <div className="space-y-6">{programasCapes.map((p) => <ProducaoDoPrograma key={p.codigo} config={producaoCapes} programa={p} recortada={recortada} />)}</div>
+          <Suspense fallback={<p className="text-sm text-slate-300">Abrindo a produção declarada à CAPES…</p>}>
+            <div className="space-y-6">{programasCapes.map((p) => <ProducaoDoPrograma key={p.codigo} config={producaoCapes} programa={p} recortada={recortada} />)}</div>
+          </Suspense>
         </BlocoEmJanela>}
         <BlocoEmJanela titulo="Fontes, cobertura e comparação das coleções" elemento={rotulo} icone={<Layers size={20} aria-hidden="true" />}
           descricao="Contexto institucional, tipos de fonte, cobertura de metadados por ano e comparação entre coleções.">

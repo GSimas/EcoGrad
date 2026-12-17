@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { Library } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, Library } from 'lucide-react';
 import { Card, Dica } from '@/components/ui/primitives';
 import type { ConfigIndice } from '@/lib/recorte-remoto';
-import { hashesPublicados, resumoPorTipo, rotuloMostrarMais, type TipoObra } from '@/lib/producao-tese';
-import { buscarPaginaDoPrograma, POR_PAGINA, type PaginaDoPrograma, type ProgramaDasColecoes } from '@/lib/producao-programa';
+import { hashesPublicados, resumoPorTipo, type TipoObra } from '@/lib/producao-tese';
+import { buscarPaginaDoPrograma, faixaDaPagina, paginasDe, type PaginaDoPrograma, type ProgramaDasColecoes } from '@/lib/producao-programa';
+import { useAparencia } from '@/services/aparencia';
 import { FiltroTipo, Obra, TentarNovamente } from './ProducaoDaTese';
 
 const n = (x: number) => x.toLocaleString('pt-BR');
@@ -12,33 +13,46 @@ const n = (x: number) => x.toLocaleString('pt-BR');
 /**
  * Produção declarada à CAPES por um programa, na página das coleções ligadas a ele pelas teses (ADR 007,
  * etapa 4; docs/VINCULOS-CAPES.md). Diz como a ligação foi feita e que ela não é vínculo documentado.
- * Páginas de 20, filtro de tipo no banco. Falha de consulta nunca aparece como "sem produção".
+ * Uma página de 20 por vez, com setas de anterior e próxima, e filtro de tipo no banco: a lista nunca
+ * passa de 20 obras na tela (com "mostrar mais" ela só crescia). Falha de consulta nunca aparece como
+ * "sem produção".
  */
 export function ProducaoDoPrograma({ config, programa, recortada }: { config: ConfigIndice; programa: ProgramaDasColecoes; recortada: boolean }) {
   const [tipo, setTipo] = useState<TipoObra | null>(null);
+  const [pagina, setPagina] = useState(0);
+  const lista = useRef<HTMLDivElement>(null);
+  const reduzir = useAparencia((s) => s.reduzir);
   const queryClient = useQueryClient();
-  const consulta = useInfiniteQuery({
-    queryKey: ['producao-do-programa', programa.codigo, tipo],
-    queryFn: async ({ pageParam, signal }) => {
-      const r = await buscarPaginaDoPrograma(config, programa.codigo, tipo, pageParam, await hashesPublicados(signal), signal);
+  const consulta = useQuery({
+    queryKey: ['producao-do-programa', programa.codigo, tipo, pagina],
+    queryFn: async ({ signal }) => {
+      const r = await buscarPaginaDoPrograma(config, programa.codigo, tipo, pagina, await hashesPublicados(signal), signal);
       if (!r.ok) throw new Error(r.motivo);
-      return { ...r.valor, tipo };
+      return { ...r.valor, tipo, pagina };
     },
-    initialPageParam: 0,
-    getNextPageParam: (ultima, paginas) => (paginas.length * POR_PAGINA < ultima.filtradas ? paginas.length : undefined),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
     retry: false,
   });
-  const primeira = consulta.data?.pages[0];
-  const obras = consulta.data?.pages.flatMap((p) => p.obras) ?? [];
-  // Totais e contagem por tipo não dependem do filtro: vindos de qualquer filtro já consultado, deixam o
-  // filtro na tela mesmo se a consulta de um tipo falhar, e dá para voltar a "Todas".
-  const base = primeira ?? queryClient.getQueriesData<InfiniteData<PaginaDoPrograma>>({ queryKey: ['producao-do-programa', programa.codigo] })
-    .map(([, d]) => d?.pages[0]).find((p) => p !== undefined) ?? null;
+  const atual = consulta.data;
+  // Totais e contagem por tipo não dependem do filtro nem da página: vindos de qualquer consulta já feita,
+  // deixam o filtro na tela mesmo se a de um tipo falhar, e dá para voltar a "Todas".
+  const base = atual ?? queryClient.getQueriesData<PaginaDoPrograma>({ queryKey: ['producao-do-programa', programa.codigo] })
+    .map(([, d]) => d).find((p) => p !== undefined) ?? null;
   const nome = programa.nomeCapes ?? base?.nome ?? 'programa';
-  const restantes = primeira ? primeira.filtradas - obras.length : 0;
   const tentar = <TentarNovamente consulta={consulta} />;
+
+  // Quantas obras o filtro tem, mesmo se a página pedida falhou: com a falha, as setas ficam, e dá para voltar.
+  const filtradas = atual?.filtradas ?? queryClient.getQueriesData<PaginaDoPrograma>({ queryKey: ['producao-do-programa', programa.codigo, tipo] })
+    .map(([, d]) => d?.filtradas).find((f) => f !== undefined);
+  const total = filtradas === undefined ? 1 : paginasDe(filtradas);
+  const irPara = (destino: number) => {
+    if (destino < 0 || destino >= total || destino === pagina) return;
+    setPagina(destino);
+    // A página nova começa no alto da lista, e não onde ficou o botão.
+    lista.current?.scrollIntoView({ block: 'start', behavior: reduzir ? 'auto' : 'smooth' });
+  };
+  const mudarTipo = (t: TipoObra | null) => { setTipo(t); setPagina(0); };
 
   return <Card className="space-y-4">
     <header className="flex items-start gap-3">
@@ -62,19 +76,41 @@ export function ProducaoDoPrograma({ config, programa, recortada }: { config: Co
         : <div className="space-y-4">
           <p className="text-sm text-slate-200">{n(base.total)} {base.total === 1 ? 'obra declarada' : 'obras declaradas'}
             {base.anos && base.anos[0] !== base.anos[1] ? ` de ${base.anos[0]} a ${base.anos[1]}` : base.anos ? ` em ${base.anos[0]}` : ''}: {resumoPorTipo(base.porTipo)}.</p>
-          <FiltroTipo contagem={base.porTipo} total={base.total} tipo={tipo} onTipo={setTipo} />
-          {/* A lista não fala; o filtro anuncia o que ela mostra. Enquanto a nova chega, a antiga fica, esmaecida;
-              a `key` é o tipo das obras que chegaram, e não o do botão, para a entrada animar a lista certa. */}
-          {primeira ? <div className={`transition-opacity duration-200 ${consulta.isPlaceholderData ? 'opacity-50' : ''}`}>
-            <ul key={primeira.tipo} className="eco-step-content space-y-3" aria-live="off">{obras.map((o) => <Obra key={o.id} obra={o} alvo={null} />)}</ul>
+          <FiltroTipo contagem={base.porTipo} total={base.total} tipo={tipo} onTipo={mudarTipo} />
+          {/* A lista não fala; o filtro e a paginação anunciam o que ela mostra. Enquanto a nova chega, a antiga
+              fica, esmaecida; a `key` é o tipo e a página das obras que chegaram, e não as dos botões, para a
+              entrada animar a lista certa. `scroll-mt` deixa o alto da lista à vista sob o cabeçalho da janela. */}
+          <div ref={lista} className="scroll-mt-4">
+            {atual ? <div className={`transition-opacity duration-200 ${consulta.isPlaceholderData ? 'opacity-50' : ''}`}>
+              <ul key={`${atual.tipo}:${atual.pagina}`} className="eco-step-content space-y-3" aria-live="off">{atual.obras.map((o) => <Obra key={o.id} obra={o} alvo={null} />)}</ul>
+            </div>
+              : consulta.isError ? <p className="text-sm text-slate-300">Não foi possível trazer estas obras agora ({consulta.error.message}).{tentar}</p>
+              : <p className="text-sm text-slate-300">Consultando…</p>}
           </div>
-            : consulta.isError ? <p className="text-sm text-slate-300">Não foi possível trazer estas obras agora ({consulta.error.message}).{tentar}</p>
-            : <p className="text-sm text-slate-300">Consultando…</p>}
-          {consulta.isError && primeira && <p className="text-sm text-slate-300">Não foi possível trazer mais obras agora ({consulta.error.message}).</p>}
-          {restantes > 0 && <button type="button" className="btn min-h-11" disabled={consulta.isFetchingNextPage} onClick={() => void consulta.fetchNextPage()}>
-            {consulta.isFetchingNextPage ? 'Trazendo mais obras…' : rotuloMostrarMais(restantes, POR_PAGINA)}
-          </button>}
+          {filtradas !== undefined && total > 1 && <Paginacao pagina={pagina} total={total} faixa={faixaDaPagina(pagina, filtradas)}
+            carregando={consulta.isPlaceholderData} onIr={irPara} />}
         </div>}
     </div>
   </Card>;
+}
+
+/**
+ * Setas de página anterior e próxima, com a faixa no meio. Nas pontas a seta fica `aria-disabled`, e não
+ * `disabled`: quem chegou à última página pelo teclado não perde o foco do botão.
+ */
+function Paginacao({ pagina, total, faixa, carregando, onIr }: {
+  pagina: number; total: number; faixa: string; carregando: boolean; onIr: (destino: number) => void;
+}) {
+  const seta = 'btn min-h-11 min-w-11 shrink-0 gap-1 aria-disabled:cursor-not-allowed aria-disabled:opacity-40';
+  const primeira = pagina === 0;
+  const ultima = pagina >= total - 1;
+  return <nav aria-label="Páginas da produção declarada" className="flex items-center gap-2">
+    <button type="button" className={seta} aria-label="Página anterior" aria-disabled={primeira} onClick={() => onIr(pagina - 1)}>
+      <ChevronLeft size={18} aria-hidden="true" /><span className="hidden sm:inline">Anterior</span>
+    </button>
+    <p className="min-w-0 flex-1 text-center text-sm text-slate-300">{carregando ? `Trazendo a página ${n(pagina + 1)}…` : faixa}</p>
+    <button type="button" className={seta} aria-label="Próxima página" aria-disabled={ultima} onClick={() => onIr(pagina + 1)}>
+      <span className="hidden sm:inline">Próxima</span><ChevronRight size={18} aria-hidden="true" />
+    </button>
+  </nav>;
 }

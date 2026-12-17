@@ -1361,3 +1361,56 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   chamar o React. Entre a mutação e o fim do `flushSync` roda código de outros componentes, e qualquer leitura de
   layout ali (`offsetWidth`, `getBoundingClientRect`) fixa o estado do meio como ponto de partida da transição.
 - Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Produção declarada à CAPES não aparecia (no ambiente local)
+
+- **O dono não via o bloco "Produção declarada à CAPES".** No site publicado estava tudo certo: o pacote tem o
+  código e a flag ligada, `programas-pelas-teses.json` saiu com as 89 ligações, a função `producao_do_programa`
+  responde e o carimbo (`sha256_pos` e `sha256_lotes`) bate com o `manifest.json` publicado.
+- **A causa era local.** O `vite` da porta 5173 roda em modo `development`, que não lê `.env.production.local`, e
+  não havia `.env.development.local` (o da etapa 4 foi apagado): o `import.meta.env` servido não tinha nenhuma
+  `VITE_*`, nem o índice. E o `.env.production.local` não tem `VITE_PRODUCAO_CAPES`, então o build local servido
+  pelo `wrangler` (8787) também sai sem o bloco (a condição vira falsa e o código some do pacote).
+- Mesmo ligado, o bloco só aparece onde há o que mostrar: na tese de pós com par na ponte, no orientador, e no
+  Dashboard só com coleção de pós que esteja entre as 89 ligadas (TCC nunca).
+- Para conferir uma flag `VITE_*` sem abrir o navegador: `curl` no módulo pelo Vite
+  (`/src/lib/config-indice.ts`) mostra o `import.meta.env` injetado; no pacote publicado, procurar a função
+  compilada (`{url:...,chave:...}`) e o texto do bloco nos chunks.
+- **Ligado no local no mesmo dia, a pedido do dono:** `.env.development.local` novo com o índice e a flag, e
+  `VITE_PRODUCAO_CAPES=1` acrescentada ao `.env.production.local` (os dois ignorados pelo git). Vite parado antes do
+  `npm run build` (por causa do EPERM no `manifest.json`) e subido de novo. Conferido no navegador: Administração mostra
+  2.190 obras, como o banco; o build servido na 8787 também traz o bloco. O `npm run dev` continua sem
+  `VITE_RECORTE_REMOTO` e `VITE_BUSCA_REMOTA`, que o build local tem.
+- Lição: "não aparece" num recurso atrás de flag de build pede primeiro saber onde a pessoa está olhando
+  (dev, build local ou site) e que `.env` aquele modo lê.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
+
+## 2026-12-17 · Janela da produção da CAPES mais leve e paginada
+
+- **Cada página da produção baixava o `manifest.json` inteiro (71 KB, `no-store`)** só para conferir o carimbo, e
+  recalculava o SHA dos lotes. Medido no Dashboard: 5 cliques em "Mostrar mais", 5 manifestos. Agora
+  `hashesPublicados` guarda o pedido por 5 minutos (falha não fica guardada; quem aborta desiste só da própria
+  espera) e `shaDosLotes` guarda o resultado por objeto (`WeakMap`). Depois: 1 manifesto para 6 páginas e 3 filtros.
+- **"Mostrar mais" só fazia a lista crescer:** 5 cliques, 121 obras e 1.663 elementos na janela (um programa chega a
+  4 mil obras). Trocado, a pedido do dono, por setas "Anterior" e "Próxima" com a faixa no meio ("Obras 21 a 40 de
+  2.190 · página 2 de 110", `faixaDaPagina`): a lista fica em 20 obras e cerca de 310 elementos em qualquer página.
+  `useQuery` por página com `keepPreviousData`, e o filtro de tipo volta à página 1. As setas usam `aria-disabled`
+  nas pontas, para quem chegou à última pelo teclado não perder o foco; se uma página falha, as setas ficam (o total
+  vem do cache do mesmo filtro) e dá para voltar. A página nova rola até o alto da lista (suave, ou direta com
+  movimento reduzido). `rotuloMostrarMais` continua, usado pelo orientador.
+- **Bundle:** o Dashboard importava o componente, e com ele o pedaço compartilhado da produção (20,5 KB, 7,6 KB
+  gzip), mesmo sem abrir a janela; o Motor de busca, montado em segundo plano ao lado do Dashboard, também.
+  A lista de programas foi para `lib/programas-capes.ts`, sem dependências, e os três componentes vêm por
+  `preguicoso` (o programa pré-carrega quando o ponteiro ou o foco chega ao botão, prop nova `precarregar` no
+  `BlocoEmJanela`). Dashboard de 60,1 para 54,7 KB, Motor de busca de 57,9 para 54,4 KB; a produção só desce ao
+  abrir a janela ou um dossiê de trabalho ou orientador. O JSON das 89 ligações (16 KB, 3 KB gzip) continua no
+  Dashboard: é o que decide se o botão aparece.
+- **Medir no painel do navegador oculto engana:** a página fica `hidden`, `setTimeout` vai a 1 s, a rolagem suave
+  anda a um quadro por segundo e a captura de tela mostra o estado de segundos antes. Tempos, só pela duração das
+  requisições (`performance.getEntriesByType`): cada página leva 100 a 150 ms no índice. Ler o estado pelo DOM antes
+  de concluir que um clique falhou.
+- O buffer de `performance.getEntriesByType('resource')` para em 250 entradas, e o modo dev passa disso: chamar
+  `performance.setResourceTimingBufferSize` antes de contar pedidos.
+- O axe na janela só acusa `landmark-no-duplicate-banner`/`landmark-unique` no cabeçalho da própria `Janela`
+  (boa prática, anterior a esta mudança, vale para todas as janelas).
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.

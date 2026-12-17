@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { classeDoTipo } from '@/lib/tipos-cor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BotaoEntidade, Card, Dica, Kpi, Tabela, TextoDoAcervo } from '@/components/ui/primitives';
@@ -14,11 +14,16 @@ import { useSabemosStore } from '@/stores/useSabemosStore';
 import { BookOpenText, ChartColumn, ChevronRight, GraduationCap, Handshake, Layers3, Tag, UserRound, UsersRound } from 'lucide-react';
 import { BlocoEmJanela } from '@/components/ui/BlocoEmJanela';
 import { CarregarDoAcervo } from './CarregarDoAcervo';
-import { ProducaoDaTese } from '@/components/results/ProducaoDaTese';
-import { ProducaoDoOrientador } from '@/components/results/ProducaoDoOrientador';
 import { configProducaoCapes } from '@/lib/config-indice';
+import { preguicoso } from '@/lib/preguicoso';
 import { NOTA_EXPORTACAO, NOTA_FILTROS } from '@/components/ui/Tabela';
 import { PAPEIS_PESSOA, type Documento, type PapelPessoa, type TipoBusca } from '@/types';
+// A produção declarada à CAPES é baixada só quando um dossiê de trabalho ou de orientador a mostra: o Motor
+// de busca monta em segundo plano, ao lado do Dashboard, e não precisa trazê-la junto.
+const { Componente: ProducaoDaTese } = preguicoso(() => import('@/components/results/ProducaoDaTese').then((m) => m.ProducaoDaTese));
+const { Componente: ProducaoDoOrientador } = preguicoso(() => import('@/components/results/ProducaoDoOrientador').then((m) => m.ProducaoDoOrientador));
+const abrindoProducao = <p className="card text-sm text-slate-300">Consultando a produção declarada à CAPES…</p>;
+
 export const JUSTIFICATIVA: Record<TipoBusca, string> = {
   Documento: 'Metadados do registro selecionado no recorte local.',
   Pessoa: 'Todos os trabalhos em que este nome aparece, em qualquer papel. Nomes iguais podem representar pessoas diferentes; confira as fontes.',
@@ -126,7 +131,7 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
         </div>
       </Card>
       {/* A ponte só cobre a pós-graduação: TCC nunca tem tese na CAPES. */}
-      {producaoCapes && doc.url && !tcc.includes(doc.programa_origem) && <ProducaoDaTese key={doc.url} config={producaoCapes} url={doc.url} />}
+      {producaoCapes && doc.url && !tcc.includes(doc.programa_origem) && <Suspense fallback={abrindoProducao}><ProducaoDaTese key={doc.url} config={producaoCapes} url={doc.url} /></Suspense>}
     </section><BotoesDossie termo={docs[0]?.titulo || termo} graficos={graficos} />{analises}</>;
   }
   const ehPapel = (PAPEIS_PESSOA as readonly string[]).includes(tipo);
@@ -152,8 +157,8 @@ export function VisaoEntidade({ tipo, docs, termo, analises, graficos }: { tipo:
       </ul>
     </Kpi></div>
     {/* Só o papel de orientador: a ponte confirma o orientador da CAPES, nunca o coorientador. */}
-    {tipo === 'Orientador' && producaoCapes && <ProducaoDoOrientador config={producaoCapes}
-      urls={docs.filter((d) => d.orientador === termo && d.url && !tcc.includes(d.programa_origem)).map((d) => d.url)} />}
+    {tipo === 'Orientador' && producaoCapes && <Suspense fallback={abrindoProducao}><ProducaoDoOrientador config={producaoCapes}
+      urls={docs.filter((d) => d.orientador === termo && d.url && !tcc.includes(d.programa_origem)).map((d) => d.url)} /></Suspense>}
     <BotoesDossie termo={termo} graficos={graficos} trabalhos={{ docs, termo }} orientados={ehPapel || tipo === 'Pessoa' ? termo : undefined} />
     {analises}
   </section>;
