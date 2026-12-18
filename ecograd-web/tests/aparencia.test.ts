@@ -15,10 +15,10 @@ test('chart theme and reduced motion preserve data, categories, functions and or
 });
 test('invalid or old appearance preferences fall back without admitting arbitrary fields', () => {
   const acessos = {espacoTexto:false,sublinharLinks:false,focoReforcado:false,cursorGrande:false,guiaLeitura:false,vlibras:false};
-  const padrao = {tema:'escuro',fonte:'sem-serifa',tamanho:'medio',movimento:'sistema',contraste:'padrao',estilo:'cristal',...acessos};
+  const padrao = {tema:'escuro',fonte:'sem-serifa',tamanho:'medio',movimento:'sistema',contraste:'padrao',estilo:'cristal',efeitos:'maximo',...acessos};
   // `densidade` é a preferência aposentada: valores gravados antes são ignorados, não migrados.
   assert.deepEqual(validarAparencia({tema:'invalido',densidade:'compacta',fonte:'dislexica',tamanho:'grande',movimento:'reduzido',contraste:'alto',rascunho:'privado'}),
-    {tema:'escuro',fonte:'dislexica',tamanho:'grande',movimento:'reduzido',contraste:'alto',estilo:'cristal',...acessos});
+    {tema:'escuro',fonte:'dislexica',tamanho:'grande',movimento:'reduzido',contraste:'alto',estilo:'cristal',efeitos:'maximo',...acessos});
   // Interruptores de acessibilidade: só `true` liga; qualquer outro valor gravado desliga.
   assert.deepEqual(validarAparencia({vlibras:true,guiaLeitura:'sim',cursorGrande:1,espacoTexto:true}),
     {...padrao,vlibras:true,espacoTexto:true});
@@ -26,6 +26,9 @@ test('invalid or old appearance preferences fall back without admitting arbitrar
   // O antigo `padrao` (antes do Cristal virar o de partida) e valores inválidos caem no Cristal.
   assert.equal(validarAparencia({estilo:'padrao'}).estilo,'cristal');
   assert.equal(validarAparencia({estilo:'liquido'}).estilo,'cristal');
+  assert.equal(validarAparencia({efeitos:'minimo'}).efeitos,'minimo');
+  assert.equal(validarAparencia({efeitos:'medio'}).efeitos,'medio');
+  assert.equal(validarAparencia({efeitos:'turbo'}).efeitos,'maximo');
   assert.deepEqual(validarAparencia(null), padrao);
   assert.deepEqual(validarAparencia({fonte:'gotica',tamanho:'gigante',contraste:'medio'}), padrao);
 });
@@ -67,4 +70,7 @@ test('system reduced motion always takes priority; system theme follows OS witho
   assert.deepEqual(resolverAparencia(base,false,false),{claro:false,reduzir:false});
   assert.deepEqual(resolverAparencia({...base,tema:'escuro'},true,true),{claro:false,reduzir:true});
   assert.deepEqual(resolverAparencia({...base,tema:'claro',movimento:'reduzido'},false,false),{claro:true,reduzir:true});
+  // Efeitos mínimos param o movimento; médio e máximo seguem o controle e o sistema.
+  assert.deepEqual(resolverAparencia({...base,efeitos:'minimo'},false,false),{claro:false,reduzir:true});
+  assert.deepEqual(resolverAparencia({...base,efeitos:'medio'},false,false),{claro:false,reduzir:false});
 });

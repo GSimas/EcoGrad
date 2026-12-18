@@ -1615,3 +1615,25 @@ Registro do que fomos descobrindo ao construir e manter o Sabemos (coleta Python
   com CSS 404, ou HTML antigo com arquivos que já sumiram (página em branco). Passou sozinho em poucos minutos, e o 404
   sai com `no-store`. **Lição:** conferir o site com várias leituras seguidas, não com uma só.
 - Dependências, tabelas e migrations novas: nenhuma.
+
+## 2026-12-18 · Efeitos visuais: Mínimo, Médio e Máximo
+
+- Pedido do dono: escolha de efeitos nas Configurações, acima de Acessibilidade, com o Mínimo voltado a desempenho,
+  velocidade e bateria. Preferência `efeitos` em `services/aparencia.ts` (padrão `maximo`, o visual de antes, para
+  ninguém ver o app mudar sem escolher), atributo `data-efeitos` na raiz e regras em `src/estilos/efeitos.css`.
+- **O que cada nível desliga, a partir das medições de 2026-12-13 e 2026-12-17:** Médio para o fundo (deriva do papel
+  de parede, que custava 25 a 35% de GPU parado, e a rede do Verde Luminoso, desenhada uma vez) e tira a ondulação do
+  vidro. Mínimo, além disso, tira todo `backdrop-filter` e transparência (o vidro vira painel sólido, como no
+  `prefers-reduced-transparency`), o desfoque de 22 px do papel (fica só o céu), o desfoque do carrossel, não monta a
+  rede do Verde Luminoso e liga o movimento reduzido (`reduzir` passa a valer também com `efeitos === 'minimo'`). O
+  interruptor "Pausar animações" continua independente e fica desligado nesse caso, porque mostra a escolha, não o
+  efeito.
+- **`data-glass-ripple` deixou de ser só do `<head>`:** `aplicar()` o põe e tira conforme o nível. Antes ninguém o
+  removia depois da carga.
+- **`efeitos.css` pode ter `backdrop-filter`, mas só `none`:** `tests/cristal.test.ts` passou a conferir isso. O vidro
+  do Cristal é desligado pelas variáveis (`--glass-filter`, `--glass-veu-filtro`), com atributos repetidos para vencer o
+  vidro denso e o botão flutuante; o Verde Luminoso e as classes `backdrop-blur-*` do Tailwind, direto.
+- Armadilha na conferência: ler `getComputedStyle` logo depois do clique, ou com uma transição em curso (a classe
+  `transition` do Tailwind inclui `backdrop-filter`), mostrou desfoque que já tinha saído. Ler depois de um intervalo.
+- Não medido: o ganho do Mínimo e do Médio com `medir-ocioso.mjs` e `medir-desempenho.mjs`. Em aberto.
+- Dependências novas: nenhuma. Tabelas novas: nenhuma. Migrations novas: nenhuma.
